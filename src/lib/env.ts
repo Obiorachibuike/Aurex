@@ -1,3 +1,4 @@
+import { getMainAdminEmail } from "./auth/permissions";
 import { DatabaseOperationError, EnvConfigurationError } from "./errors";
 
 export type EnvDiagnosticSeverity = "ok" | "warning" | "error";
@@ -509,6 +510,9 @@ export const env = {
   },
   get authSecret(): string {
     return validateAuthSecret(process.env.AUTH_SECRET);
+  },
+  get mainAdminEmail(): string {
+    return getMainAdminEmail(process.env);
   },
   get isProduction(): boolean {
     return isProductionEnv(process.env);

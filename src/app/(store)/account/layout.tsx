@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { logoutAction, resendVerificationAction } from "@/actions/auth";
 import { NavLinks } from "@/components/store/account-nav";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
@@ -17,7 +18,10 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <h1 className="text-2xl font-semibold sm:text-3xl">Hello, {user.name.split(" ")[0]}</h1>
           <p className="mt-1 text-sm text-muted">{user.email}{user.wholesaleApproved ? <span className="badge badge-gold ml-2">Wholesale account</span> : null}</p>
         </div>
-        <form action={logoutAction}><button type="submit" className="btn btn-outline btn-sm">Sign out</button></form>
+        <div className="flex items-center gap-2">
+          {user.isStaff ? <Link href="/admin" className="btn btn-gold btn-sm">Admin dashboard</Link> : null}
+          <form action={logoutAction}><button type="submit" className="btn btn-outline btn-sm">Sign out</button></form>
+        </div>
       </div>
       {!user.emailVerified ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">

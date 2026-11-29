@@ -96,3 +96,23 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
   },
   super_admin: { name: "Super administrator", description: "Unrestricted access including staff roles", isStaff: true, permissions: ALL },
 };
+
+/** Default primary / main administrator email address. Always retains protected super_admin privileges. */
+export const MAIN_ADMIN_EMAIL = "obiorachibuike22@gmail.com";
+
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeAdminEmail(email: string | null | undefined): string {
+  return (email ?? "").trim().toLowerCase();
+}
+
+export function getMainAdminEmail(source?: Record<string, string | undefined>): string {
+  const envSource: Record<string, string | undefined> = source ?? (typeof process !== "undefined" ? process.env : {});
+  const configured = normalizeAdminEmail(envSource.MAIN_ADMIN_EMAIL);
+  return SIMPLE_EMAIL_RE.test(configured) ? configured : MAIN_ADMIN_EMAIL;
+}
+
+export function isMainAdminEmail(email: string | null | undefined, source?: Record<string, string | undefined>): boolean {
+  const normalized = normalizeAdminEmail(email);
+  return normalized.length > 0 && normalized === getMainAdminEmail(source);
+}

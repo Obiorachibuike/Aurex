@@ -46,7 +46,10 @@ export async function POST(req: Request) {
     const session = await startSession(user.id);
     await adoptGuestCart(user.id);
     const ctx = await getUserContext(user.id);
-    const redirectTo = safeNext(typeof body.next === "string" ? body.next : undefined, "/account?welcome=1");
+    const redirectTo = safeNext(
+      typeof body.next === "string" ? body.next : undefined,
+      ctx?.isStaff ? "/admin" : "/account?welcome=1",
+    );
     return {
       status: 201,
       data: {

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieJar = new Map<string, string>();
@@ -23,7 +23,8 @@ import { POST as registerPost } from "@/app/api/auth/register/route";
 import { POST as resetPost } from "@/app/api/auth/reset-password/route";
 import { GET as sessionGet } from "@/app/api/auth/session/route";
 import { closeDb, db } from "@/db";
-import { authTokens, userSessions } from "@/db/schema";
+import { authTokens, userSessions, users } from "@/db/schema";
+import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { inspectSessionToken, issueToken, verifyEmailDetailed } from "@/services/auth";
 import { EXPECTED_MIGRATION_COUNT, getSystemHealth } from "@/services/health";
 import { uniq } from "../helpers/fixtures";
@@ -171,6 +172,34 @@ describe("auth API routes, session inspection & token diagnostics", () => {
     await db.update(userSessions).set({ expiresAt: new Date(Date.now() - 5_000) }).where(eq(userSessions.userId, userId));
     const inspected = await inspectSessionToken(rawSessionCookie);
     expect(inspected.status).toBe("expired");
+  });
+
+  it("registers the main admin email directly as super_admin and redirects to /admin", async () => {
+    await db.delete(users).where(sql`lower(${users.email}) = ${MAIN_ADMIN_EMAIL}`);
+    try {
+      const regRes = await registerPost(
+        jsonReq("/api/auth/register", {
+          name: "Chibuike Obiora",
+          email: MAIN_ADMIN_EMAIL,
+          password: "StrongPassword123",
+        }),
+      );
+      expect(regRes.status).toBe(201);
+      const regBody = await regRes.json();
+      expect(regBody).toMatchObject({
+        success: true,
+        user: {
+          email: MAIN_ADMIN_EMAIL,
+          roleKey: "super_admin",
+          isStaff: true,
+          isMainAdmin: true,
+          emailVerified: true,
+        },
+        redirectTo: "/admin",
+      });
+    } finally {
+      await db.delete(users).where(sql`lower(${users.email}) = ${MAIN_ADMIN_EMAIL}`);
+    }
   });
 });
 

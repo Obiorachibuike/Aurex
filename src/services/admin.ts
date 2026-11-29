@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { aiConversations, aiMessages, aiToolExecutions, auditLogs, customerGroups, customerProfiles, inventory, inventoryMovements, notifications, orderItems, orders, payments, productVariants, products, roles, supportTickets, userSessions, users, wholesaleApplications } from "@/db/schema";
 import { env } from "@/lib/env";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
-import { ROLE_KEYS, type RoleKey } from "@/lib/auth/permissions";
+import { isMainAdminEmail, ROLE_KEYS, type RoleKey } from "@/lib/auth/permissions";
 import { escapeLike } from "@/lib/utils";
 import { audit } from "./audit";
 import { hasPermission, setUserRole, type SessionUser } from "./auth";
@@ -141,12 +141,13 @@ export async function listCustomers(filter: { q?: string; segment?: "all" | "who
 }
 
 export async function listStaffUsers() {
-  return db
+  const rows = await db
     .select({ id: users.id, name: users.name, email: users.email, phone: users.phone, roleKey: roles.key, roleName: roles.name, isSuspended: users.isSuspended, lastLoginAt: users.lastLoginAt, createdAt: users.createdAt })
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
     .where(and(eq(roles.isStaff, true), isNull(users.deletedAt)))
     .orderBy(asc(roles.name), asc(users.name));
+  return rows.sort((a, b) => Number(isMainAdminEmail(b.email)) - Number(isMainAdminEmail(a.email)));
 }
 
 export async function getCustomer(userId: string) {
@@ -188,9 +189,24 @@ export async function updateCustomer(userId: string, actor: SessionUser, raw: z.
   if (!hasPermission(actor, "customers.manage")) throw new ForbiddenError();
   const v = customerUpdateSchema.parse(raw);
   await db.transaction(async (tx) => {
-    const [target] = await tx.select({ id: users.id, roleKey: roles.key, isStaff: roles.isStaff }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
+    const [target] = await tx.select({ id: users.id, email: users.email, roleKey: roles.key, isStaff: roles.isStaff }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
     if (!target) throw new NotFoundError("Customer not found.");
     const targetRole = target.roleKey as RoleKey;
+    const targetIsMainAdmin = isMainAdminEmail(target.email);
+    if (targetIsMainAdmin) {
+      if (v.role !== undefined && v.role !== "super_admin") {
+        throw new ForbiddenError("The main administrator's role cannot be changed.", "MAIN_ADMIN_PROTECTED", {
+          description: "The configured main administrator account always retains super administrator privileges.",
+          action: "Update MAIN_ADMIN_EMAIL in the server configuration if you need to transfer primary ownership.",
+        });
+      }
+      if (v.isSuspended === true) {
+        throw new ForbiddenError("The main administrator account cannot be suspended.", "MAIN_ADMIN_PROTECTED", {
+          description: "The configured main administrator account is protected from suspension.",
+          action: "Contact the platform owner if primary admin ownership needs to change.",
+        });
+      }
+    }
     // Staff accounts and role changes are reserved for super administrators.
     const touchesStaff = target.isStaff || (v.role !== undefined && v.role !== targetRole);
     if (touchesStaff && !hasPermission(actor, "staff.manage")) throw new ForbiddenError("Only a super administrator can change staff accounts or roles.");

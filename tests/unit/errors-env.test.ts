@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPoolConfig } from "@/db";
+import { getMainAdminEmail, isMainAdminEmail, MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { inspectEnvironment, validateDatabaseUrl } from "@/lib/env";
 import {
   classifyDatabaseError,
@@ -218,5 +219,23 @@ describe("environment & SSL pool configuration validation", () => {
     const codes = report.items.filter((i) => i.severity === "error").map((i) => i.code);
     expect(codes).toContain("ENV_AUTH_SECRET_MISSING");
     expect(codes).toContain("ENV_PAYMENT_SIMULATOR_FORBIDDEN");
+  });
+});
+
+describe("main administrator email configuration", () => {
+  it("defaults to obiorachibuike22@gmail.com and matches case-insensitively", () => {
+    expect(MAIN_ADMIN_EMAIL).toBe("obiorachibuike22@gmail.com");
+    expect(getMainAdminEmail({})).toBe("obiorachibuike22@gmail.com");
+    expect(isMainAdminEmail("obiorachibuike22@gmail.com", {})).toBe(true);
+    expect(isMainAdminEmail("  OBIORACHIBUIKE22@GMAIL.COM  ", {})).toBe(true);
+    expect(isMainAdminEmail("admin@aurex.test", {})).toBe(false);
+    expect(isMainAdminEmail("", {})).toBe(false);
+    expect(isMainAdminEmail(null, {})).toBe(false);
+  });
+
+  it("supports valid MAIN_ADMIN_EMAIL override and ignores invalid values", () => {
+    expect(getMainAdminEmail({ MAIN_ADMIN_EMAIL: " Owner@Aurex.ng " })).toBe("owner@aurex.ng");
+    expect(isMainAdminEmail("owner@aurex.ng", { MAIN_ADMIN_EMAIL: "Owner@Aurex.ng" })).toBe(true);
+    expect(getMainAdminEmail({ MAIN_ADMIN_EMAIL: "not-an-email" })).toBe("obiorachibuike22@gmail.com");
   });
 });
