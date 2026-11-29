@@ -218,9 +218,9 @@ describe("operational health & readiness endpoint (/api/health)", () => {
     expect(pubReport.checks.migrations?.status).toBe("healthy");
     expect(pubReport.environment).toBeUndefined();
 
-    // Admin readiness check includes table count (65), migration count (5), and 12 RBAC roles
+    // Admin readiness check includes table count (67), migration count (6), and 12 RBAC roles
     const adminReport = await getSystemHealth({ mode: "ready", includeAdminDetails: true });
-    expect(adminReport.checks.schema?.details).toMatchObject({ tables: 65, roles: 12 });
+    expect(adminReport.checks.schema?.details).toMatchObject({ tables: 67, roles: 12 });
     expect(adminReport.checks.migrations?.details).toMatchObject({
       applied: EXPECTED_MIGRATION_COUNT,
       expected: EXPECTED_MIGRATION_COUNT,

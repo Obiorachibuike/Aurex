@@ -24,13 +24,25 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
     specs: Object.entries((p.specs ?? {}) as Record<string, string>).map(([key, value]) => ({ key, value })),
     images: p.images.map((i) => ({ url: i.url, alt: i.alt ?? "", publicId: i.publicId })),
     deviceIds: p.compatibility.map((c) => c.deviceModelId),
-    variants: p.variants.map((v) => ({ id: v.id, sku: v.sku, barcode: v.barcode ?? "", name: v.name, retailPrice: naira(v.retailPrice), compareAtPrice: naira(v.compareAtPrice), wholesalePrice: naira(v.wholesalePrice), minWholesaleQty: String(v.minWholesaleQty), stock: String(v.inventory?.onHand ?? 0), lowStockThreshold: String(v.inventory?.lowStockThreshold ?? 5) })),
+    variants: p.variants.map((v) => ({
+      id: v.id, sku: v.sku, barcode: v.barcode ?? "", name: v.name, retailPrice: naira(v.retailPrice), compareAtPrice: naira(v.compareAtPrice), wholesalePrice: naira(v.wholesalePrice), costPrice: naira(v.costPrice),
+      minWholesaleQty: String(v.minWholesaleQty), stock: String(v.inventory?.onHand ?? 0), lowStockThreshold: String(v.inventory?.lowStockThreshold ?? 5),
+      attributes: Object.entries((v.attributes ?? {}) as Record<string, string>).map(([key, value]) => ({ key, value })),
+    })),
   };
+  const previewHref = `/products/${p.slug}?preview=1`;
   return (
     <>
       <AdminHeader
         title={p.name}
-        description={<>Status: {p.status.toLowerCase()} · <Link href={`/products/${p.slug}`} className="link" target="_blank">View in store</Link> · <Link href={`/admin/inventory?q=${encodeURIComponent(p.variants[0]?.sku ?? "")}`} className="link">Adjust stock</Link></>}
+        description={
+          <>
+            Status: {p.status.toLowerCase()} ·{" "}
+            <Link href={previewHref} className="link" target="_blank" rel="noreferrer">Preview in store</Link> ·{" "}
+            <Link href={`/admin/inventory?q=${encodeURIComponent(p.variants[0]?.sku ?? "")}`} className="link">Adjust stock</Link>
+            {p.status !== "ACTIVE" ? <span className="badge badge-amber ml-2">Draft preview — only staff can see this</span> : null}
+          </>
+        }
         actions={
           <>
             <Link href="/admin/products" className="btn btn-outline">Back</Link>
@@ -38,7 +50,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           </>
         }
       />
-      {sp.created ? <p role="status" data-testid="product-created" className="mb-5 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]">Product created.{p.status !== "ACTIVE" ? " It is still a draft — set the status to Active to put it on sale." : ""}</p> : null}
+      {sp.created ? <p role="status" data-testid="product-created" className="mb-5 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">Product created.{p.status !== "ACTIVE" ? " It is still a draft — set the status to Active to put it on sale." : ""}</p> : null}
       <ProductForm productId={p.id} initial={initial} categories={t.categories} brands={t.brands} devices={t.devices} uploadsEnabled={cloudinaryConfigured()} />
     </>
   );

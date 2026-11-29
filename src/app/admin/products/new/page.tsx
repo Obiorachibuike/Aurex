@@ -13,7 +13,7 @@ export default async function NewProduct() {
   const t = await listTaxonomy();
   return (
     <>
-      <AdminHeader title="Add product" actions={<Link href="/admin/products" className="btn btn-outline">Cancel</Link>} />
+      <AdminHeader title="Add product" description="SKUs are generated automatically when you save. Drafts stay hidden from customers until you publish them." actions={<Link href="/admin/products" className="btn btn-outline">Cancel</Link>} />
       <ProductForm initial={EMPTY_PRODUCT} categories={t.categories.filter((c) => c.isActive)} brands={t.brands.filter((b) => b.isActive)} devices={t.devices.filter((d) => d.isActive)} uploadsEnabled={cloudinaryConfigured()} />
     </>
   );

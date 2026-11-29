@@ -3,27 +3,35 @@
 import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { saveProductAction } from "@/actions/admin";
+import { createBrandQuickAction, saveProductAction } from "@/actions/admin";
 import { cn } from "@/lib/utils";
 
 type Opt = { id: string; name: string };
+type BrandOpt = Opt & { categoryIds?: string[] };
 type Device = { id: string; name: string; brand: string };
-export type VariantForm = { id?: string; sku: string; barcode: string; name: string; retailPrice: string; compareAtPrice: string; wholesalePrice: string; minWholesaleQty: string; stock: string; lowStockThreshold: string };
+export type VariantForm = {
+  id?: string; sku: string; barcode: string; name: string; retailPrice: string; compareAtPrice: string; wholesalePrice: string; costPrice: string;
+  minWholesaleQty: string; stock: string; lowStockThreshold: string; attributes: { key: string; value: string }[];
+};
 export type ProductFormValue = {
   name: string; description: string; categoryId: string; brandId: string; qualityGrade: string; warrantyMonths: string; warrantyInfo: string;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED"; isFeatured: boolean; isUniversal: boolean;
   specs: { key: string; value: string }[]; images: { url: string; alt: string; publicId?: string | null }[]; deviceIds: string[]; variants: VariantForm[];
 };
 
-export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5" };
+export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", costPrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5", attributes: [] };
 export const EMPTY_PRODUCT: ProductFormValue = { name: "", description: "", categoryId: "", brandId: "", qualityGrade: "", warrantyMonths: "0", warrantyInfo: "", status: "DRAFT", isFeatured: false, isUniversal: false, specs: [], images: [], deviceIds: [], variants: [EMPTY_VARIANT] };
 
-export function ProductForm({ productId, initial, categories, brands, devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: Opt[]; devices: Device[]; uploadsEnabled: boolean }) {
+export function ProductForm({ productId, initial, categories, brands, devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: BrandOpt[]; devices: Device[]; uploadsEnabled: boolean }) {
   const [v, setV] = useState(initial);
   const [state, formAction, pending] = useActionState(saveProductAction, null);
   const [uploading, startUpload] = useTransition();
   const [deviceFilter, setDeviceFilter] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [brandOptions, setBrandOptions] = useState<BrandOpt[]>(brands);
+  const [newBrandName, setNewBrandName] = useState("");
+  const [creatingBrand, setCreatingBrand] = useState(false);
+  const [showNewBrand, setShowNewBrand] = useState(false);
   const set = <K extends keyof ProductFormValue>(k: K, val: ProductFormValue[K]) => setV((p) => ({ ...p, [k]: val }));
   const setVariant = (i: number, patch: Partial<VariantForm>) => setV((p) => ({ ...p, variants: p.variants.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
 
@@ -34,7 +42,8 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
         warrantyMonths: Number(v.warrantyMonths) || 0, warrantyInfo: v.warrantyInfo || null, status: v.status, isFeatured: v.isFeatured, isUniversal: v.isUniversal,
         specs: Object.fromEntries(v.specs.filter((s) => s.key.trim()).map((s) => [s.key.trim(), s.value])),
         images: v.images.map((i) => ({ url: i.url, alt: i.alt || null, publicId: i.publicId ?? null })),
-        deviceIds: v.isUniversal ? [] : v.deviceIds, variants: v.variants,
+        deviceIds: v.isUniversal ? [] : v.deviceIds,
+        variants: v.variants.map((x) => ({ ...x, attributes: Object.fromEntries(x.attributes.filter((a) => a.key.trim()).map((a) => [a.key.trim(), a.value.trim()])) })),
       }),
     [v],
   );
@@ -43,6 +52,39 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
     const f = deviceFilter.trim().toLowerCase();
     return f ? devices.filter((d) => `${d.brand} ${d.name}`.toLowerCase().includes(f)) : devices;
   }, [devices, deviceFilter]);
+
+  /** Brands valid for the selected category: assigned brands when the category has assignments, otherwise all brands. */
+  const { shownBrands, brandsRestricted } = useMemo(() => {
+    if (!v.categoryId) return { shownBrands: brandOptions, brandsRestricted: false };
+    const assigned = brandOptions.filter((b) => b.categoryIds?.includes(v.categoryId));
+    return assigned.length > 0 ? { shownBrands: assigned, brandsRestricted: true } : { shownBrands: brandOptions, brandsRestricted: false };
+  }, [brandOptions, v.categoryId]);
+
+  const brandHiddenByFilter = v.brandId && !shownBrands.some((b) => b.id === v.brandId);
+
+  const changeCategory = (categoryId: string) => {
+    set("categoryId", categoryId);
+    // Keep the brand only if it is valid for the new category.
+    const assigned = brandOptions.filter((b) => b.categoryIds?.includes(categoryId));
+    if (assigned.length > 0 && v.brandId && !assigned.some((b) => b.id === v.brandId)) set("brandId", "");
+  };
+
+  async function createBrand() {
+    const name = newBrandName.trim();
+    if (!name) return;
+    setCreatingBrand(true);
+    const res = await createBrandQuickAction(name, v.categoryId || undefined);
+    setCreatingBrand(false);
+    if (!res.ok || !res.id) {
+      toast.error(res.error ?? "Could not create the brand.");
+      return;
+    }
+    setBrandOptions((prev) => [...prev, { id: res.id!, name: res.name!, categoryIds: v.categoryId ? [v.categoryId] : [] }]);
+    set("brandId", res.id);
+    setNewBrandName("");
+    setShowNewBrand(false);
+    toast.success(`Brand "${res.name}" created${v.categoryId ? " and assigned to this category" : ""}.`);
+  }
 
   function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -78,45 +120,79 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
       {productId ? <input type="hidden" name="id" value={productId} /> : null}
       <input type="hidden" name="payload" value={payload} />
       {state && !state.ok ? (
-        <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-[#ffc9c3]">
+        <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
           <p>{state.error}</p>
           {fe ? <ul className="mt-1.5 list-disc pl-5">{Object.entries(fe).map(([k, m]) => (<li key={k}>{m}</li>))}</ul> : null}
         </div>
       ) : null}
-      {state?.ok ? <p role="status" className="rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]">{state.message}</p> : null}
+      {state?.ok ? <p role="status" className="rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">{state.message}</p> : null}
 
       <fieldset className="panel space-y-4 p-5">
-        <legend className="sr-only">Basics</legend>
-        <h2 className="font-semibold">Basics</h2>
+        <legend className="sr-only">A. Basic information</legend>
+        <h2 className="font-semibold">A. Basic information</h2>
         <div><label htmlFor="p-name" className="label">Product name</label><input id="p-name" required maxLength={160} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Samsung Galaxy A15 4G Display Assembly" className="input" /></div>
         <div><label htmlFor="p-desc" className="label">Description</label><textarea id="p-desc" rows={5} maxLength={8000} value={v.description} onChange={(e) => set("description", e.target.value)} className="input" /></div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <div><label htmlFor="p-cat" className="label">Category</label><select id="p-cat" required value={v.categoryId} onChange={(e) => set("categoryId", e.target.value)} className="input"><option value="">Select…</option>{categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select></div>
-          <div><label htmlFor="p-brand" className="label">Brand</label><select id="p-brand" value={v.brandId} onChange={(e) => set("brandId", e.target.value)} className="input"><option value="">None / generic</option>{brands.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select></div>
           <div><label htmlFor="p-grade" className="label">Quality grade</label><input id="p-grade" list="grades" value={v.qualityGrade} onChange={(e) => set("qualityGrade", e.target.value)} placeholder="e.g. Service Pack" className="input" /><datalist id="grades">{["Original", "Service Pack", "OEM", "High Copy", "Refurbished"].map((g) => (<option key={g} value={g} />))}</datalist></div>
           <div><label htmlFor="p-wm" className="label">Warranty (months)</label><input id="p-wm" type="number" min={0} max={120} value={v.warrantyMonths} onChange={(e) => set("warrantyMonths", e.target.value)} className="input" /></div>
           <div className="sm:col-span-2"><label htmlFor="p-wi" className="label">Warranty details (optional)</label><input id="p-wi" maxLength={1000} value={v.warrantyInfo} onChange={(e) => set("warrantyInfo", e.target.value)} className="input" /></div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div><label htmlFor="p-status" className="label">Status</label><select id="p-status" value={v.status} onChange={(e) => set("status", e.target.value as ProductFormValue["status"])} className="input w-auto"><option value="DRAFT">Draft (hidden)</option><option value="ACTIVE">Active (on sale)</option><option value="ARCHIVED">Archived</option></select></div>
-          <label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" className="check" checked={v.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Feature on the home page</label>
+      </fieldset>
+
+      <fieldset className="panel space-y-4 p-5">
+        <legend className="sr-only">B. Classification</legend>
+        <h2 className="font-semibold">B. Classification</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="p-cat" className="label">Category</label>
+            <select id="p-cat" required value={v.categoryId} onChange={(e) => changeCategory(e.target.value)} className="input">
+              <option value="">Select…</option>
+              {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+            </select>
+            {!categories.length ? <p className="hint">No categories yet — add one under Categories & brands first.</p> : null}
+          </div>
+          <div>
+            <label htmlFor="p-brand" className="label">Brand{v.categoryId ? (brandsRestricted ? " (assigned to this category)" : "") : ""}</label>
+            <select id="p-brand" value={v.brandId} onChange={(e) => set("brandId", e.target.value)} className="input">
+              <option value="">None / generic</option>
+              {brandHiddenByFilter ? <option value={v.brandId}>Current brand (not assigned to this category)</option> : null}
+              {shownBrands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </select>
+            {v.categoryId && !shownBrands.length ? (
+              <p className="hint">No brands are assigned to this category yet. Create one below, or assign brands under Categories & brands.</p>
+            ) : null}
+            <button type="button" onClick={() => setShowNewBrand((s) => !s)} className="link mt-1.5 text-xs">+ Create a new brand</button>
+            {showNewBrand ? (
+              <div className="mt-2 flex gap-2">
+                <input aria-label="New brand name" value={newBrandName} onChange={(e) => setNewBrandName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void createBrand(); } }} placeholder="e.g. Anker" className="input" />
+                <button type="button" onClick={() => void createBrand()} disabled={creatingBrand || !newBrandName.trim()} className="btn btn-outline btn-sm shrink-0">
+                  {creatingBrand ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null} Create
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </fieldset>
 
       <fieldset className="panel p-5">
-        <legend className="sr-only">Variants, prices and stock</legend>
-        <h2 className="font-semibold">Variants, prices & stock</h2>
-        <p className="mt-1 text-sm text-muted">Prices are in naira. Leave wholesale empty if the item has no trade price.</p>
+        <legend className="sr-only">C–F. Variants, pricing, inventory and identification</legend>
+        <h2 className="font-semibold">C–F. Variants, pricing, inventory & identification</h2>
+        <p className="mt-1 text-sm text-muted">Prices are in naira. Leave wholesale empty if the item has no trade price. SKUs are generated automatically (AUR-…-000001) — only fill one in to override.</p>
         <div className="mt-4 space-y-4">
           {v.variants.map((x, i) => (
             <div key={i} className="rounded-xl border border-line bg-card/40 p-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div><label className="label" htmlFor={`v-sku-${i}`}>SKU</label><input id={`v-sku-${i}`} required value={x.sku} onChange={(e) => setVariant(i, { sku: e.target.value.toUpperCase() })} placeholder="AUR-SCR-…" className="input font-mono" /></div>
+                <div>
+                  <label className="label" htmlFor={`v-sku-${i}`}>SKU{x.id ? "" : " (auto-generated)"}</label>
+                  <input id={`v-sku-${i}`} value={x.sku} onChange={(e) => setVariant(i, { sku: e.target.value.toUpperCase() })} placeholder={x.id ? "AUR-…" : "Leave blank — generated on save"} className="input font-mono" />
+                  <p className="hint">{x.id ? "Editing this changes the SKU everywhere. It must stay unique." : "A unique SKU is assigned when you save. It is never reused."}</p>
+                </div>
                 <div><label className="label" htmlFor={`v-barcode-${i}`}>Barcode (optional)</label><input id={`v-barcode-${i}`} value={x.barcode} onChange={(e) => setVariant(i, { barcode: e.target.value.trim() })} placeholder="EAN / UPC / scanned code" className="input font-mono" /></div>
                 <div><label className="label" htmlFor={`v-name-${i}`}>Variant name</label><input id={`v-name-${i}`} value={x.name} onChange={(e) => setVariant(i, { name: e.target.value })} placeholder="Standard, Black, With frame…" className="input" /></div>
                 <div><label className="label" htmlFor={`v-rp-${i}`}>Retail price (₦)</label><input id={`v-rp-${i}`} required inputMode="decimal" value={x.retailPrice} onChange={(e) => setVariant(i, { retailPrice: e.target.value })} className="input" /></div>
                 <div><label className="label" htmlFor={`v-cp-${i}`}>“Was” price (₦, optional)</label><input id={`v-cp-${i}`} inputMode="decimal" value={x.compareAtPrice} onChange={(e) => setVariant(i, { compareAtPrice: e.target.value })} className="input" /></div>
                 <div><label className="label" htmlFor={`v-wp-${i}`}>Wholesale price (₦)</label><input id={`v-wp-${i}`} inputMode="decimal" value={x.wholesalePrice} onChange={(e) => setVariant(i, { wholesalePrice: e.target.value })} className="input" /></div>
+                <div><label className="label" htmlFor={`v-cost-${i}`}>Cost price (₦, optional)</label><input id={`v-cost-${i}`} inputMode="decimal" value={x.costPrice} onChange={(e) => setVariant(i, { costPrice: e.target.value })} className="input" /><p className="hint">Used for inventory valuation. Never shown to customers.</p></div>
                 <div><label className="label" htmlFor={`v-moq-${i}`}>Min. wholesale qty</label><input id={`v-moq-${i}`} type="number" min={1} value={x.minWholesaleQty} onChange={(e) => setVariant(i, { minWholesaleQty: e.target.value })} className="input" /></div>
                 <div>
                   <label className="label" htmlFor={`v-st-${i}`}>{x.id ? "Stock on hand" : "Opening stock"}</label>
@@ -124,6 +200,19 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
                   {x.id ? <p className="hint">Change stock from Inventory so every movement is logged.</p> : null}
                 </div>
                 <div><label className="label" htmlFor={`v-lt-${i}`}>Low-stock alert at</label><input id={`v-lt-${i}`} type="number" min={0} value={x.lowStockThreshold} onChange={(e) => setVariant(i, { lowStockThreshold: e.target.value })} className="input" /></div>
+              </div>
+              <div className="mt-3">
+                <p className="label">Variant attributes (optional)</p>
+                <div className="space-y-2">
+                  {x.attributes.map((a, j) => (
+                    <div key={j} className="flex gap-2">
+                      <input aria-label="Attribute name" value={a.key} onChange={(e) => setVariant(i, { attributes: x.attributes.map((y, k) => (k === j ? { ...y, key: e.target.value } : y)) })} placeholder="e.g. Colour, Size, Storage" className="input max-w-48" />
+                      <input aria-label="Attribute value" value={a.value} onChange={(e) => setVariant(i, { attributes: x.attributes.map((y, k) => (k === j ? { ...y, value: e.target.value } : y)) })} placeholder="e.g. Black, 128GB" className="input" />
+                      <button type="button" aria-label="Remove attribute" onClick={() => setVariant(i, { attributes: x.attributes.filter((_, k) => k !== j) })} className="btn btn-ghost btn-icon"><Trash2 className="size-4" aria-hidden /></button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setVariant(i, { attributes: [...x.attributes, { key: "", value: "" }] })} className="btn btn-outline btn-sm mt-2"><Plus className="size-3.5" aria-hidden /> Add attribute</button>
               </div>
               {v.variants.length > 1 ? <button type="button" onClick={() => set("variants", v.variants.filter((_, j) => j !== i))} className="btn btn-ghost btn-sm mt-3 text-danger"><Trash2 className="size-3.5" aria-hidden /> Remove variant</button> : null}
             </div>
@@ -194,6 +283,15 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
           ))}
         </div>
         <button type="button" onClick={() => set("specs", [...v.specs, { key: "", value: "" }])} className="btn btn-outline btn-sm mt-3"><Plus className="size-4" aria-hidden /> Add specification</button>
+      </fieldset>
+
+      <fieldset className="panel p-5">
+        <legend className="sr-only">G. Publishing</legend>
+        <h2 className="font-semibold">G. Publishing</h2>
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div><label htmlFor="p-status" className="label">Status</label><select id="p-status" value={v.status} onChange={(e) => set("status", e.target.value as ProductFormValue["status"])} className="input w-auto"><option value="DRAFT">Draft (hidden)</option><option value="ACTIVE">Active (on sale)</option><option value="ARCHIVED">Archived</option></select></div>
+          <label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" className="check" checked={v.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Feature on the home page</label>
+        </div>
       </fieldset>
 
       <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">

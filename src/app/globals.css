@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/*
+ * Theme tokens. The @theme block below is the dark default (AUREX's
+ * signature look). Light overrides live under [data-theme="light"],
+ * and "system" follows the OS via prefers-color-scheme. The inline
+ * bootstrap script in the root layout stamps data-theme before first
+ * paint, so there is never a flash of the wrong theme. Overrides are
+ * declared after @theme so they win the cascade.
+ */
 @theme {
   --color-bg: #080808;
   --color-surface: #111111;
@@ -25,16 +33,64 @@
   @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: none; } }
 }
 
+/* ── Light theme (declared after @theme so it wins the cascade) ── */
+[data-theme="light"] {
+  --color-bg: #f6f6f4;
+  --color-surface: #ffffff;
+  --color-card: #ffffff;
+  --color-raised: #efefec;
+  --color-line: #e3e3de;
+  --color-gold: #b98a2f;
+  --color-gold-bright: #8f6a1d;
+  --color-gold-deep: #6f5118;
+  --color-ink: #161616;
+  --color-muted: #5f5f5a;
+  --color-faint: #8f8f88;
+  --color-success: #1e7d4f;
+  --color-danger: #c93a2e;
+  --color-warning: #9a6206;
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    --color-bg: #f6f6f4;
+    --color-surface: #ffffff;
+    --color-card: #ffffff;
+    --color-raised: #efefec;
+    --color-line: #e3e3de;
+    --color-gold: #b98a2f;
+    --color-gold-bright: #8f6a1d;
+    --color-gold-deep: #6f5118;
+    --color-ink: #161616;
+    --color-muted: #5f5f5a;
+    --color-faint: #8f8f88;
+    --color-success: #1e7d4f;
+    --color-danger: #c93a2e;
+    --color-warning: #9a6206;
+  }
+}
+
+/* Badge text needs darker variants on light surfaces. */
+[data-theme="light"] .badge-green { color: #1e7d4f; }
+[data-theme="light"] .badge-red { color: #c93a2e; }
+[data-theme="light"] .badge-amber { color: #9a6206; }
+[data-theme="light"] .badge-gold { color: #8f6a1d; }
+[data-theme="light"] .btn-danger { color: #c93a2e; }
+[data-theme="light"] .btn-gold:hover:not(:disabled) { background: linear-gradient(180deg, #c99a3d, #b98a2f); }
+[data-theme="light"] .text-gold-gradient { background: linear-gradient(100deg, #8f6a1d 0%, #b98a2f 45%, #8f6a1d 70%, #6f5118 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="light"] ::selection { background: rgb(185 138 47 / 0.25); color: #161616; }
+
 @layer base {
   html { color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; transition: background-color 0.25s ease, color 0.25s ease; }
+  .card, .panel, .input, .badge { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
   ::selection { background: rgb(214 166 76 / 0.35); color: #fff; }
   :focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; border-radius: 4px; }
   h1, h2, h3, h4 { letter-spacing: -0.02em; text-wrap: balance; }
   input, select, textarea, button { font: inherit; }
   input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
-  select option { background: #181818; color: #fff; }
-  * { scrollbar-color: #3a3a3a transparent; scrollbar-width: thin; }
+  select option { background: var(--color-card); color: var(--color-ink); }
+  * { scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
@@ -63,12 +119,12 @@
   .input { width: 100%; min-height: 2.75rem; padding: 0.55rem 0.8rem; border-radius: 0.6rem; background: var(--color-surface); border: 1px solid var(--color-line); color: var(--color-ink); font-size: 1rem; transition: border-color 0.15s, box-shadow 0.15s; }
   @media (min-width: 640px) { .input { font-size: 0.9rem; } }
   .input::placeholder { color: var(--color-faint); }
-  .input:hover { border-color: #3a3a3a; }
+  .input:hover { border-color: var(--color-faint); }
   .input:focus { outline: none; border-color: var(--color-gold); box-shadow: 0 0 0 3px rgb(214 166 76 / 0.18); }
   .input[aria-invalid="true"] { border-color: var(--color-danger); }
   .input:disabled { opacity: 0.6; }
   textarea.input { min-height: 6rem; line-height: 1.5; resize: vertical; }
-  .label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 500; color: #d4d4d4; }
+  .label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 500; color: var(--color-muted); }
   .hint { margin-top: 0.3rem; font-size: 0.75rem; color: var(--color-faint); }
   .field-error { margin-top: 0.3rem; font-size: 0.78rem; color: var(--color-danger); }
   .check { width: 1.1rem; height: 1.1rem; accent-color: var(--color-gold); flex-shrink: 0; }
@@ -83,13 +139,13 @@
   .eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-gold); }
   .text-gold-gradient { background: linear-gradient(100deg, #f7dc9a 0%, var(--color-gold) 45%, #f2c96d 70%, #a87f35 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .gold-rule { height: 1px; background: linear-gradient(90deg, transparent, rgb(214 166 76 / 0.55), transparent); }
-  .skeleton { border-radius: 0.6rem; background: linear-gradient(90deg, #161616 25%, #232323 50%, #161616 75%); background-size: 200% 100%; animation: var(--animate-shimmer); }
-  .prose-policy { color: #d0d0d0; font-size: 0.95rem; line-height: 1.75; }
+  .skeleton { border-radius: 0.6rem; background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-raised) 50%, var(--color-surface) 75%); background-size: 200% 100%; animation: var(--animate-shimmer); }
+  .prose-policy { color: var(--color-muted); font-size: 0.95rem; line-height: 1.75; }
   .prose-policy p { margin-bottom: 1rem; }
   .table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
   .table th { text-align: left; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-faint); padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
-  .table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid #1f1f1f; vertical-align: middle; }
-  .table tbody tr:hover td { background: rgb(255 255 255 / 0.02); }
+  .table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
+  .table tbody tr:hover td { background: var(--color-raised); }
   .table tbody tr:last-child td { border-bottom: 0; }
   .link { color: var(--color-gold-bright); text-underline-offset: 3px; }
   .link:hover { text-decoration: underline; }

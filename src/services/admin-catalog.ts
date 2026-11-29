@@ -1,12 +1,13 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { brands, categories, coupons, deviceModels, inventory, inventoryMovements, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
+import { brands, categories, categoryBrands, coupons, deviceModels, inventory, inventoryMovements, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { escapeLike, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
+import { allocateSku, assertValidSku, deriveSkuPrefix, normalizeSkuPrefix } from "./sku";
 
 /* All money inputs are integer minor units (kobo); forms convert from naira before calling. */
 const money = z.number().int().positive().max(2_000_000_000);
@@ -14,12 +15,16 @@ const optionalMoney = money.nullable().optional();
 
 export const variantInputSchema = z.object({
   id: z.string().uuid().optional(),
-  sku: z.string().trim().min(2, "SKU is required").max(60).regex(/^[A-Za-z0-9._-]+$/, "SKU may contain letters, numbers, dots, dashes and underscores only"),
+  /** Blank = generate automatically (AUR-{PREFIX}-000001). Existing variants keep their SKU unless an admin edits it. */
+  sku: z.string().trim().max(64).regex(/^[A-Za-z0-9._-]*$/, "SKU may contain letters, numbers, dots, dashes and underscores only").default(""),
   barcode: z.string().trim().max(80).nullable().optional(),
   name: z.string().trim().min(1).max(80).default("Standard"),
+  /** Free-form variant attributes, e.g. { Colour: "Black", Storage: "128GB" }. */
+  attributes: z.record(z.string().trim().min(1).max(60), z.string().trim().max(120)).default({}),
   retailPrice: money,
   compareAtPrice: optionalMoney,
   wholesalePrice: optionalMoney,
+  costPrice: optionalMoney,
   minWholesaleQty: z.number().int().min(1).max(10_000).default(1),
   stock: z.number().int().min(0).max(1_000_000).optional(),
   lowStockThreshold: z.number().int().min(0).max(100_000).default(5),
@@ -46,7 +51,8 @@ export const productInputSchema = z
     variants: z.array(variantInputSchema).min(1, "Add at least one variant").max(30),
   })
   .superRefine((v, ctx) => {
-    const skus = v.variants.map((x) => x.sku.toUpperCase());
+    // Blank SKUs are auto-generated per variant, so only supplied SKUs must differ.
+    const skus = v.variants.map((x) => x.sku.toUpperCase()).filter(Boolean);
     if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "Each variant needs a different SKU", path: ["variants"] });
     const barcodes = v.variants.map((x) => x.barcode?.trim().toLowerCase()).filter((code): code is string => !!code);
     if (new Set(barcodes).size !== barcodes.length) ctx.addIssue({ code: "custom", message: "Each barcode must be unique within the product", path: ["variants"] });
@@ -77,12 +83,41 @@ function translateUnique(e: unknown): never {
   throw e;
 }
 
+/**
+ * Validates that a product's brand is allowed in its category.
+ * A category with assigned brands only accepts those brands (or none);
+ * a category with no assignments accepts any brand so existing
+ * catalogues keep working until an admin assigns brands.
+ */
+export async function assertBrandAllowedInCategory(categoryId: string, brandId: string | null | undefined): Promise<void> {
+  if (!brandId) return;
+  const assigned = await db.select({ brandId: categoryBrands.brandId }).from(categoryBrands).where(eq(categoryBrands.categoryId, categoryId));
+  if (assigned.length === 0) return;
+  if (!assigned.some((a) => a.brandId === brandId)) {
+    const [brand] = await db.select({ name: brands.name }).from(brands).where(eq(brands.id, brandId));
+    const [category] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, categoryId));
+    throw new AppError(
+      `Brand "${brand?.name ?? brandId}" is not assigned to category "${category?.name ?? categoryId}". Assign the brand to this category first, or choose a brand that sells in it.`,
+      "BRAND_NOT_IN_CATEGORY",
+      400,
+    );
+  }
+}
+
 /** Creates or updates a product with its variants, images, compatibility and opening stock in one transaction. */
 export async function saveProduct(raw: ProductInput, actorId: string | null, productId?: string): Promise<{ id: string; slug: string }> {
   const input = productInputSchema.parse(raw);
   const slug = await uniqueSlug(input.slug || input.name, productId);
+  await assertBrandAllowedInCategory(input.categoryId, input.brandId ?? null);
   try {
     const result = await db.transaction(async (tx) => {
+      const [category] = await tx.select().from(categories).where(eq(categories.id, input.categoryId));
+      if (!category) throw new AppError("Choose a valid category.", "INVALID_CATEGORY", 400);
+      if (input.brandId) {
+        const [brand] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId));
+        if (!brand) throw new AppError("Choose a valid brand.", "INVALID_BRAND", 400);
+      }
+      const skuPrefix = deriveSkuPrefix(category);
       const base = {
         name: input.name, slug, description: input.description, categoryId: input.categoryId, brandId: input.brandId ?? null,
         qualityGrade: input.qualityGrade || null, warrantyMonths: input.warrantyMonths, warrantyInfo: input.warrantyInfo || null,
@@ -109,8 +144,14 @@ export async function saveProduct(raw: ProductInput, actorId: string | null, pro
       const existing = await tx.select().from(productVariants).where(and(eq(productVariants.productId, id), isNull(productVariants.deletedAt)));
       const keep = new Set<string>();
       for (const [i, v] of input.variants.entries()) {
-        const values = { sku: v.sku.toUpperCase(), barcode: v.barcode?.trim() || null, name: v.name, retailPrice: v.retailPrice, compareAtPrice: v.compareAtPrice ?? null, wholesalePrice: v.wholesalePrice ?? null, minWholesaleQty: v.minWholesaleQty, isDefault: i === 0, isActive: true };
         const prev = v.id ? existing.find((e) => e.id === v.id) : undefined;
+        // SKU rules: existing variants keep their SKU unless an admin explicitly
+        // edits it; new variants without a SKU get one from the category sequence.
+        let sku: string;
+        if (prev && !v.sku.trim()) sku = prev.sku;
+        else if (v.sku.trim()) sku = assertValidSku(v.sku);
+        else sku = await allocateSku(tx, skuPrefix);
+        const values = { sku, barcode: v.barcode?.trim() || null, name: v.name, attributes: v.attributes ?? {}, retailPrice: v.retailPrice, compareAtPrice: v.compareAtPrice ?? null, wholesalePrice: v.wholesalePrice ?? null, costPrice: v.costPrice ?? null, minWholesaleQty: v.minWholesaleQty, isDefault: i === 0, isActive: true };
         let variantId: string;
         if (prev) {
           await tx.update(productVariants).set(values).where(eq(productVariants.id, prev.id));
@@ -207,26 +248,165 @@ export async function getProductForEdit(productId: string) {
 
 const csv = (s: string | undefined | null) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
-export const categorySchema = z.object({ name: z.string().trim().min(2).max(80), description: z.string().trim().max(500).optional(), keywords: z.string().max(500).optional(), sortOrder: z.coerce.number().int().min(0).max(999).default(0), isActive: z.boolean().default(true) });
+export const categorySchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(500).optional(),
+  keywords: z.string().max(500).optional(),
+  parentId: z.string().uuid().nullable().optional(),
+  imageUrl: z.string().trim().max(600).optional(),
+  skuPrefix: z.string().trim().max(5).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  isActive: z.boolean().default(true),
+});
 export async function saveCategory(raw: z.input<typeof categorySchema>, actorId: string | null, id?: string) {
   const v = categorySchema.parse(raw);
-  const values = { name: v.name, description: v.description || null, keywords: csv(v.keywords).map((k) => k.toLowerCase()), sortOrder: v.sortOrder, isActive: v.isActive };
+  if (v.imageUrl && !/^(https:\/\/|\/)/.test(v.imageUrl)) throw new AppError("Category image must be an https URL or a local path.", "INVALID_IMAGE", 400);
+  if (v.skuPrefix && !normalizeSkuPrefix(v.skuPrefix)) throw new AppError("SKU prefix must be 2–5 letters or numbers (e.g. SCR).", "INVALID_SKU_PREFIX", 400);
+  if (v.parentId) {
+    if (id && v.parentId === id) throw new AppError("A category cannot be its own parent.", "INVALID_PARENT", 400);
+    const [parent] = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, v.parentId));
+    if (!parent) throw new AppError("Choose a valid parent category.", "INVALID_PARENT", 400);
+    if (id) {
+      // Prevent cycles: the parent must not be a descendant of this category.
+      let cursor: string | null = v.parentId;
+      const seen = new Set<string>();
+      while (cursor && !seen.has(cursor)) {
+        if (cursor === id) throw new AppError("That would make the category a child of itself.", "INVALID_PARENT", 400);
+        seen.add(cursor);
+        const [row] = await db.select({ parentId: categories.parentId }).from(categories).where(eq(categories.id, cursor));
+        cursor = row?.parentId ?? null;
+      }
+    }
+  }
+  const values = {
+    name: v.name, description: v.description || null, keywords: csv(v.keywords).map((k) => k.toLowerCase()),
+    parentId: v.parentId ?? null, imageUrl: v.imageUrl || null, skuPrefix: normalizeSkuPrefix(v.skuPrefix),
+    sortOrder: v.sortOrder, isActive: v.isActive,
+  };
   try {
     if (id) await db.update(categories).set(values).where(eq(categories.id, id));
-    else await db.insert(categories).values({ ...values, slug: slugify(v.name) });
+    else await db.insert(categories).values({ ...values, slug: await uniqueCategorySlug(v.name) });
   } catch (e) { translateUnique(e); }
   await audit({ actorId, action: id ? "category.update" : "category.create", entityType: "category", entityId: id ?? null, metadata: { name: v.name } });
   clearCatalogCache();
 }
 
-export const brandSchema = z.object({ name: z.string().trim().min(2).max(60), isActive: z.boolean().default(true) });
-export async function saveBrand(raw: z.input<typeof brandSchema>, actorId: string | null, id?: string) {
+async function uniqueCategorySlug(name: string): Promise<string> {
+  const root = slugify(name) || "category";
+  for (let i = 0; i < 50; i++) {
+    const candidate = i === 0 ? root : `${root}-${i + 1}`;
+    const [hit] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, candidate));
+    if (!hit) return candidate;
+  }
+  return `${root}-${Date.now().toString(36)}`;
+}
+
+/**
+ * Deletes a category. Refuses when products are assigned (unless a
+ * replacement category is given to move them to) or when subcategories
+ * exist (they must be moved or deleted first). Product records and
+ * order history are always preserved.
+ */
+export async function deleteCategory(categoryId: string, actorId: string | null, reassignToId?: string | null) {
+  await db.transaction(async (tx) => {
+    const [category] = await tx.select().from(categories).where(eq(categories.id, categoryId));
+    if (!category) throw new NotFoundError("Category not found.");
+    const [children] = await tx.select({ c: sql<number>`count(*)::int` }).from(categories).where(eq(categories.parentId, categoryId));
+    if ((children?.c ?? 0) > 0) {
+      throw new AppError(
+        `This category has ${children!.c} subcategory(ies). Move or delete them before deleting "${category.name}".`,
+        "CATEGORY_HAS_SUBCATEGORIES",
+        409,
+      );
+    }
+    const [inUse] = await tx.select({ c: sql<number>`count(*)::int` }).from(products).where(and(eq(products.categoryId, categoryId), isNull(products.deletedAt)));
+    if ((inUse?.c ?? 0) > 0) {
+      if (!reassignToId || reassignToId === categoryId) {
+        throw new AppError(
+          `"${category.name}" has ${inUse!.c} product(s). Choose a replacement category to move them to before deleting.`,
+          "CATEGORY_IN_USE",
+          409,
+        );
+      }
+      const [target] = await tx.select({ id: categories.id }).from(categories).where(eq(categories.id, reassignToId));
+      if (!target) throw new AppError("Choose a valid replacement category.", "INVALID_CATEGORY", 400);
+      await tx.update(products).set({ categoryId: reassignToId }).where(eq(products.categoryId, categoryId));
+    }
+    await tx.delete(categories).where(eq(categories.id, categoryId));
+    await audit({ actorId, action: "category.delete", entityType: "category", entityId: categoryId, metadata: { name: category.name, movedProducts: inUse?.c ?? 0, reassignToId: reassignToId ?? null } }, tx);
+  });
+  clearCatalogCache();
+}
+
+export const brandSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(500).optional(),
+  logoUrl: z.string().trim().max(600).optional(),
+  categoryIds: z.array(z.string().uuid()).max(200).optional(),
+  isActive: z.boolean().default(true),
+});
+export async function saveBrand(raw: z.input<typeof brandSchema>, actorId: string | null, id?: string): Promise<{ id: string }> {
   const v = brandSchema.parse(raw);
+  if (v.logoUrl && !/^(https:\/\/|\/)/.test(v.logoUrl)) throw new AppError("Brand logo must be an https URL or a local path.", "INVALID_IMAGE", 400);
+  const values = { name: v.name, description: v.description || null, logoUrl: v.logoUrl || null, isActive: v.isActive };
+  let brandId = id;
   try {
-    if (id) await db.update(brands).set({ name: v.name, isActive: v.isActive }).where(eq(brands.id, id));
-    else await db.insert(brands).values({ name: v.name, slug: slugify(v.name), isActive: v.isActive });
+    if (id) await db.update(brands).set(values).where(eq(brands.id, id));
+    else {
+      const [created] = await db.insert(brands).values({ ...values, slug: await uniqueBrandSlug(v.name) }).returning({ id: brands.id });
+      brandId = created!.id;
+    }
   } catch (e) { translateUnique(e); }
-  await audit({ actorId, action: id ? "brand.update" : "brand.create", entityType: "brand", entityId: id ?? null, metadata: { name: v.name } });
+  if (v.categoryIds !== undefined) {
+    const unique = [...new Set(v.categoryIds)];
+    if (unique.length) {
+      const valid = await db.select({ id: categories.id }).from(categories).where(inArray(categories.id, unique));
+      if (valid.length !== unique.length) throw new AppError("One or more selected categories do not exist.", "INVALID_CATEGORY", 400);
+    }
+    await db.transaction(async (tx) => {
+      await tx.delete(categoryBrands).where(eq(categoryBrands.brandId, brandId!));
+      if (unique.length) await tx.insert(categoryBrands).values(unique.map((categoryId) => ({ categoryId, brandId: brandId! })));
+    });
+  }
+  await audit({ actorId, action: id ? "brand.update" : "brand.create", entityType: "brand", entityId: brandId ?? null, metadata: { name: v.name, categories: v.categoryIds?.length ?? null } });
+  clearCatalogCache();
+  return { id: brandId! };
+}
+
+async function uniqueBrandSlug(name: string): Promise<string> {
+  const root = slugify(name) || "brand";
+  for (let i = 0; i < 50; i++) {
+    const candidate = i === 0 ? root : `${root}-${i + 1}`;
+    const [hit] = await db.select({ id: brands.id }).from(brands).where(eq(brands.slug, candidate));
+    if (!hit) return candidate;
+  }
+  return `${root}-${Date.now().toString(36)}`;
+}
+
+/**
+ * Deletes a brand. Refuses while products use it (unless a replacement
+ * brand is given). Historical orders keep their product references.
+ */
+export async function deleteBrand(brandId: string, actorId: string | null, reassignToId?: string | null) {
+  await db.transaction(async (tx) => {
+    const [brand] = await tx.select().from(brands).where(eq(brands.id, brandId));
+    if (!brand) throw new NotFoundError("Brand not found.");
+    const [inUse] = await tx.select({ c: sql<number>`count(*)::int` }).from(products).where(and(eq(products.brandId, brandId), isNull(products.deletedAt)));
+    if ((inUse?.c ?? 0) > 0) {
+      if (!reassignToId || reassignToId === brandId) {
+        throw new AppError(
+          `"${brand.name}" is used by ${inUse!.c} product(s). Choose a replacement brand to move them to before deleting.`,
+          "BRAND_IN_USE",
+          409,
+        );
+      }
+      const [target] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, reassignToId));
+      if (!target) throw new AppError("Choose a valid replacement brand.", "INVALID_BRAND", 400);
+      await tx.update(products).set({ brandId: reassignToId }).where(eq(products.brandId, brandId));
+    }
+    await tx.delete(brands).where(eq(brands.id, brandId));
+    await audit({ actorId, action: "brand.delete", entityType: "brand", entityId: brandId, metadata: { name: brand.name, movedProducts: inUse?.c ?? 0, reassignToId: reassignToId ?? null } }, tx);
+  });
   clearCatalogCache();
 }
 
@@ -245,13 +425,46 @@ export async function saveDevice(raw: z.input<typeof deviceSchema>, actorId: str
 }
 
 export async function listTaxonomy() {
-  const [cats, brs, devs, groups] = await Promise.all([
+  const [cats, brs, devs, groups, links, productCounts, childCounts] = await Promise.all([
     db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)),
     db.select().from(brands).orderBy(asc(brands.name)),
     db.select({ id: deviceModels.id, name: deviceModels.name, brandId: deviceModels.brandId, brand: brands.name, modelNumbers: deviceModels.modelNumbers, aliases: deviceModels.aliases, isActive: deviceModels.isActive }).from(deviceModels).innerJoin(brands, eq(brands.id, deviceModels.brandId)).orderBy(asc(brands.name), asc(deviceModels.name)),
     db.select().from(customerGroups).orderBy(asc(customerGroups.name)),
+    db.select().from(categoryBrands),
+    db.select({ categoryId: products.categoryId, c: sql<number>`count(*)::int` }).from(products).where(isNull(products.deletedAt)).groupBy(products.categoryId),
+    db.select({ parentId: categories.parentId, c: sql<number>`count(*)::int` }).from(categories).where(sql`${categories.parentId} is not null`).groupBy(categories.parentId),
   ]);
-  return { categories: cats, brands: brs, devices: devs, groups };
+  const brandIdsByCategory = new Map<string, string[]>();
+  const categoryIdsByBrand = new Map<string, string[]>();
+  for (const l of links) {
+    brandIdsByCategory.set(l.categoryId, [...(brandIdsByCategory.get(l.categoryId) ?? []), l.brandId]);
+    categoryIdsByBrand.set(l.brandId, [...(categoryIdsByBrand.get(l.brandId) ?? []), l.categoryId]);
+  }
+  const productCountByCategory = new Map(productCounts.map((r) => [r.categoryId, r.c]));
+  const childCountByParent = new Map(childCounts.map((r) => [r.parentId!, r.c]));
+  return {
+    categories: cats.map((c) => ({ ...c, brandIds: brandIdsByCategory.get(c.id) ?? [], productCount: productCountByCategory.get(c.id) ?? 0, childCount: childCountByParent.get(c.id) ?? 0 })),
+    brands: brs.map((b) => ({ ...b, categoryIds: categoryIdsByBrand.get(b.id) ?? [] })),
+    devices: devs,
+    groups,
+    categoryBrands: links,
+  };
+}
+
+/**
+ * Brands valid for a category: the assigned brands when the category has
+ * assignments, otherwise every active brand (backwards compatible).
+ */
+export async function listBrandsForCategory(categoryId: string) {
+  const assigned = await db
+    .select({ id: brands.id, name: brands.name, slug: brands.slug, isActive: brands.isActive })
+    .from(categoryBrands)
+    .innerJoin(brands, eq(brands.id, categoryBrands.brandId))
+    .where(eq(categoryBrands.categoryId, categoryId))
+    .orderBy(asc(brands.name));
+  if (assigned.length > 0) return { brands: assigned, restricted: true as const };
+  const all = await db.select({ id: brands.id, name: brands.name, slug: brands.slug, isActive: brands.isActive }).from(brands).where(eq(brands.isActive, true)).orderBy(asc(brands.name));
+  return { brands: all, restricted: false as const };
 }
 
 /* ───────────────────────────── Coupons ───────────────────────────── */

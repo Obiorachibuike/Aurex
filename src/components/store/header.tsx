@@ -1,5 +1,6 @@
 import { Heart, ShoppingBag, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Logo } from "@/components/ui/bits";
 import { getCurrentCart, getViewer } from "@/lib/viewer";
 import { listCategoryRecords } from "@/services/catalog";
@@ -29,6 +30,7 @@ export async function Header() {
           <Link href="/account/wishlist" className="btn btn-ghost btn-icon hidden sm:inline-flex" aria-label="Wishlist">
             <Heart className="size-5" />
           </Link>
+          <ThemeSwitcher />
           <Link href={user ? "/account" : "/login"} className="btn btn-ghost btn-icon sm:w-auto sm:px-3" aria-label={user ? "My account" : "Sign in"}>
             <User className="size-5" />
             <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">{user ? user.name.split(" ")[0] : "Sign in"}</span>

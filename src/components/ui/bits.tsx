@@ -45,7 +45,7 @@ export function Stars({ value, count, className }: { value: number; count?: numb
     <span className={cn("inline-flex items-center gap-1", className)} role="img" aria-label={`Rated ${value.toFixed(1)} out of 5${count !== undefined ? ` from ${count} review${count === 1 ? "" : "s"}` : ""}`}>
       <span className="flex" aria-hidden>
         {[1, 2, 3, 4, 5].map((i) => (
-          <Star key={i} className={cn("size-3.5", i <= rounded ? "fill-gold text-gold" : "text-[#3a3a3a]")} />
+          <Star key={i} className={cn("size-3.5", i <= rounded ? "fill-gold text-gold" : "text-line")} />
         ))}
       </span>
       {count !== undefined ? <span className="text-xs text-faint">({count})</span> : null}

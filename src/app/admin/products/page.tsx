@@ -55,10 +55,13 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 <td className="text-right"><span className={`badge ${p.available <= 0 ? "badge-red" : ""}`}>{p.available}</span></td>
                 <td className="text-right tabular-nums text-muted">{p.soldCount}</td>
                 <td>
-                  <ActionForm action={productStatusAction} className="flex justify-end gap-1">
-                    <input type="hidden" name="id" value={p.id} />
-                    {p.status !== "ACTIVE" ? <SubmitButton name="status" value="ACTIVE" className="btn-outline btn-sm">Publish</SubmitButton> : <SubmitButton name="status" value="ARCHIVED" className="btn-ghost btn-sm">Archive</SubmitButton>}
-                  </ActionForm>
+                  <div className="flex justify-end gap-1">
+                    <Link href={`/products/${p.slug}?preview=1`} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Preview</Link>
+                    <ActionForm action={productStatusAction} className="flex justify-end gap-1">
+                      <input type="hidden" name="id" value={p.id} />
+                      {p.status !== "ACTIVE" ? <SubmitButton name="status" value="ACTIVE" className="btn-outline btn-sm">Publish</SubmitButton> : <SubmitButton name="status" value="ARCHIVED" className="btn-ghost btn-sm">Archive</SubmitButton>}
+                    </ActionForm>
+                  </div>
                 </td>
               </tr>
             ))}
