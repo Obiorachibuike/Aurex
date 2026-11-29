@@ -1,7 +1,7 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, permissions, rolePermissions, roles, shippingMethods, shippingZones } from "@/db/schema";
-import { PERMISSIONS, SYSTEM_ROLES, type RoleKey } from "@/lib/auth/permissions";
+import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, permissions, rolePermissions, roles, shippingMethods, shippingZones, users } from "@/db/schema";
+import { getMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type RoleKey } from "@/lib/auth/permissions";
 import { slugify } from "@/lib/utils";
 
 /**
@@ -132,6 +132,19 @@ export async function seedBase(db: Db): Promise<void> {
     await db.delete(rolePermissions).where(eq(rolePermissions.roleId, role!.id));
     const ids = permRows.filter((p) => (def.permissions as string[]).includes(p.key)).map((p) => ({ roleId: role!.id, permissionId: p.id }));
     if (ids.length) await db.insert(rolePermissions).values(ids);
+  }
+  // Ensure any existing account matching the configured main admin email holds protected super_admin access.
+  const mainAdminEmail = getMainAdminEmail();
+  const [superAdminRole] = await db.select({ id: roles.id }).from(roles).where(eq(roles.key, "super_admin")).limit(1);
+  if (superAdminRole) {
+    await db
+      .update(users)
+      .set({
+        roleId: superAdminRole.id,
+        isSuspended: false,
+        emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+      })
+      .where(and(sql`lower(${users.email}) = ${mainAdminEmail}`, isNull(users.deletedAt)));
   }
   await db.insert(customerGroups).values({ name: "Standard Wholesale", description: "Default group for approved wholesale buyers." }).onConflictDoNothing();
   await db.insert(customerGroups).values({ name: "Distributor", description: "High-volume partners with additional bulk pricing." }).onConflictDoNothing();

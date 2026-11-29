@@ -1,10 +1,10 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { authTokens, customerProfiles, permissions, rolePermissions, roles, userSessions, users } from "@/db/schema";
-import { PERMISSIONS, SYSTEM_ROLES, type PermissionKey, type RoleKey } from "@/lib/auth/permissions";
+import { getMainAdminEmail, isMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type PermissionKey, type RoleKey } from "@/lib/auth/permissions";
 import { hashPassword, randomToken, sha256, verifyPassword } from "@/lib/crypto";
 import { env } from "@/lib/env";
-import { AppError, AuthOperationError, classifyDatabaseError } from "@/lib/errors";
+import { AppError, AuthOperationError, classifyDatabaseError, ForbiddenError } from "@/lib/errors";
 import { queueNotification } from "./notifications";
 
 export const SESSION_TTL_DAYS = 30;
@@ -17,6 +17,7 @@ export type SessionUser = {
   roleKey: RoleKey;
   roleName: string;
   isStaff: boolean;
+  isMainAdmin: boolean;
   permissions: PermissionKey[];
   emailVerified: boolean;
   wholesaleStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
@@ -127,6 +128,40 @@ async function roleId(key: RoleKey, conn: DbOrTx = db): Promise<string> {
   return created!.id;
 }
 
+/**
+ * Ensures that if an active user account exists for the main administrator email,
+ * it has the `super_admin` role, is not suspended, and has its email marked verified.
+ */
+export async function ensureMainAdminRole(conn: DbOrTx = db): Promise<{ promoted: boolean; userId: string | null }> {
+  const email = getMainAdminEmail();
+  const [existing] = await conn
+    .select({
+      id: users.id,
+      roleId: users.roleId,
+      isSuspended: users.isSuspended,
+      emailVerifiedAt: users.emailVerifiedAt,
+    })
+    .from(users)
+    .where(and(sql`lower(${users.email}) = ${email}`, isNull(users.deletedAt)))
+    .limit(1);
+
+  if (!existing) return { promoted: false, userId: null };
+
+  const superAdminRoleId = await roleId("super_admin", conn);
+  if (existing.roleId !== superAdminRoleId || existing.isSuspended || !existing.emailVerifiedAt) {
+    await conn
+      .update(users)
+      .set({
+        roleId: superAdminRoleId,
+        isSuspended: false,
+        emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+      })
+      .where(eq(users.id, existing.id));
+    return { promoted: true, userId: existing.id };
+  }
+  return { promoted: false, userId: existing.id };
+}
+
 export async function createUser(
   input: { name: string; email: string; password: string; phone?: string | null; role?: RoleKey; emailVerified?: boolean },
   conn: DbOrTx = db,
@@ -142,7 +177,9 @@ export async function createUser(
     });
   }
   const passwordHash = await safeHashPassword(input.password);
-  const resolvedRoleId = await roleId(input.role ?? "customer", conn);
+  const isMainAdmin = isMainAdminEmail(email);
+  const resolvedRoleKey: RoleKey = isMainAdmin ? "super_admin" : (input.role ?? "customer");
+  const resolvedRoleId = await roleId(resolvedRoleKey, conn);
   const [user] = await conn
     .insert(users)
     .values({
@@ -151,7 +188,7 @@ export async function createUser(
       phone: input.phone ?? null,
       passwordHash,
       roleId: resolvedRoleId,
-      emailVerifiedAt: input.emailVerified ? new Date() : null,
+      emailVerifiedAt: input.emailVerified || isMainAdmin ? new Date() : null,
     })
     .returning();
   await conn.insert(customerProfiles).values({ userId: user!.id }).onConflictDoNothing();
@@ -167,8 +204,10 @@ export async function issueToken(userId: string, type: "VERIFY_EMAIL" | "RESET_P
 export async function registerCustomer(input: { name: string; email: string; password: string; phone?: string | null }) {
   return db.transaction(async (tx) => {
     const user = await createUser(input, tx);
-    const token = await issueToken(user.id, "VERIFY_EMAIL", 60 * 24 * 3, tx);
-    await queueNotification({ template: "welcome_verify", recipient: user.email, userId: user.id, payload: { name: user.name, url: `${env.appUrl}/verify-email?token=${token}` } }, tx);
+    if (!user.emailVerifiedAt) {
+      const token = await issueToken(user.id, "VERIFY_EMAIL", 60 * 24 * 3, tx);
+      await queueNotification({ template: "welcome_verify", recipient: user.email, userId: user.id, payload: { name: user.name, url: `${env.appUrl}/verify-email?token=${token}` } }, tx);
+    }
     return user;
   });
 }
@@ -285,6 +324,20 @@ export async function authenticate(emailInput: string, password: string) {
       action: "Check your email address and password, or choose 'Forgot password' to reset your password.",
     });
   }
+  if (isMainAdminEmail(user.email)) {
+    const superAdminRoleId = await roleId("super_admin");
+    const [updated] = await db
+      .update(users)
+      .set({
+        roleId: superAdminRoleId,
+        isSuspended: false,
+        emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+        lastLoginAt: new Date(),
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+    return updated ?? user;
+  }
   if (user.isSuspended) {
     throw new AppError("This account has been suspended. Please contact support.", "SUSPENDED", 403, undefined, {
       category: "AUTH",
@@ -365,8 +418,14 @@ export async function inspectSessionToken(token: string | undefined | null): Pro
       .limit(1);
 
     if (!row || row.user.deletedAt) return { status: "invalid" };
-    if (row.user.isSuspended) return { status: "suspended" };
     if (row.session.expiresAt <= new Date()) return { status: "expired" };
+    const mainAdmin = isMainAdminEmail(row.user.email);
+    if (mainAdmin && (row.role.key !== "super_admin" || row.user.isSuspended || !row.user.emailVerifiedAt)) {
+      await ensureMainAdminRole();
+      const refreshed = await getUserContext(row.user.id);
+      if (refreshed) return { status: "active", user: refreshed };
+    }
+    if (row.user.isSuspended) return { status: "suspended" };
 
     return { status: "active", user: await buildSessionUser(row.user, row.role, row.profile) };
   } catch (e) {
@@ -398,9 +457,14 @@ export async function getUserContext(userId: string): Promise<SessionUser | null
 }
 
 async function buildSessionUser(user: typeof users.$inferSelect, role: typeof roles.$inferSelect, profile: typeof customerProfiles.$inferSelect | null): Promise<SessionUser> {
+  const mainAdmin = isMainAdminEmail(user.email);
   const perms = role.isStaff
     ? await db.select({ key: permissions.key }).from(rolePermissions).innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId)).where(eq(rolePermissions.roleId, role.id))
     : [];
+  const resolvedPermissions: PermissionKey[] =
+    mainAdmin && role.key === "super_admin"
+      ? (Object.keys(PERMISSIONS) as PermissionKey[])
+      : perms.map((p) => p.key as PermissionKey);
   const wholesaleStatus = profile?.wholesaleStatus ?? "NONE";
   return {
     id: user.id,
@@ -410,7 +474,8 @@ async function buildSessionUser(user: typeof users.$inferSelect, role: typeof ro
     roleKey: role.key as RoleKey,
     roleName: role.name,
     isStaff: role.isStaff,
-    permissions: perms.map((p) => p.key as PermissionKey),
+    isMainAdmin: mainAdmin,
+    permissions: resolvedPermissions,
     emailVerified: !!user.emailVerifiedAt,
     wholesaleStatus,
     wholesaleApproved: wholesaleStatus === "APPROVED",
@@ -423,5 +488,14 @@ export function hasPermission(user: SessionUser | null | undefined, permission: 
 }
 
 export async function setUserRole(userId: string, role: RoleKey, conn: DbOrTx = db): Promise<void> {
+  if (role !== "super_admin") {
+    const [target] = await conn.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+    if (target && isMainAdminEmail(target.email)) {
+      throw new ForbiddenError("The main administrator's role cannot be changed.", "MAIN_ADMIN_PROTECTED", {
+        description: "The configured main administrator account always retains super administrator privileges.",
+        action: "Update MAIN_ADMIN_EMAIL in the server configuration if you need to transfer primary ownership.",
+      });
+    }
+  }
   await conn.update(users).set({ roleId: await roleId(role, conn) }).where(eq(users.id, userId));
 }

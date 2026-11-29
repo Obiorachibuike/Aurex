@@ -5,7 +5,7 @@ import { updateCustomerAction } from "@/actions/admin";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
-import { ROLE_KEYS, SYSTEM_ROLES } from "@/lib/auth/permissions";
+import { isMainAdminEmail, ROLE_KEYS, SYSTEM_ROLES } from "@/lib/auth/permissions";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getCustomer } from "@/services/admin";
@@ -22,6 +22,7 @@ export default async function CustomerAdmin({ params }: { params: Promise<{ id: 
   if (!c) notFound();
   const canManage = hasPermission(actor, "customers.manage");
   const canStaff = hasPermission(actor, "staff.manage");
+  const targetIsMainAdmin = isMainAdminEmail(c.user.email);
   const editable = canManage && (!c.role.isStaff || canStaff);
   const ws = c.profile?.wholesaleStatus ?? "NONE";
   return (
@@ -52,8 +53,14 @@ export default async function CustomerAdmin({ params }: { params: Promise<{ id: 
         <div className="space-y-6">
           <Section title="Account">
             <div className="space-y-5 p-5 text-sm">
-              <p>Role: <strong>{c.role.name}</strong>{c.user.isSuspended ? <span className="badge badge-red ml-2">Suspended</span> : null}</p>
-              {editable ? (
+              <p>
+                Role: <strong>{c.role.name}</strong>
+                {targetIsMainAdmin ? <span className="badge badge-gold ml-2">Main admin</span> : null}
+                {c.user.isSuspended ? <span className="badge badge-red ml-2">Suspended</span> : null}
+              </p>
+              {targetIsMainAdmin ? (
+                <p className="text-xs text-faint">This is the main administrator account. Its role and active status are protected.</p>
+              ) : editable ? (
                 <>
                   {!c.role.isStaff ? (
                     <ActionForm action={updateCustomerAction} className="space-y-3">

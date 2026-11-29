@@ -108,14 +108,16 @@ Then deploy. See [all variables](#environment-variables) for email, uploads, Flu
 
 ### 4. Load the starter data and create your admin login
 
-Run these **once** from your computer, pointing at the production database:
+`obiorachibuike22@gmail.com` is configured as the app's main administrator (overrideable via `MAIN_ADMIN_EMAIL`). Signing up or signing in with that email automatically grants protected `super_admin` access, and running migrations promotes any existing account with that email.
+
+To seed starter data or create/reset an admin account directly from the CLI:
 
 ```bash
 # categories, device models, delivery zones, policies and FAQs (no demo products)
 DATABASE_URL="postgresql://…" npm run db:seed
 
-# your own administrator account
-DATABASE_URL="postgresql://…" ADMIN_EMAIL="you@yourstore.ng" ADMIN_PASSWORD="a-strong-password" ADMIN_NAME="Your Name" npm run admin:create
+# create or reset password for an administrator account (ADMIN_EMAIL defaults to the main admin)
+DATABASE_URL="postgresql://…" ADMIN_PASSWORD="a-strong-password" ADMIN_NAME="Your Name" npm run admin:create
 ```
 
 Do **not** run `db:seed:demo` on the live site unless you want the demo products and demo logins there.

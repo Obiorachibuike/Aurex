@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Create an account", robots: { index:
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const sp = await searchParams;
   const { user } = await getViewer();
-  if (user) redirect("/account");
+  if (user) redirect(user.isStaff ? "/admin" : "/account");
   const next = safeNext(sp.next, "");
   return (
     <div className="container-x max-w-md py-12 sm:py-16">

@@ -48,7 +48,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
         <div className="hidden border-t border-line p-4 text-sm lg:block">
           <p className="truncate font-medium">{user.name}</p>
-          <p className="truncate text-xs text-faint">{user.roleName}</p>
+          <p className="truncate text-xs text-faint">
+            {user.isMainAdmin ? `Main admin · ${user.roleName}` : user.roleName}
+          </p>
           <div className="mt-3 flex gap-2">
             <Link href="/" className="btn btn-outline btn-sm flex-1"><ExternalLink className="size-3.5" aria-hidden /> Store</Link>
             <form action={logoutAction} className="flex-1"><button className="btn btn-ghost btn-sm w-full">Sign out</button></form>

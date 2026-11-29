@@ -1,11 +1,13 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { auditLogs, authTokens, categories, inventoryMovements, notifications, users } from "@/db/schema";
+import { auditLogs, authTokens, categories, inventoryMovements, notifications, roles, userSessions, users } from "@/db/schema";
+import { seedBase } from "@/db/seed/base";
+import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
-import { getInventoryReport, updateCustomer } from "@/services/admin";
+import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
 import { getProductForEdit, saveProduct, setProductStatus } from "@/services/admin-catalog";
-import { authenticate, changePassword, createSession, destroySession, getSessionUser, hasPermission, registerCustomer, requestPasswordReset, resetPassword, verifyEmail } from "@/services/auth";
+import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
 import { RETAIL_CONTEXT } from "@/services/pricing";
@@ -94,6 +96,113 @@ describe("registration, sign-in and sessions", () => {
     await expect(updateCustomer(target.id, target, { role: "admin" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     const [after] = await db.select().from(users).where(eq(users.id, target.id));
     expect(after).toBeTruthy();
+  });
+});
+
+describe("main administrator account (obiorachibuike22@gmail.com)", () => {
+  const password = "MainAdminPassword123!";
+  const cleanupMainAdmin = async () => {
+    await db.delete(users).where(sql`lower(${users.email}) = ${MAIN_ADMIN_EMAIL}`);
+  };
+
+  it("automatically grants protected super_admin privileges on registration and blocks demotion or suspension", async () => {
+    await cleanupMainAdmin();
+    try {
+      const user = await registerCustomer({
+        name: "Chibuike Obiora",
+        email: "  ObioraChibuike22@Gmail.com ",
+        password,
+      });
+      expect(user.email).toBe(MAIN_ADMIN_EMAIL);
+      expect(user.emailVerifiedAt).toBeTruthy();
+
+      const ctx = await getUserContext(user.id);
+      expect(ctx).toMatchObject({
+        email: MAIN_ADMIN_EMAIL,
+        roleKey: "super_admin",
+        isStaff: true,
+        isMainAdmin: true,
+        emailVerified: true,
+      });
+      expect(hasPermission(ctx, "admin.access")).toBe(true);
+      expect(hasPermission(ctx, "staff.manage")).toBe(true);
+      expect(hasPermission(ctx, "settings.manage")).toBe(true);
+
+      // Listed first in staff list
+      const staff = await listStaffUsers();
+      expect(staff[0]?.email).toBe(MAIN_ADMIN_EMAIL);
+
+      // Even another super_admin cannot demote or suspend the main admin
+      const otherSuperAdmin = await makeUser({ role: "super_admin" });
+      await expect(updateCustomer(user.id, otherSuperAdmin, { role: "customer" })).rejects.toMatchObject({
+        code: "MAIN_ADMIN_PROTECTED",
+        status: 403,
+      });
+      await expect(updateCustomer(user.id, otherSuperAdmin, { isSuspended: true })).rejects.toMatchObject({
+        code: "MAIN_ADMIN_PROTECTED",
+        status: 403,
+      });
+      await expect(setUserRole(user.id, "admin")).rejects.toMatchObject({
+        code: "MAIN_ADMIN_PROTECTED",
+        status: 403,
+      });
+
+      const afterCtx = await getUserContext(user.id);
+      expect(afterCtx?.roleKey).toBe("super_admin");
+    } finally {
+      await cleanupMainAdmin();
+    }
+  });
+
+  it("promotes an existing customer account via seedBase, login, and active session inspection while still requiring valid credentials", async () => {
+    await cleanupMainAdmin();
+    try {
+      const created = await registerCustomer({ name: "Chibuike Obiora", email: MAIN_ADMIN_EMAIL, password });
+      const [customerRole] = await db.select({ id: roles.id }).from(roles).where(eq(roles.key, "customer")).limit(1);
+
+      // Simulate a pre-existing customer row that was suspended & unverified before this change
+      await db
+        .update(users)
+        .set({ roleId: customerRole!.id, isSuspended: true, emailVerifiedAt: null })
+        .where(eq(users.id, created.id));
+
+      // 1. seedBase promotes the pre-existing account automatically during migration/deploy
+      await seedBase(db);
+      const afterSeed = await getUserContext(created.id);
+      expect(afterSeed?.roleKey).toBe("super_admin");
+      expect(afterSeed?.isMainAdmin).toBe(true);
+      expect(afterSeed?.emailVerified).toBe(true);
+
+      // 2. Downgrade again directly in SQL and verify wrong password still fails, right password restores super_admin
+      await db
+        .update(users)
+        .set({ roleId: customerRole!.id, isSuspended: true, emailVerifiedAt: null })
+        .where(eq(users.id, created.id));
+      await expect(authenticate(MAIN_ADMIN_EMAIL, "WrongPassword999")).rejects.toMatchObject({ code: "INVALID_CREDENTIALS" });
+      await authenticate(MAIN_ADMIN_EMAIL, password);
+      const afterLogin = await getUserContext(created.id);
+      expect(afterLogin?.roleKey).toBe("super_admin");
+      expect(afterLogin?.emailVerified).toBe(true);
+
+      // 3. Active session upgrades seamlessly if DB role lagged, while expired sessions stay expired
+      const { token } = await createSession(created.id);
+      await db
+        .update(users)
+        .set({ roleId: customerRole!.id, isSuspended: true })
+        .where(eq(users.id, created.id));
+      const inspected = await inspectSessionToken(token);
+      expect(inspected.status).toBe("active");
+      if (inspected.status === "active") {
+        expect(inspected.user.roleKey).toBe("super_admin");
+        expect(inspected.user.isMainAdmin).toBe(true);
+      }
+
+      await db.update(userSessions).set({ expiresAt: new Date(Date.now() - 5_000) }).where(eq(userSessions.userId, created.id));
+      const expired = await inspectSessionToken(token);
+      expect(expired.status).toBe("expired");
+    } finally {
+      await cleanupMainAdmin();
+    }
   });
 });
 

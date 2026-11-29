@@ -86,8 +86,8 @@ export async function registerAction(_prev: ActionState, fd: FormData): Promise<
       });
       await startSession(user.id);
       await adoptGuestCart(user.id);
-      const next = safeNext(str(fd, "next"), "");
-      if (next) target = next;
+      const isStaff = (await getUserContext(user.id))?.isStaff ?? false;
+      target = safeNext(str(fd, "next"), isStaff ? "/admin" : "/account?welcome=1");
     },
     { scope: "auth.register" },
   );
