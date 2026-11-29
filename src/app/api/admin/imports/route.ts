@@ -18,29 +18,15 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const CSV_TEMPLATE = [
-  "name,sku,barcode,category,brand,retailPrice,compareAtPrice,wholesalePrice,minWholesaleQty,stock,lowStockThreshold,variantName,qualityGrade,warrantyMonths,status,compatibleDevices,description",
-  "\"Samsung Galaxy A15 4G Display Assembly\",\"AUR-SCR-A154G-OEM\",\"6901234567890\",\"Screens & Displays\",\"Samsung\",36500,40000,32500,5,20,4,\"Standard\",\"OEM\",6,\"ACTIVE\",\"Galaxy A15 4G\",\"OLED replacement display assembly tested before dispatch.\"",
-  "\"Type-C Fast Charging Cable 1m\",\"AUR-ACC-USBC-1M\",\"6901234567891\",\"Accessories\",\"AUREX\",3500,,2500,10,100,15,\"Black\",\"Original\",3,\"ACTIVE\",\"\",\"Universal braided USB-C cable.\"",
+  "name,retailPrice,stock",
+  "\"Samsung Galaxy A15 4G Display Assembly\",36500,20",
+  "\"Type-C Fast Charging Cable 1m\",3500,100",
 ].join("\n");
 
 const JSON_TEMPLATE = JSON.stringify(
   [
-    {
-      name: "Samsung Galaxy A15 4G Display Assembly",
-      sku: "AUR-SCR-A154G-OEM",
-      barcode: "6901234567890",
-      category: "Screens & Displays",
-      brand: "Samsung",
-      retailPrice: 36500,
-      wholesalePrice: 32500,
-      minWholesaleQty: 5,
-      stock: 20,
-      qualityGrade: "OEM",
-      warrantyMonths: 6,
-      status: "ACTIVE",
-      compatibleDevices: ["Galaxy A15 4G"],
-      description: "OLED replacement display assembly.",
-    },
+    { name: "Samsung Galaxy A15 4G Display Assembly", retailPrice: 36500, stock: 20 },
+    { name: "Type-C Fast Charging Cable 1m", retailPrice: 3500, stock: 100 },
   ],
   null,
   2,
