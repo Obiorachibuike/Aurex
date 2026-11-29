@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { inventory, orderItems, orders, payments, productImages, productVariants, products, brands, categories } from "@/db/schema";
+import { inventory, orderItems, orders, payments, productImages, productVariants, products, brands, categories, users } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { escapeLike } from "@/lib/utils";
@@ -68,11 +68,11 @@ export async function checkoutPos(raw: PosCheckoutInput, cashierId: string, cash
   if (lines.some((line) => line.quantity > 10_000)) throw new AppError("A product quantity exceeds the allowed maximum.");
 
   return db.transaction(async (tx) => {
-    const [prior] = await tx.select({ id: orders.id, number: orders.number, total: orders.total, status: orders.status, customerName: orders.customerName, createdAt: orders.createdAt })
-      .from(orders).where(eq(orders.posIdempotencyKey, input.idempotencyKey)).limit(1);
+    const [prior] = await tx.select({ id: orders.id, number: orders.number, total: orders.total, status: orders.status, customerName: orders.customerName, createdAt: orders.createdAt, cashierName: users.name })
+      .from(orders).leftJoin(users, eq(users.id, orders.cashierId)).where(eq(orders.posIdempotencyKey, input.idempotencyKey)).limit(1);
     if (prior) {
       const items = await tx.select({ productName: orderItems.productName, sku: orderItems.sku, quantity: orderItems.quantity, unitPrice: orderItems.unitPrice, lineTotal: orderItems.lineTotal }).from(orderItems).where(eq(orderItems.orderId, prior.id));
-      return { ...prior, cashierName, items, replayed: true };
+      return { ...prior, cashierName: prior.cashierName ?? "Cashier", items, replayed: true };
     }
 
     const productsNow = await tx.select({
@@ -130,11 +130,11 @@ export async function checkoutPos(raw: PosCheckoutInput, cashierId: string, cash
 
     // A duplicate submit may race a prior request; the unique index makes it a replay, not a second sale.
     if (!order) {
-      const [existing] = await tx.select({ id: orders.id, number: orders.number, total: orders.total, status: orders.status, customerName: orders.customerName, createdAt: orders.createdAt })
-        .from(orders).where(eq(orders.posIdempotencyKey, input.idempotencyKey)).limit(1);
+      const [existing] = await tx.select({ id: orders.id, number: orders.number, total: orders.total, status: orders.status, customerName: orders.customerName, createdAt: orders.createdAt, cashierName: users.name })
+        .from(orders).leftJoin(users, eq(users.id, orders.cashierId)).where(eq(orders.posIdempotencyKey, input.idempotencyKey)).limit(1);
       if (!existing) throw new AppError("The repeated checkout could not be recovered. Check the order list before trying again.", "POS_REPLAY_UNAVAILABLE", 409);
       const items = await tx.select({ productName: orderItems.productName, sku: orderItems.sku, quantity: orderItems.quantity, unitPrice: orderItems.unitPrice, lineTotal: orderItems.lineTotal }).from(orderItems).where(eq(orderItems.orderId, existing.id));
-      return { ...existing, cashierName, items, replayed: true };
+      return { ...existing, cashierName: existing.cashierName ?? "Cashier", items, replayed: true };
     }
 
     await reserveStock(tx, pricedLines.map((line) => ({ variantId: line.variantId, quantity: line.quantity, productName: line.product.name })), order.id, cashierId);

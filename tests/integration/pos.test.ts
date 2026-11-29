@@ -31,9 +31,10 @@ describe("unified point of sale", () => {
     expect(await verifyPayment(payment!.reference, "test")).toMatchObject({ outcome: "UNKNOWN_REFERENCE", orderId: result.id });
     expect(await stockOf(variant.id)).toEqual({ onHand: 2, reserved: 0, available: 2 });
 
-    const replays = await Promise.all([checkoutPos(input, cashier.id, cashier.name), checkoutPos(input, cashier.id, cashier.name)]);
+    const otherCashier = await makeUser({ role: "cashier" });
+    const replays = await Promise.all([checkoutPos(input, cashier.id, cashier.name), checkoutPos(input, otherCashier.id, otherCashier.name)]);
     expect(replays).toHaveLength(2);
-    expect(replays.every((replay) => replay.id === result.id && replay.number === result.number && replay.replayed)).toBe(true);
+    expect(replays.every((replay) => replay.id === result.id && replay.number === result.number && replay.replayed && replay.cashierName === cashier.name)).toBe(true);
     expect(await stockOf(variant.id)).toEqual({ onHand: 2, reserved: 0, available: 2 });
     const movements = await db.select().from(inventoryMovements).where(and(eq(inventoryMovements.orderId, result.id), eq(inventoryMovements.type, "SALE")));
     expect(movements).toHaveLength(1);
