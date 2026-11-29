@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { inventoryMovements, priceHistory, productVariants, products } from "@/db/schema";
+import { categories, inventoryMovements, priceHistory, productImportRows, productVariants, products } from "@/db/schema";
 import {
   executeProductImport,
   previewProductImport,
@@ -159,5 +159,32 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
 
     const rollbackMovements = await db.select().from(inventoryMovements).where(eq(inventoryMovements.variantId, createdVar!.id));
     expect(rollbackMovements.map((m) => m.quantity)).toEqual([22, -22]);
+  });
+
+  it("imports a minimal name-and-price sheet without category, brand, or SKU columns", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const csv = ["name,retailPrice,stock", "Compact Wireless Charger,12500,7"].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "minimal.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+    });
+
+    expect(preview.errorCount).toBe(0);
+    expect(preview.validRows).toBe(1);
+    expect(preview.warnings).toContain("Rows without a category will be filed under Uncategorized.");
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1, errorCount: 0 });
+
+    const [importRow] = await db.select().from(productImportRows).where(eq(productImportRows.batchId, preview.batchId));
+    expect(importRow?.sku).toMatch(/^AUR-UNC-\d{6}$/);
+    const [product] = await db.select().from(products).where(eq(products.id, importRow!.productId!));
+    const [category] = await db.select().from(categories).where(eq(categories.id, product!.categoryId));
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.id, importRow!.variantId!));
+    expect(category?.name).toBe("Uncategorized");
+    expect(variant?.sku).toBe(importRow?.sku);
+    expect(variant?.retailPrice).toBe(1_250_000);
   });
 });

@@ -73,10 +73,10 @@ export type HistoryBatchItem = {
 
 const FIELD_LABELS: Record<ImportTargetField, string> = {
   name: "Product Name *",
-  sku: "SKU",
-  barcode: "Barcode / EAN / UPC",
-  category: "Category *",
-  brand: "Brand",
+  sku: "SKU (optional — generated automatically)",
+  barcode: "Barcode / EAN / UPC (optional)",
+  category: "Category (optional — defaults to Uncategorized)",
+  brand: "Brand (optional)",
   retailPrice: "Retail Price (₦) *",
   compareAtPrice: "Compare-At ('Was') Price (₦)",
   wholesalePrice: "Wholesale Price (₦)",
@@ -276,7 +276,7 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
               <FileSpreadsheet className="size-5 text-gold" aria-hidden /> 1. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Supports CSV (.csv), Excel (.xlsx, .xls), JSON (.json), Structured Text (.txt), Word (.docx, .doc), and text-based PDF (.pdf). Up to 10 MB / 5,000 rows per batch.
+              Upload a product list with just a name and selling price. Category, brand, SKU, barcode, and stock are optional; missing SKUs are generated automatically and uncategorized rows are kept in an Uncategorized category. Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
