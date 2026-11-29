@@ -17,13 +17,64 @@ const REVENUE = sql`${orders.paidAt} is not null and ${orders.status} not in ('R
 /** Reporting uses the store's local day (Africa/Lagos). */
 const TZ = "Africa/Lagos";
 
-export async function getOverview() {
+export type OverviewRangeKey = "today" | "yesterday" | "week" | "month" | "year" | "custom" | "all";
+export type OverviewRange = { key: OverviewRangeKey; from?: string; to?: string; label: string };
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Parses dashboard date-filter search params into a validated range (Africa/Lagos days). */
+export function parseOverviewRange(sp: { range?: string; from?: string; to?: string }): OverviewRange {
+  const key = (["today", "yesterday", "week", "month", "year", "custom", "all"] as const).find((k) => k === sp.range) ?? "all";
+  if (key === "custom") {
+    const from = sp.from && DATE_RE.test(sp.from) ? sp.from : undefined;
+    const to = sp.to && DATE_RE.test(sp.to) ? sp.to : undefined;
+    if (from && to && from <= to) return { key, from, to, label: `${from} → ${to}` };
+    return { key: "all", label: "All time" };
+  }
+  const labels: Record<OverviewRangeKey, string> = { today: "Today", yesterday: "Yesterday", week: "Last 7 days", month: "This month", year: "This year", custom: "Custom", all: "All time" };
+  return { key, label: labels[key] };
+}
+
+/** SQL predicate: orders.paidAt falls inside the range (Lagos calendar days). */
+function paidInRange(range: OverviewRange) {
+  const paidDay = sql`(${orders.paidAt} at time zone ${TZ})::date`;
+  switch (range.key) {
+    case "today": return sql`${paidDay} = (now() at time zone ${TZ})::date`;
+    case "yesterday": return sql`${paidDay} = (now() at time zone ${TZ})::date - 1`;
+    case "week": return sql`${paidDay} >= (now() at time zone ${TZ})::date - 6`;
+    case "month": return sql`date_trunc('month', ${orders.paidAt} at time zone ${TZ}) = date_trunc('month', now() at time zone ${TZ})`;
+    case "year": return sql`date_trunc('year', ${orders.paidAt} at time zone ${TZ}) = date_trunc('year', now() at time zone ${TZ})`;
+    case "custom": return sql`${paidDay} between ${range.from}::date and ${range.to}::date`;
+    default: return sql`true`;
+  }
+}
+
+/** SQL predicate: orders.createdAt falls inside the range. */
+function createdInRange(range: OverviewRange) {
+  const day = sql`(${orders.createdAt} at time zone ${TZ})::date`;
+  switch (range.key) {
+    case "today": return sql`${day} = (now() at time zone ${TZ})::date`;
+    case "yesterday": return sql`${day} = (now() at time zone ${TZ})::date - 1`;
+    case "week": return sql`${day} >= (now() at time zone ${TZ})::date - 6`;
+    case "month": return sql`date_trunc('month', ${orders.createdAt} at time zone ${TZ}) = date_trunc('month', now() at time zone ${TZ})`;
+    case "year": return sql`date_trunc('year', ${orders.createdAt} at time zone ${TZ}) = date_trunc('year', now() at time zone ${TZ})`;
+    case "custom": return sql`${day} between ${range.from}::date and ${range.to}::date`;
+    default: return sql`true`;
+  }
+}
+
+export async function getOverview(range: OverviewRange = { key: "all", label: "All time" }) {
+  const inRange = paidInRange(range);
+  const createdInRangeSql = createdInRange(range);
   const [totals] = await db
     .select({
       revenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE}), 0)`,
       paidOrders: sql<number>`count(*) filter (where ${REVENUE})`,
       today: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE} and (${orders.paidAt} at time zone ${TZ})::date = (now() at time zone ${TZ})::date), 0)`,
       month: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE} and date_trunc('month', ${orders.paidAt} at time zone ${TZ}) = date_trunc('month', now() at time zone ${TZ})), 0)`,
+      rangeRevenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE} and ${inRange}), 0)`,
+      rangePaidOrders: sql<number>`count(*) filter (where ${REVENUE} and ${inRange})`,
+      rangeOrders: sql<number>`count(*) filter (where ${createdInRangeSql})`,
       wholesaleRevenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE} and ${orders.pricingTier} = 'WHOLESALE'), 0)`,
       wholesaleOrders: sql<number>`count(*) filter (where ${REVENUE} and ${orders.pricingTier} = 'WHOLESALE')`,
       aiOrders: sql<number>`count(*) filter (where ${REVENUE} and ${orders.source} = 'AI')`,
@@ -34,7 +85,7 @@ export async function getOverview() {
     })
     .from(orders);
 
-  const [byStatus, byState, daily, bestSellers, lowStock, recentPayments, [customers], [wholesalePending], [openTickets], [refundsOpen]] = await Promise.all([
+  const [byStatus, byState, daily, series, bestSellers, lowStock, recentPayments, recentOrders, [customers], [wholesalePending], [openTickets], [refundsOpen], [catalogStats], [stockStats]] = await Promise.all([
     db.select({ status: orders.status, count: sql<number>`count(*)::int` }).from(orders).groupBy(orders.status),
     db.select({ state: sql<string>`${orders.shippingAddress}->>'state'`, count: sql<number>`count(*)::int`, revenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE}), 0)` }).from(orders).groupBy(sql`${orders.shippingAddress}->>'state'`).orderBy(sql`count(*) desc`).limit(8),
     db.execute<{ day: string; revenue: string; orders: string }>(sql`
@@ -42,29 +93,97 @@ export async function getOverview() {
       from generate_series((now() at time zone ${TZ})::date - 13, (now() at time zone ${TZ})::date, interval '1 day') as d(day)
       left join orders o on (o.paid_at at time zone ${TZ})::date = d.day::date and o.status not in ('REFUNDED', 'CANCELLED')
       group by d.day order by d.day`),
+    db.execute<{ day: string; revenue: string; orders: string }>(rangeSeriesSql(range)),
     db.select({ productId: orderItems.productId, name: orderItems.productName, sku: sql<string>`min(${orderItems.sku})`, units: sql<number>`sum(${orderItems.quantity})::int`, revenue: sql<number>`sum(${orderItems.lineTotal})` })
       .from(orderItems).innerJoin(orders, eq(orders.id, orderItems.orderId)).where(REVENUE).groupBy(orderItems.productId, orderItems.productName).orderBy(sql`sum(${orderItems.quantity}) desc`).limit(6),
     listLowStock(8),
     db.select({ id: payments.id, reference: payments.reference, provider: payments.provider, status: payments.status, amount: payments.amount, createdAt: payments.createdAt, orderNumber: orders.number, customer: orders.customerName })
       .from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).orderBy(desc(payments.createdAt)).limit(8),
+    db.select({ id: orders.id, number: orders.number, status: orders.status, total: orders.total, customerName: orders.customerName, createdAt: orders.createdAt, paidAt: orders.paidAt })
+      .from(orders).orderBy(desc(orders.createdAt)).limit(8),
     db.select({ total: sql<number>`count(*)::int`, wholesale: sql<number>`count(*) filter (where ${customerProfiles.wholesaleStatus} = 'APPROVED')::int`, newThisMonth: sql<number>`count(*) filter (where ${users.createdAt} >= date_trunc('month', now()))::int` })
       .from(users).innerJoin(roles, eq(roles.id, users.roleId)).leftJoin(customerProfiles, eq(customerProfiles.userId, users.id)).where(and(eq(roles.isStaff, false), isNull(users.deletedAt))),
     db.select({ count: sql<number>`count(*)::int` }).from(wholesaleApplications).where(eq(wholesaleApplications.status, "PENDING")),
     db.select({ count: sql<number>`count(*)::int` }).from(supportTickets).where(inArray(supportTickets.status, ["OPEN", "IN_PROGRESS"])),
     db.select({ count: sql<number>`count(*)::int` }).from(orders).where(eq(orders.status, "REFUND_REQUESTED")),
+    db.select({
+      products: sql<number>`count(*) filter (where ${products.status} = 'ACTIVE')::int`,
+      totalProducts: sql<number>`count(*)::int`,
+    }).from(products).where(isNull(products.deletedAt)),
+    db.select({
+      retailValue: sql<number>`coalesce(sum(${inventory.onHand}::bigint * ${productVariants.retailPrice}), 0)`,
+      costValue: sql<number>`coalesce(sum(${inventory.onHand}::bigint * coalesce(${productVariants.costPrice}, ${productVariants.retailPrice})), 0)`,
+      low: sql<number>`count(*) filter (where ${inventory.onHand} - ${inventory.reserved} <= ${inventory.lowStockThreshold} and ${inventory.onHand} - ${inventory.reserved} > 0)::int`,
+      out: sql<number>`count(*) filter (where ${inventory.onHand} - ${inventory.reserved} <= 0)::int`,
+    }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId)).where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt))),
   ]);
 
   return {
     revenue: n(totals?.revenue), paidOrders: n(totals?.paidOrders), today: n(totals?.today), month: n(totals?.month),
+    range, rangeRevenue: n(totals?.rangeRevenue), rangePaidOrders: n(totals?.rangePaidOrders), rangeOrders: n(totals?.rangeOrders),
     wholesaleRevenue: n(totals?.wholesaleRevenue), wholesaleOrders: n(totals?.wholesaleOrders), aiOrders: n(totals?.aiOrders),
     pending: n(totals?.pending), toFulfil: n(totals?.toFulfil), completed: n(totals?.completed), totalOrders: n(totals?.totalOrders),
     byStatus: Object.fromEntries(byStatus.map((r) => [r.status, r.count])) as Record<string, number>,
     byState: byState.map((r) => ({ state: r.state ?? "Unknown", count: r.count, revenue: n(r.revenue) })),
     daily: daily.rows.map((r) => ({ day: r.day, revenue: n(r.revenue), orders: n(r.orders) })),
+    series: series.rows.map((r) => ({ day: r.day, revenue: n(r.revenue), orders: n(r.orders) })),
     bestSellers: bestSellers.map((r) => ({ ...r, revenue: n(r.revenue) })),
-    lowStock, recentPayments,
+    lowStock, recentPayments, recentOrders,
     customers: customers?.total ?? 0, wholesaleCustomers: customers?.wholesale ?? 0, newCustomers: customers?.newThisMonth ?? 0,
     wholesalePending: wholesalePending?.count ?? 0, openTickets: openTickets?.count ?? 0, refundsOpen: refundsOpen?.count ?? 0,
+    activeProducts: catalogStats?.products ?? 0, totalProducts: catalogStats?.totalProducts ?? 0,
+    inventoryRetailValue: n(stockStats?.retailValue), inventoryCostValue: n(stockStats?.costValue),
+    lowStockCount: stockStats?.low ?? 0, outOfStockCount: stockStats?.out ?? 0,
+  };
+}
+
+/** Revenue/orders series for the selected range: daily buckets, or monthly when the span is long. */
+function rangeSeriesSql(range: OverviewRange) {
+  const today = sql`(now() at time zone ${TZ})::date`;
+  const start =
+    range.key === "today" || range.key === "yesterday" ? today
+    : range.key === "week" ? sql`${today} - 6`
+    : range.key === "month" ? sql`date_trunc('month', now() at time zone ${TZ})::date`
+    : range.key === "year" ? sql`date_trunc('year', now() at time zone ${TZ})::date`
+    : range.key === "custom" ? sql`${range.from}::date`
+    : sql`${today} - 13`;
+  const end = range.key === "custom" ? sql`${range.to}::date` : today;
+  const spanDays =
+    range.key === "custom" && range.from && range.to
+      ? Math.max(1, Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000))
+      : range.key === "year" || range.key === "all" ? 400
+      : range.key === "month" ? 31
+      : 14;
+  if (spanDays > 62) {
+    return sql`
+      select to_char(d.month, 'YYYY-MM') as day, coalesce(sum(o.total), 0) as revenue, count(o.id) as orders
+      from generate_series(date_trunc('month', ${start}), date_trunc('month', ${end}), interval '1 month') as d(month)
+      left join orders o on date_trunc('month', o.paid_at at time zone ${TZ}) = d.month and o.status not in ('REFUNDED', 'CANCELLED')
+      group by d.month order by d.month`;
+  }
+  return sql`
+    select to_char(d.day, 'YYYY-MM-DD') as day, coalesce(sum(o.total), 0) as revenue, count(o.id) as orders
+    from generate_series(${start}, ${end}, interval '1 day') as d(day)
+    left join orders o on (o.paid_at at time zone ${TZ})::date = d.day::date and o.status not in ('REFUNDED', 'CANCELLED')
+    group by d.day order by d.day`;
+}
+
+/** Lightweight counts for the admin notification centre (no chart queries). */
+export async function getAdminAlerts() {
+  const [[low], [out], [wholesalePending], [openTickets], [refundsOpen], [toFulfil], [pending]] = await Promise.all([
+    db.select({ c: sql<number>`count(*)::int` }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt), eq(products.status, "ACTIVE"), sql`${inventory.onHand} - ${inventory.reserved} <= ${inventory.lowStockThreshold} and ${inventory.onHand} - ${inventory.reserved} > 0`)),
+    db.select({ c: sql<number>`count(*)::int` }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt), eq(products.status, "ACTIVE"), sql`${inventory.onHand} - ${inventory.reserved} <= 0`)),
+    db.select({ c: sql<number>`count(*)::int` }).from(wholesaleApplications).where(eq(wholesaleApplications.status, "PENDING")),
+    db.select({ c: sql<number>`count(*)::int` }).from(supportTickets).where(inArray(supportTickets.status, ["OPEN", "IN_PROGRESS"])),
+    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(eq(orders.status, "REFUND_REQUESTED")),
+    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(inArray(orders.status, ["PAID", "PROCESSING", "READY_FOR_DISPATCH"])),
+    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(inArray(orders.status, ["PENDING", "AWAITING_PAYMENT"])),
+  ]);
+  return {
+    lowStock: low?.c ?? 0, outOfStock: out?.c ?? 0, wholesalePending: wholesalePending?.c ?? 0,
+    openTickets: openTickets?.c ?? 0, refundsOpen: refundsOpen?.c ?? 0, toFulfil: toFulfil?.c ?? 0, pending: pending?.c ?? 0,
   };
 }
 
@@ -89,7 +208,7 @@ export async function getInventoryReport(filter: { q?: string; view?: "all" | "l
   const q = filter.q?.trim();
   const where = and(
     liveVariant,
-    q ? or(ilike(products.name, `%${escapeLike(q)}%`), ilike(productVariants.sku, `%${escapeLike(q)}%`)) : undefined,
+    q ? or(ilike(products.name, `%${escapeLike(q)}%`), ilike(productVariants.sku, `%${escapeLike(q)}%`), ilike(productVariants.barcode, `%${escapeLike(q)}%`)) : undefined,
     filter.view === "low" ? sql`${inventory.onHand} - ${inventory.reserved} <= ${inventory.lowStockThreshold}` : undefined,
     filter.view === "out" ? sql`${inventory.onHand} - ${inventory.reserved} <= 0` : undefined,
   );

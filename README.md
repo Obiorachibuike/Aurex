@@ -21,7 +21,15 @@
 
 **Wholesale** — customers apply, staff approve. Only approved accounts see wholesale prices, and only at or above each product's minimum quantity. Extra bulk tiers and customer groups are supported.
 
-**Admin** (`/admin`) — sales overview, orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash sales, and print a receipt. Offline transfers/terminal reconciliation, cash registers and branch stock are not part of this initial POS increment.
+**Admin** (`/admin`) — a grouped, collapsible sidebar (Overview, Product Management, Sales and Orders, Inventory, Customers, Business Management, Finance, Marketing, System) with breadcrumbs, global search, quick actions, a notification centre, recently visited pages and a **View Website** shortcut. The dashboard and the new **Analytics** page (`/admin/analytics`) show live revenue, orders, products, customers, inventory value, low/out-of-stock counts, recent orders/payments and best sellers, with Today / Yesterday / This week / This month / This year / Custom range filters. Orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log are all included. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash sales, and print a receipt. Offline transfers/terminal reconciliation, cash registers and branch stock are not part of this initial POS increment.
+
+**Automatic SKUs** — new products and variants get a unique `AUR-{PREFIX}-000001` SKU on save (prefix from the category's configurable SKU prefix, e.g. `PHN` for Phones, `ACC` for Accessories). Numbers come from a transactional per-prefix sequence, so concurrent creation can never collide and a deleted product's SKU is never reused. Editing a product never changes its SKU; admins can still override a SKU manually (uniqueness is enforced), and bulk imports allocate sequence SKUs for rows without one.
+
+**Categories & brands** — categories support parents/subcategories, images, descriptions, status and a configurable SKU prefix. Brands support descriptions, logos and a many-to-many assignment to categories: when a category has assigned brands, the product form's brand dropdown only offers those brands (and the server enforces it). Deleting a category or brand with products requires choosing a replacement — products and order history are always preserved.
+
+**Themes** — Light, Dark and System (follow device) themes work across the whole app (storefront, admin, POS, checkout, forms, tables, dialogs, toasts, charts). The switcher lives in the storefront header and the admin header/profile menu; the choice persists via cookie, localStorage and the signed-in user's account, and an inline bootstrap script prevents any flash of the wrong theme.
+
+**Storefront preview** — staff can preview draft/archived products from the product list or editor (`/products/{slug}?preview=1`) exactly as customers will see them, with a banner and a one-click return to the editor. Drafts stay invisible to everyone else (404), and cart/checkout independently refuse non-active products.
 
 **AI assistant** — a chat widget that finds parts, checks compatibility, stock and prices from the live database, answers policy questions from an editable knowledge base, builds a cart, takes delivery details, creates the order only after the customer confirms, and hands back a secure payment link.
 
@@ -175,7 +183,10 @@ Secret keys live only in environment variables. They are never stored in the dat
 
 | Task | Where |
 | --- | --- |
-| Add or edit a product, prices, images, compatible phones | Admin › Products |
+| Add or edit a product, prices, images, compatible phones | Admin › Products (SKUs are generated automatically) |
+| Manage categories, brands and which brands sell in each category | Admin › Categories & brands |
+| Preview a draft product exactly as customers will see it | Admin › Products → Preview (staff only) |
+| Switch between Light, Dark and System theme | Header theme icon (storefront and admin) |
 | Receive stock, correct a count | Admin › Inventory (every change is logged) |
 | Process an order: Paid → Processing → Ready → Shipped → Delivered | Admin › Orders → open the order |
 | Approve or decline a refund request | Admin › Payments & refunds |

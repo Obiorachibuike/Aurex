@@ -135,6 +135,8 @@ export const users = pgTable(
       .references(() => roles.id),
     emailVerifiedAt: ts("email_verified_at"),
     isSuspended: boolean("is_suspended").notNull().default(false),
+    /** UI theme preference: "light" | "dark" | "system". Mirrored to a cookie for instant, flash-free rendering. */
+    themePreference: text("theme_preference").notNull().default("system"),
     lastLoginAt: ts("last_login_at"),
     deletedAt: ts("deleted_at"),
     createdAt: createdAt(),
@@ -231,6 +233,8 @@ export const categories = pgTable(
     keywords: text("keywords").array().notNull().default(sql`'{}'::text[]`),
     parentId: uuid("parent_id"),
     imageUrl: text("image_url"),
+    /** Configurable 2–5 letter code used in auto-generated SKUs, e.g. "SCR" for Screens. Null = derive from the name. */
+    skuPrefix: text("sku_prefix"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),
@@ -242,8 +246,44 @@ export const brands = pgTable("brands", {
   id: id(),
   name: text("name").notNull().unique(),
   slug: text("slug").notNull().unique(),
+  description: text("description"),
+  logoUrl: text("logo_url"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: createdAt(),
+});
+
+/**
+ * Many-to-many assignment of brands to the categories they sell in
+ * (e.g. Samsung/Apple under Phones, Anker/Oraimo under Accessories).
+ * When a category has at least one assignment, products in that category
+ * must use one of the assigned brands; categories with no assignments
+ * accept any brand so existing catalogues keep working.
+ */
+export const categoryBrands = pgTable(
+  "category_brands",
+  {
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.categoryId, t.brandId] }), index("category_brands_brand_idx").on(t.brandId)],
+);
+
+/**
+ * Monotonic per-prefix counters backing automatic SKU generation
+ * (AUR-{PREFIX}-{000001}). The counter only ever moves forward, so a
+ * generated SKU is never reused — even after the product is deleted.
+ * Allocation happens inside the caller's transaction via an atomic
+ * INSERT … ON CONFLICT DO UPDATE, which serialises concurrent creators.
+ */
+export const skuSequences = pgTable("sku_sequences", {
+  prefix: text("prefix").primaryKey(),
+  lastValue: integer("last_value").notNull().default(0),
+  updatedAt: updatedAt(),
 });
 
 export const deviceModels = pgTable(
@@ -1329,8 +1369,12 @@ export const customerProfilesRelations = relations(customerProfiles, ({ one }) =
 export const addressesRelations = relations(addresses, ({ one }) => ({
   user: one(users, { fields: [addresses.userId], references: [users.id] }),
 }));
-export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }));
-export const brandsRelations = relations(brands, ({ many }) => ({ products: many(products), devices: many(deviceModels) }));
+export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products), brandLinks: many(categoryBrands) }));
+export const brandsRelations = relations(brands, ({ many }) => ({ products: many(products), devices: many(deviceModels), categoryLinks: many(categoryBrands) }));
+export const categoryBrandsRelations = relations(categoryBrands, ({ one }) => ({
+  category: one(categories, { fields: [categoryBrands.categoryId], references: [categories.id] }),
+  brand: one(brands, { fields: [categoryBrands.brandId], references: [brands.id] }),
+}));
 export const deviceModelsRelations = relations(deviceModels, ({ one, many }) => ({
   brand: one(brands, { fields: [deviceModels.brandId], references: [brands.id] }),
   compatibility: many(productCompatibility),

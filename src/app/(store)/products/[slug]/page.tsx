@@ -12,12 +12,13 @@ import { Stars } from "@/components/ui/bits";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 import { getViewer } from "@/lib/viewer";
+import { hasPermission } from "@/services/auth";
 import { wishlistProductIds } from "@/services/account";
 import { getProductDetail, getProductReviews, getRelatedProducts } from "@/services/catalog";
 import { RETAIL_CONTEXT } from "@/services/pricing";
 import { getSetting } from "@/services/settings";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
 
 // Metadata and structured data always describe the public retail offer, never a wholesale price.
 const publicProduct = cache((slug: string) => getProductDetail({ slug }, RETAIL_CONTEXT));
@@ -30,11 +31,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: p.name, description, alternates: { canonical: `/products/${p.slug}` }, openGraph: { title: p.name, description, type: "website", url: `/products/${p.slug}` } };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { preview } = await searchParams;
   const { user, pricing } = await getViewer();
-  const [product, pub, store] = await Promise.all([getProductDetail({ slug }, pricing), publicProduct(slug), getSetting("store")]);
-  if (!product || !pub) notFound();
+  // Staff preview: authorised staff can view draft/archived products exactly
+  // as customers will see them once published. Everyone else gets a 404, and
+  // the cart/checkout services independently refuse non-active products.
+  const staffPreview = preview === "1" && !!user && hasPermission(user, "products.manage");
+  const [product, pub, store] = await Promise.all([
+    getProductDetail({ slug }, pricing, staffPreview ? { includeInactive: true } : {}),
+    publicProduct(slug),
+    getSetting("store"),
+  ]);
+  if (!product || (!pub && !staffPreview)) notFound();
+  const isPreview = staffPreview && product.status !== "ACTIVE";
   const [reviews, related, wishlist] = await Promise.all([getProductReviews(product.id), getRelatedProducts(product, pricing), user ? wishlistProductIds(user.id) : Promise.resolve([] as string[])]);
   const waNumber = (store.whatsapp || store.supportPhone || "").replace(/[^\d]/g, "").replace(/^0/, "234");
   const waText = encodeURIComponent(`Hi AUREX, I'm interested in "${product.name}" (${env.appUrl}/products/${product.slug}). Is it available and compatible with my device?`);
@@ -42,7 +53,8 @@ export default async function ProductPage({ params }: Props) {
 
   const url = `${env.appUrl}/products/${product.slug}`;
   const abs = (u: string) => (u.startsWith("/") ? `${env.appUrl}${u}` : u);
-  const jsonLd = [
+  // Drafts are never indexed or described in structured data.
+  const jsonLd = pub ? [
     {
       "@context": "https://schema.org",
       "@type": "Product",
@@ -64,12 +76,18 @@ export default async function ProductPage({ params }: Props) {
         { "@type": "ListItem", position: 3, name: pub.name, item: url },
       ],
     },
-  ];
+  ] : [];
   const specs = Object.entries(product.specs);
 
   return (
     <div className="container-x py-6 sm:py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {isPreview ? (
+        <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          <p><strong>Staff preview</strong> — this product is a {product.status.toLowerCase()} and is hidden from customers. Nothing here can be bought.</p>
+          <Link href={`/admin/products/${product.id}`} className="btn btn-outline btn-sm">Back to editor</Link>
+        </div>
+      ) : null}
+      {jsonLd.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
       <nav aria-label="Breadcrumb" className="mb-5 text-xs text-faint">
         <Link href="/" className="hover:text-gold-bright">Home</Link> /{" "}
         <Link href={`/products?category=${product.category.slug}`} className="hover:text-gold-bright">{product.category.name}</Link> / <span className="text-muted">{product.name}</span>

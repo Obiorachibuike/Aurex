@@ -549,7 +549,7 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
                         {r.action}
                       </span>
                     </td>
-                    <td className="font-mono text-xs">{r.sku ?? "—"}</td>
+                    <td className="font-mono text-xs">{r.sku ?? <span className="text-gold-bright">Auto-generated on import</span>}</td>
                     <td className="max-w-xs truncate text-sm">{r.productName ?? "—"}</td>
                     <td className="text-xs">
                       {r.issues.length === 0 ? (

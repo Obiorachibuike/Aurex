@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteKnowledge, deleteProduct, deleteRule, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { audit } from "@/services/audit";
 import { clearCatalogCache } from "@/services/catalog";
@@ -43,9 +43,11 @@ export async function saveProductAction(_p: S, fd: FormData): Promise<S> {
       sku: String(v.sku ?? ""),
       barcode: String(v.barcode ?? "").trim() || null,
       name: String(v.name ?? "") || "Standard",
+      attributes: (v.attributes && typeof v.attributes === "object" ? Object.fromEntries(Object.entries(v.attributes as Record<string, unknown>).map(([k, val]) => [String(k).trim(), String(val ?? "").trim()]).filter(([k, val]) => k && val)) : {}),
       retailPrice: toKobo(v.retailPrice) ?? 0,
       compareAtPrice: toKobo(v.compareAtPrice),
       wholesalePrice: toKobo(v.wholesalePrice),
+      costPrice: toKobo(v.costPrice),
       minWholesaleQty: Number(v.minWholesaleQty) || 1,
       stock: v.stock === "" || v.stock === undefined ? 0 : Number(v.stock),
       lowStockThreshold: v.lowStockThreshold === "" || v.lowStockThreshold === undefined ? 5 : Number(v.lowStockThreshold),
@@ -91,17 +93,60 @@ export async function adjustStockAction(_p: S, fd: FormData): Promise<S> {
 export async function saveCategoryAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("products.manage");
-    await saveCategory({ name: str(fd, "name"), description: optStr(fd, "description"), keywords: optStr(fd, "keywords"), sortOrder: str(fd, "sortOrder") || 0, isActive: bool(fd, "isActive") }, actor.id, optStr(fd, "id"));
+    await saveCategory({
+      name: str(fd, "name"),
+      description: optStr(fd, "description"),
+      keywords: optStr(fd, "keywords"),
+      parentId: optStr(fd, "parentId") ?? null,
+      imageUrl: optStr(fd, "imageUrl"),
+      skuPrefix: optStr(fd, "skuPrefix"),
+      sortOrder: str(fd, "sortOrder") || 0,
+      isActive: bool(fd, "isActive"),
+    }, actor.id, optStr(fd, "id"));
     revalidatePath("/", "layout");
     return { message: "Category saved" };
+  });
+}
+export async function deleteCategoryAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await deleteCategory(uuid.parse(str(fd, "id")), actor.id, optStr(fd, "reassignToId") ?? null);
+    revalidatePath("/", "layout");
+    return { message: "Category deleted — its products were moved to the replacement category" };
   });
 }
 export async function saveBrandAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("products.manage");
-    await saveBrand({ name: str(fd, "name"), isActive: bool(fd, "isActive") }, actor.id, optStr(fd, "id"));
+    await saveBrand({
+      name: str(fd, "name"),
+      description: optStr(fd, "description"),
+      logoUrl: optStr(fd, "logoUrl"),
+      categoryIds: fd.has("categoryIds") ? fd.getAll("categoryIds").map(String) : undefined,
+      isActive: bool(fd, "isActive"),
+    }, actor.id, optStr(fd, "id"));
     revalidatePath("/", "layout");
     return { message: "Brand saved" };
+  });
+}
+/** Creates a brand (optionally assigned to a category) without leaving the product form. Returns the new brand. */
+export async function createBrandQuickAction(name: string, categoryId?: string): Promise<{ ok: boolean; id?: string; name?: string; error?: string }> {
+  try {
+    const actor = await requirePermission("products.manage");
+    const clean = z.string().trim().min(2, "Enter a brand name").max(60).parse(name);
+    const { id } = await saveBrand({ name: clean, categoryIds: categoryId ? [categoryId] : [], isActive: true }, actor.id);
+    revalidatePath("/", "layout");
+    return { ok: true, id, name: clean };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not create the brand." };
+  }
+}
+export async function deleteBrandAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await deleteBrand(uuid.parse(str(fd, "id")), actor.id, optStr(fd, "reassignToId") ?? null);
+    revalidatePath("/", "layout");
+    return { message: "Brand deleted — its products were moved to the replacement brand" };
   });
 }
 export async function saveDeviceAction(_p: S, fd: FormData): Promise<S> {
