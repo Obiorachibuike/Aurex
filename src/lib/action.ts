@@ -1,23 +1,64 @@
 import { unstable_rethrow } from "next/navigation";
-import { ZodError } from "zod";
-import { AppError } from "./errors";
+import { classifyError, toStandardErrorResponse, type StandardErrorPayload } from "./errors";
 import { reportError } from "./monitoring";
 import { parseMoney } from "./utils";
-import { fieldErrors, firstError } from "./validation";
 
-export type ActionState<T = unknown> = { ok: boolean; message?: string; error?: string; fieldErrors?: Record<string, string>; data?: T } | null;
+export type ActionState<T = unknown> = {
+  ok: boolean;
+  success?: boolean;
+  message?: string;
+  error?: string;
+  description?: string;
+  action?: string;
+  errorDetail?: StandardErrorPayload;
+  code?: string;
+  referenceId?: string;
+  retryable?: boolean;
+  fieldErrors?: Record<string, string>;
+  data?: T;
+} | null;
 
-/** Wraps a server action body: customer-safe errors are returned, anything else is reported and masked. */
-export async function runAction<T = unknown>(fn: () => Promise<{ message?: string; data?: T } | void>): Promise<NonNullable<ActionState<T>>> {
+/**
+ * Wraps a server action body with centralized evidence-based error classification.
+ * Preserves Next.js redirect()/notFound() signals and returns structured, specific diagnostics
+ * with a referenceId — never masking identifiable causes behind generic messages.
+ */
+export async function runAction<T = unknown>(
+  fn: () => Promise<{ message?: string; data?: T } | void>,
+  options: { scope?: string; audience?: "customer" | "admin" } = {},
+): Promise<NonNullable<ActionState<T>>> {
   try {
     const res = await fn();
-    return { ok: true, message: res?.message, data: res?.data };
+    return { ok: true, success: true, message: res?.message, data: res?.data };
   } catch (e) {
     unstable_rethrow(e); // redirect() / notFound() must propagate
-    if (e instanceof ZodError) return { ok: false, error: firstError(e), fieldErrors: fieldErrors(e) };
-    if (e instanceof AppError) return { ok: false, error: e.message };
-    reportError(e, { where: "server-action" });
-    return { ok: false, error: "Something went wrong on our side. Please try again." };
+    const scope = options.scope ?? "server-action";
+    const classified = classifyError(e, { scope, audience: options.audience });
+    const contract = toStandardErrorResponse(classified);
+    const errPayload = contract.error;
+
+    if (classified.status >= 500 || classified.category === "DATABASE" || classified.category === "ENVIRONMENT") {
+      reportError(e, {
+        where: scope,
+        code: errPayload.code,
+        referenceId: errPayload.referenceId,
+        status: classified.status,
+        retryable: errPayload.retryable,
+      });
+    }
+
+    return {
+      ok: false,
+      success: false,
+      error: errPayload.message,
+      description: errPayload.description,
+      action: errPayload.action,
+      errorDetail: errPayload,
+      code: errPayload.code,
+      referenceId: errPayload.referenceId,
+      retryable: errPayload.retryable,
+      ...(errPayload.fieldErrors ? { fieldErrors: errPayload.fieldErrors } : {}),
+    };
   }
 }
 

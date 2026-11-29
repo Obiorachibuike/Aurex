@@ -17,6 +17,7 @@ const NAV: [string, string, PermissionKey][] = [
   ["/admin/orders", "Orders", "orders.view"],
   ["/admin/payments", "Payments & refunds", "payments.manage"],
   ["/admin/products", "Products", "products.manage"],
+  ["/admin/products/import", "Bulk import", "products.manage"],
   ["/admin/catalog", "Categories & devices", "products.manage"],
   ["/admin/inventory", "Inventory", "inventory.manage"],
   ["/admin/suppliers", "Suppliers & POs", "inventory.manage"],

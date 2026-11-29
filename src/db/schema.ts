@@ -1,5 +1,6 @@
 import { relations, sql, type SQL } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   customType,
@@ -68,6 +69,10 @@ export const purchaseOrderStatus = pgEnum("purchase_order_status", ["DRAFT", "SU
 export const campaignStatus = pgEnum("campaign_status", ["DRAFT", "SCHEDULED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"]);
 export const campaignChannel = pgEnum("campaign_channel", ["EMAIL", "WHATSAPP", "IN_APP"]);
 export const shipmentStatus = pgEnum("shipment_status", ["PENDING", "PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "FAILED", "RETURNED"]);
+export const importBatchStatus = pgEnum("import_batch_status", ["PREVIEW", "PROCESSING", "COMPLETED", "FAILED", "ROLLED_BACK"]);
+export const importDuplicateMode = pgEnum("import_duplicate_mode", ["SKIP", "UPDATE", "FAIL"]);
+export const importExecutionMode = pgEnum("import_execution_mode", ["ATOMIC", "PARTIAL"]);
+export const importRowStatus = pgEnum("import_row_status", ["VALID", "ERROR", "CREATED", "UPDATED", "SKIPPED", "ROLLED_BACK"]);
 
 /* ───────────────────── Identity & access control ───────────────────── */
 
@@ -721,7 +726,7 @@ export const orders = pgTable(
     source: text("source", { enum: ["WEB", "AI", "POS"] }).notNull().default("WEB"),
     /** Stable client-generated key prevents a repeated POS checkout from creating another sale. */
     posIdempotencyKey: text("pos_idempotency_key"),
-    conversationId: uuid("conversation_id"),
+    conversationId: uuid("conversation_id").references((): AnyPgColumn => aiConversations.id, { onDelete: "set null" }),
     inventoryState: inventoryState("inventory_state").notNull().default("RESERVED"),
     reservationExpiresAt: ts("reservation_expires_at"),
     paidAt: ts("paid_at"),
@@ -734,6 +739,8 @@ export const orders = pgTable(
     index("orders_status_idx").on(t.status, t.createdAt),
     index("orders_email_idx").on(sql`lower(${t.email})`),
     index("orders_created_idx").on(t.createdAt),
+    index("orders_conversation_idx").on(t.conversationId),
+    index("orders_source_idx").on(t.source, t.createdAt),
     uniqueIndex("orders_pos_idempotency_key_uq").on(t.posIdempotencyKey),
     check("orders_total_non_negative", sql`${t.total} >= 0`),
   ],
@@ -1230,6 +1237,78 @@ export const rateLimits = pgTable("rate_limits", {
   resetAt: ts("reset_at").notNull(),
 });
 
+/* ─────────────────────── Bulk product imports ─────────────────────── */
+
+export type ImportIssue = {
+  field: string;
+  code: string;
+  problem: string;
+  suggestedFix: string;
+};
+
+export const productImportBatches = pgTable(
+  "product_import_batches",
+  {
+    id: id(),
+    fileName: text("file_name").notNull(),
+    fileFormat: text("file_format").notNull(),
+    fileSize: integer("file_size").notNull(),
+    fileHash: text("file_hash").notNull(),
+    status: importBatchStatus("status").notNull().default("PREVIEW"),
+    duplicateMode: importDuplicateMode("duplicate_mode").notNull().default("SKIP"),
+    executionMode: importExecutionMode("execution_mode").notNull().default("ATOMIC"),
+    autoCreateCategories: boolean("auto_create_categories").notNull().default(false),
+    autoCreateBrands: boolean("auto_create_brands").notNull().default(false),
+    columnMapping: jsonb("column_mapping").$type<Record<string, string>>().notNull().default({}),
+    totalRows: integer("total_rows").notNull().default(0),
+    validRows: integer("valid_rows").notNull().default(0),
+    createdCount: integer("created_count").notNull().default(0),
+    updatedCount: integer("updated_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+    errorCount: integer("error_count").notNull().default(0),
+    warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
+    errorSummary: jsonb("error_summary").$type<string[]>().notNull().default([]),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    rolledBackBy: uuid("rolled_back_by").references(() => users.id, { onDelete: "set null" }),
+    completedAt: ts("completed_at"),
+    rolledBackAt: ts("rolled_back_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("import_batches_status_idx").on(t.status, t.createdAt),
+    index("import_batches_actor_idx").on(t.actorId),
+  ],
+);
+
+export const productImportRows = pgTable(
+  "product_import_rows",
+  {
+    id: id(),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => productImportBatches.id, { onDelete: "cascade" }),
+    rowNumber: integer("row_number").notNull(),
+    status: importRowStatus("status").notNull().default("VALID"),
+    action: text("action", { enum: ["CREATE", "UPDATE", "SKIP", "ERROR"] }).notNull().default("CREATE"),
+    sku: text("sku"),
+    barcode: text("barcode"),
+    productName: text("product_name"),
+    rawData: jsonb("raw_data").$type<Record<string, string>>().notNull().default({}),
+    normalizedData: jsonb("normalized_data").$type<Record<string, unknown> | null>(),
+    issues: jsonb("issues").$type<ImportIssue[]>().notNull().default([]),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    variantId: uuid("variant_id").references(() => productVariants.id, { onDelete: "set null" }),
+    previousSnapshot: jsonb("previous_snapshot").$type<Record<string, unknown> | null>(),
+    stockDelta: integer("stock_delta").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("import_rows_batch_idx").on(t.batchId, t.rowNumber),
+    index("import_rows_status_idx").on(t.batchId, t.status),
+  ],
+);
+
 /* ───────────────────────────── Relations ───────────────────────────── */
 
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -1403,4 +1482,13 @@ export const abandonedCartsRelations = relations(abandonedCarts, ({ one }) => ({
 export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({
   conversation: one(aiConversations, { fields: [aiUsageLogs.conversationId], references: [aiConversations.id] }),
   user: one(users, { fields: [aiUsageLogs.userId], references: [users.id] }),
+}));
+export const productImportBatchesRelations = relations(productImportBatches, ({ one, many }) => ({
+  actor: one(users, { fields: [productImportBatches.actorId], references: [users.id] }),
+  rows: many(productImportRows),
+}));
+export const productImportRowsRelations = relations(productImportRows, ({ one }) => ({
+  batch: one(productImportBatches, { fields: [productImportRows.batchId], references: [productImportBatches.id] }),
+  product: one(products, { fields: [productImportRows.productId], references: [products.id] }),
+  variant: one(productVariants, { fields: [productImportRows.variantId], references: [productVariants.id] }),
 }));

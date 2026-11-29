@@ -52,8 +52,11 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
         fd.set("file", file);
         try {
           const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-          const data = (await res.json()) as { url?: string; publicId?: string; error?: string };
-          if (!res.ok || !data.url) throw new Error(data.error ?? "Upload failed");
+          const data = (await res.json()) as { url?: string; publicId?: string; error?: string | { message?: string; referenceId?: string } };
+          if (!res.ok || !data.url) {
+            const msg = typeof data.error === "string" ? data.error : data.error?.message ?? "Upload failed";
+            throw new Error(msg);
+          }
           setV((p) => ({ ...p, images: [...p.images, { url: data.url!, alt: p.name, publicId: data.publicId }] }));
         } catch (e) {
           toast.error(e instanceof Error ? e.message : "Upload failed");

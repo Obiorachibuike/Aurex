@@ -6,26 +6,93 @@ import { StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { cloudinaryConfigured } from "@/lib/cloudinary";
 import { env } from "@/lib/env";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { listNotifications } from "@/services/admin";
+import { getSystemHealth } from "@/services/health";
 import { TEMPLATE_LABELS } from "@/services/notifications/templates";
 import { getAllSettings } from "@/services/settings";
 
 export const metadata: Metadata = { title: "Settings" };
 
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
-  return <li className="flex items-start justify-between gap-4 px-5 py-3 text-sm"><span>{label}<span className="block text-xs text-faint">{detail}</span></span><span className={`badge ${ok ? "badge-green" : "badge-amber"}`}>{ok ? "Connected" : "Not set"}</span></li>;
+  return (
+    <li className="flex items-start justify-between gap-4 px-5 py-3 text-sm">
+      <span>
+        {label}
+        <span className="block text-xs text-faint">{detail}</span>
+      </span>
+      <span className={`badge ${ok ? "badge-green" : "badge-amber"}`}>{ok ? "Connected" : "Not set"}</span>
+    </li>
+  );
 }
 
 export default async function SettingsAdmin() {
   await requireStaffPage("settings.manage");
-  const [s, sent] = await Promise.all([getAllSettings(), listNotifications(25)]);
+  const [s, sent, health] = await Promise.all([
+    getAllSettings(),
+    listNotifications(25),
+    getSystemHealth({ mode: "ready", includeAdminDetails: true }),
+  ]);
   const st = s.store, pay = s.payments, n = s.notifications;
-  const text = (name: keyof typeof st, label: string, type = "text") => (<div><label className="label" htmlFor={`st-${name}`}>{label}</label><input id={`st-${name}`} name={name} type={type} defaultValue={st[name]} className="input" /></div>);
+  const text = (name: keyof typeof st, label: string, type = "text") => (
+    <div>
+      <label className="label" htmlFor={`st-${name}`}>{label}</label>
+      <input id={`st-${name}`} name={name} type={type} defaultValue={st[name]} className="input" />
+    </div>
+  );
+
   return (
     <>
       <AdminHeader title="Settings" description="Secret keys are never stored or shown here — they are read from the server's environment variables." />
       <div className="grid gap-6 xl:grid-cols-2">
+        <Section title="System readiness & environment diagnostics" className="xl:col-span-2">
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">
+                  Overall operational status:{" "}
+                  <span
+                    className={cn(
+                      "badge ml-1",
+                      health.status === "healthy" && "badge-green",
+                      health.status === "degraded" && "badge-amber",
+                      health.status === "unhealthy" && "badge-red",
+                    )}
+                  >
+                    {health.status.toUpperCase()}
+                  </span>
+                </p>
+                <p className="mt-1 text-xs text-faint">
+                  Live probe: <code className="font-mono">/api/health?mode=ready</code> · Checked at {formatDate(new Date(health.timestamp), true)}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {Object.entries(health.checks).map(([key, item]) => (
+                <div key={key} className="rounded-xl border border-line bg-card/40 p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold uppercase tracking-wider text-muted">{key.replace(/_/g, " ")}</span>
+                    <span
+                      className={cn(
+                        "badge",
+                        item.status === "healthy" && "badge-green",
+                        item.status === "degraded" && "badge-amber",
+                        item.status === "unhealthy" && "badge-red",
+                      )}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-ink">{item.message}</p>
+                  {typeof item.latencyMs === "number" ? <p className="mt-0.5 text-faint">Latency: {item.latencyMs}ms</p> : null}
+                  {item.action ? <p className="mt-1 text-warning">Action: {item.action}</p> : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+
         <Section title="Store information">
           <ActionForm action={saveStoreSettingsAction} className="grid gap-3 p-5 sm:grid-cols-2">
             {text("name", "Store name")}{text("tagline", "Tagline")}{text("legalName", "Legal name")}{text("supportEmail", "Support email", "email")}{text("supportPhone", "Support phone")}{text("whatsapp", "WhatsApp number")}

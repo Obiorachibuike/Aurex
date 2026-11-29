@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { inventoryMovements, orders, payments } from "@/db/schema";
-import { checkoutPos, searchPosProducts } from "@/services/pos";
+import { inventoryMovements, orders, payments, refunds } from "@/db/schema";
+import { decideRefund, recordStaffRefund, requestRefund } from "@/services/orders";
+import { checkoutPos, getPosDailySummary, searchPosCustomers, searchPosProducts } from "@/services/pos";
 import { verifyPayment } from "@/services/payments";
 import { makeProduct, makeUser, stockOf, uniq } from "../helpers/fixtures";
 
@@ -57,5 +58,98 @@ describe("unified point of sale", () => {
     const after = await db.select({ id: orders.id }).from(orders);
     expect(after).toHaveLength(before.length);
     expect(await stockOf(variant.id)).toEqual({ onHand: 0, reserved: 0, available: 0 });
+  });
+
+  it("supports wholesale customer pricing, split tender reconciliation, discount authorization, and POS counter refunds with restock", async () => {
+    const { variant } = await makeProduct({ stock: 10, retail: 500_000, wholesale: 400_000, minQty: 3 });
+    const cashier = await makeUser({ role: "cashier" });
+    const manager = await makeUser({ role: "super_admin" });
+    const wholesaleBuyer = await makeUser({ wholesale: true });
+
+    const foundCustomers = await searchPosCustomers(wholesaleBuyer.email.slice(0, 10));
+    expect(foundCustomers.some((c) => c.id === wholesaleBuyer.id && c.wholesaleApproved)).toBe(true);
+
+    // Cashier without orders.manage/marketing.manage cannot apply manual discount
+    await expect(
+      checkoutPos(
+        {
+          idempotencyKey: crypto.randomUUID(),
+          discountAmount: 10_000,
+          lines: [{ variantId: variant.id, quantity: 1 }],
+        },
+        cashier.id,
+        cashier.name,
+        { canDiscount: false },
+      ),
+    ).rejects.toMatchObject({ code: "POS_DISCOUNT_FORBIDDEN" });
+
+    // Wholesale buyer buying 3 units gets 400,000 * 3 = 1,200,000, minus 100,000 manager discount = 1,100,000 split across CASH + CARD_TERMINAL
+    const sale = await checkoutPos(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        customerId: wholesaleBuyer.id,
+        paymentMethod: "SPLIT",
+        splitPayments: [
+          { method: "CASH", amount: 500_000 },
+          { method: "CARD_TERMINAL", amount: 600_000 },
+        ],
+        discountAmount: 100_000,
+        lines: [{ variantId: variant.id, quantity: 3 }],
+      },
+      manager.id,
+      manager.name,
+      { canDiscount: true },
+    );
+
+    expect(sale).toMatchObject({
+      status: "PAID",
+      pricingTier: "WHOLESALE",
+      paymentMethod: "SPLIT",
+      subtotal: 1_200_000,
+      discountTotal: 100_000,
+      total: 1_100_000,
+    });
+    const payLegs = await db.select().from(payments).where(eq(payments.orderId, sale.id));
+    expect(payLegs).toHaveLength(2);
+    expect(payLegs.map((p) => p.paymentMethod).sort()).toEqual(["CARD_TERMINAL", "CASH"]);
+    expect(await stockOf(variant.id)).toEqual({ onHand: 7, reserved: 0, available: 7 });
+
+    const summary = await getPosDailySummary();
+    expect(summary.salesCount).toBeGreaterThanOrEqual(1);
+    expect(summary.byTender.CASH).toBeGreaterThanOrEqual(500_000);
+    expect(summary.byTender.CARD_TERMINAL).toBeGreaterThanOrEqual(600_000);
+
+    // Full POS counter refund with restock returns stock from 7 -> 10 and marks order REFUNDED
+    const refundRes = await recordStaffRefund(sale.id, manager, {
+      reason: "Customer exchanged for another model at counter",
+      restock: true,
+    });
+    const [refundRow] = await db.select().from(refunds).where(eq(refunds.id, refundRes.refundId));
+    expect(refundRow!.status).toBe("PROCESSED");
+    expect(refundRow!.providerReference).toMatch(/^MANUAL-/);
+    expect(await stockOf(variant.id)).toEqual({ onHand: 10, reserved: 0, available: 10 });
+
+    const [refundedOrder] = await db.select().from(orders).where(eq(orders.id, sale.id));
+    expect(refundedOrder!.status).toBe("REFUNDED");
+
+    // Also verify customer-requested refund approved via decideRefund on a CARD_TERMINAL POS sale
+    const terminalSale = await checkoutPos(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        customerId: wholesaleBuyer.id,
+        paymentMethod: "CARD_TERMINAL",
+        lines: [{ variantId: variant.id, quantity: 1 }],
+      },
+      cashier.id,
+      cashier.name,
+    );
+    await requestRefund(
+      terminalSale.id,
+      { user: wholesaleBuyer },
+      "Screen flex cable damaged on inspection",
+    );
+    const [pendingRefund] = await db.select().from(refunds).where(eq(refunds.orderId, terminalSale.id));
+    await decideRefund(pendingRefund!.id, manager, { approve: true, restock: true, note: "Verified at counter" });
+    expect(await stockOf(variant.id)).toEqual({ onHand: 10, reserved: 0, available: 10 });
   });
 });

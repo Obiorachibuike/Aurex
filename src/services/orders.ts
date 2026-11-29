@@ -315,28 +315,35 @@ export async function requestRefund(orderId: string, viewer: Viewer, reason: str
 }
 
 /**
- * Approves (and executes with the gateway) or rejects a refund.
- * The gateway call happens before our records change, so a failed call leaves the refund REQUESTED.
+ * Approves (and executes with the gateway for online payments, or records a verified counter refund
+ * for in-store POS payments) or rejects a refund.
+ * Any gateway call happens before our records change, so a failed call leaves the refund REQUESTED.
  */
 export async function decideRefund(refundId: string, actor: SessionUser, decision: { approve: boolean; note?: string; restock?: boolean }): Promise<void> {
   if (!hasPermission(actor, "payments.manage")) throw new ForbiddenError();
   const [refund] = await db.select().from(refunds).where(eq(refunds.id, refundId));
   if (!refund) throw new NotFoundError("Refund not found.");
   if (refund.status !== "REQUESTED") throw new AppError("This refund has already been handled.", "INVALID_TRANSITION", 409);
-  const [payment] = refund.paymentId ? await db.select().from(payments).where(eq(payments.id, refund.paymentId)) : [];
+  const [payment] = refund.paymentId
+    ? await db.select().from(payments).where(eq(payments.id, refund.paymentId))
+    : await db.select().from(payments).where(and(eq(payments.orderId, refund.orderId), eq(payments.status, "SUCCESS"))).limit(1);
 
   let providerReference: string | null = null;
   if (decision.approve) {
     if (!payment) throw new AppError("No captured payment is linked to this refund. No financial change was made.", "NO_PAYMENT");
-    if (payment.paymentMethod !== "GATEWAY" || !payment.provider) throw new AppError("This payment was collected in-store. A manual cash refund process is required; this action cannot claim a provider refund.", "OFFLINE_REFUND", 409);
-    // Claim the refund first so two admins cannot both trigger the gateway.
+    // Claim the refund first so two admins cannot both trigger the gateway or record a duplicate counter refund.
     const claimed = await db.update(refunds).set({ status: "APPROVED", processedBy: actor.id }).where(and(eq(refunds.id, refundId), eq(refunds.status, "REQUESTED"))).returning();
     if (!claimed.length) throw new AppError("This refund has already been handled.", "INVALID_TRANSITION", 409);
-    try {
-      providerReference = (await gateways[payment.provider].refund({ reference: payment.reference, transactionId: payment.providerTransactionId, amount: refund.amount })).providerReference;
-    } catch (e) {
-      await db.update(refunds).set({ status: "REQUESTED", processedBy: null }).where(eq(refunds.id, refundId));
-      throw new AppError(`The payment provider rejected the refund: ${e instanceof Error ? e.message : "unknown error"}`, "REFUND_FAILED", 502);
+
+    if (payment.paymentMethod === "GATEWAY" && payment.provider) {
+      try {
+        providerReference = (await gateways[payment.provider].refund({ reference: payment.reference, transactionId: payment.providerTransactionId, amount: refund.amount })).providerReference;
+      } catch (e) {
+        await db.update(refunds).set({ status: "REQUESTED", processedBy: null }).where(eq(refunds.id, refundId));
+        throw new AppError(`The payment provider rejected the refund: ${e instanceof Error ? e.message : "unknown error"}`, "REFUND_FAILED", 502);
+      }
+    } else {
+      providerReference = `MANUAL-${payment.paymentMethod}-${refundId.slice(0, 8).toUpperCase()}`;
     }
   }
 
@@ -344,15 +351,29 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
     const [order] = await tx.select().from(orders).where(eq(orders.id, refund.orderId)).for("update");
     if (!order) throw new NotFoundError("Order not found.");
     if (decision.approve) {
-      await tx.update(refunds).set({ status: "PROCESSED", providerReference, adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date() }).where(eq(refunds.id, refundId));
+      await tx.update(refunds).set({ status: "PROCESSED", paymentId: payment?.id ?? refund.paymentId, providerReference, adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date() }).where(eq(refunds.id, refundId));
       const fullRefund = payment && refund.amount >= payment.amount && payment.status === "SUCCESS";
       if (fullRefund) await tx.update(payments).set({ status: "REFUNDED" }).where(eq(payments.id, payment.id));
-      // Only a refund of the order's own payment moves the order (duplicate-payment refunds do not).
-      if (order.status === "REFUND_REQUESTED") {
+      // Move the order to REFUNDED when refunding an eligible or refund-requested order.
+      if (order.status === "REFUND_REQUESTED" || (refund.amount >= order.total && REFUNDABLE.includes(order.status))) {
         if (decision.restock && order.inventoryState === "COMMITTED") await restockOrder(tx, order.id, actor.id);
-        await recordStatus(tx, order, "REFUNDED", decision.note?.trim() || "Refund processed.", actor.id);
+        await recordStatus(tx, order, "REFUNDED", decision.note?.trim() || (payment?.paymentMethod === "GATEWAY" ? "Refund processed." : "In-store refund processed."), actor.id);
       }
-      await notifyOrder(tx, order, "refund_update", { status: "Processed", note: "The refund has been sent to your original payment method. Banks usually take 3–10 business days." }, { dedupeKey: `refund:${refundId}` });
+      const isOnline = payment?.paymentMethod === "GATEWAY";
+      if (!order.email.endsWith(".invalid")) {
+        await notifyOrder(
+          tx,
+          order,
+          "refund_update",
+          {
+            status: "Processed",
+            note: isOnline
+              ? "The refund has been sent to your original payment method. Banks usually take 3–10 business days."
+              : "Your in-store refund has been completed.",
+          },
+          { dedupeKey: `refund:${refundId}` },
+        );
+      }
     } else {
       await tx.update(refunds).set({ status: "REJECTED", adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date() }).where(eq(refunds.id, refundId));
       if (order.status === "REFUND_REQUESTED") {
@@ -360,10 +381,73 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
         const back = last?.fromStatus && REFUNDABLE.includes(last.fromStatus) ? last.fromStatus : "PAID";
         await recordStatus(tx, order, back, `Refund request declined${decision.note ? `: ${decision.note.trim()}` : "."}`, actor.id);
       }
-      await notifyOrder(tx, order, "refund_update", { status: "Declined", note: decision.note }, { dedupeKey: `refund:${refundId}` });
+      if (!order.email.endsWith(".invalid")) {
+        await notifyOrder(tx, order, "refund_update", { status: "Declined", note: decision.note }, { dedupeKey: `refund:${refundId}` });
+      }
     }
-    await audit({ actorId: actor.id, action: decision.approve ? "refund.processed" : "refund.rejected", entityType: "refund", entityId: refundId, metadata: { orderNumber: order.number, amount: refund.amount } }, tx);
+    await audit({ actorId: actor.id, action: decision.approve ? "refund.processed" : "refund.rejected", entityType: "refund", entityId: refundId, metadata: { orderNumber: order.number, amount: refund.amount, paymentMethod: payment?.paymentMethod ?? null, restocked: !!decision.restock } }, tx);
   });
+}
+
+/**
+ * Initiates and immediately processes a staff-verified return/refund on a paid order
+ * (supports both POS/in-store cash/card/transfer sales and online gateway orders).
+ */
+export async function recordStaffRefund(
+  orderId: string,
+  actor: SessionUser,
+  input: { amount?: number | null; reason: string; note?: string; restock?: boolean },
+): Promise<{ refundId: string; amount: number }> {
+  if (!hasPermission(actor, "payments.manage")) throw new ForbiddenError();
+  const cleanReason = input.reason.trim();
+  if (cleanReason.length < 5) throw new AppError("Enter a return or refund reason (at least 5 characters).", "VALIDATION_ERROR", 400);
+
+  const created = await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (!order) throw new NotFoundError("Order not found.");
+    if (!order.paidAt || (!REFUNDABLE.includes(order.status) && order.status !== "REFUND_REQUESTED")) {
+      throw new AppError("Only paid orders that have not already been refunded can be refunded.", "INVALID_TRANSITION", 409);
+    }
+
+    const existingRefunds = await tx.select().from(refunds).where(and(eq(refunds.orderId, orderId), inArray(refunds.status, ["REQUESTED", "APPROVED", "PROCESSED"])));
+    const alreadyCommitted = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
+    const maxRefundable = Math.max(0, order.total - alreadyCommitted);
+    if (maxRefundable <= 0) {
+      throw new AppError("This order already has an open or completed refund covering its full amount.", "ALREADY_REFUNDED", 409);
+    }
+
+    const amount = input.amount && input.amount > 0 ? input.amount : maxRefundable;
+    if (!Number.isInteger(amount) || amount <= 0 || amount > maxRefundable) {
+      throw new AppError("Refund amount exceeds the remaining refundable balance on this order.", "INVALID_REFUND_AMOUNT", 400);
+    }
+
+    const [payment] = await tx
+      .select()
+      .from(payments)
+      .where(and(eq(payments.orderId, orderId), eq(payments.status, "SUCCESS")))
+      .orderBy(desc(payments.amount))
+      .limit(1);
+    if (!payment) throw new AppError("No captured payment record was found for this order.", "NO_PAYMENT", 409);
+
+    const [refund] = await tx
+      .insert(refunds)
+      .values({
+        orderId,
+        paymentId: payment.id,
+        amount,
+        reason: cleanReason.slice(0, 1000),
+        requestedBy: actor.id,
+      })
+      .returning();
+
+    if (order.status !== "REFUND_REQUESTED" && amount >= maxRefundable) {
+      await recordStatus(tx, order, "REFUND_REQUESTED", `Staff initiated return/refund: ${cleanReason.slice(0, 200)}`, actor.id);
+    }
+    return { refundId: refund!.id, amount };
+  });
+
+  await decideRefund(created.refundId, actor, { approve: true, note: input.note, restock: input.restock });
+  return created;
 }
 
 export async function listOpenRefunds() {
