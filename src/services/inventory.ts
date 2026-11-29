@@ -13,7 +13,7 @@ type Line = { variantId: string; quantity: number; productName: string };
  * concurrent checkouts can never reserve more than is available (no overselling).
  * Lines are processed in a stable order to avoid deadlocks.
  */
-export async function reserveStock(tx: DbOrTx, lines: Line[], orderId: string): Promise<void> {
+export async function reserveStock(tx: DbOrTx, lines: Line[], orderId: string, actorId: string | null = null): Promise<void> {
   for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
     const updated = await tx
       .update(inventory)
@@ -24,7 +24,7 @@ export async function reserveStock(tx: DbOrTx, lines: Line[], orderId: string): 
       const [row] = await tx.select({ onHand: inventory.onHand, reserved: inventory.reserved }).from(inventory).where(eq(inventory.variantId, line.variantId));
       throw new InsufficientStockError(line.productName, Math.max(0, (row?.onHand ?? 0) - (row?.reserved ?? 0)));
     }
-    await tx.insert(inventoryMovements).values({ variantId: line.variantId, type: "RESERVE", quantity: line.quantity, orderId, note: "Reserved for order" });
+    await tx.insert(inventoryMovements).values({ variantId: line.variantId, type: "RESERVE", quantity: line.quantity, orderId, actorId, note: "Reserved for order" });
   }
 }
 
@@ -33,7 +33,7 @@ async function orderLines(tx: DbOrTx, orderId: string) {
 }
 
 /** Converts a reservation into a sale after payment is verified. Caller must hold the order row lock. */
-export async function commitReservation(tx: DbOrTx, orderId: string): Promise<void> {
+export async function commitReservation(tx: DbOrTx, orderId: string, actorId: string | null = null): Promise<void> {
   const lines = (await orderLines(tx, orderId)).sort((a, b) => (a.variantId ?? "").localeCompare(b.variantId ?? ""));
   for (const l of lines) {
     if (!l.variantId) continue;
@@ -42,7 +42,7 @@ export async function commitReservation(tx: DbOrTx, orderId: string): Promise<vo
       .set({ onHand: sql`${inventory.onHand} - ${l.quantity}`, reserved: sql`${inventory.reserved} - ${l.quantity}` })
       .where(eq(inventory.variantId, l.variantId))
       .returning();
-    await tx.insert(inventoryMovements).values({ variantId: l.variantId, type: "SALE", quantity: -l.quantity, orderId, note: "Sold" });
+    await tx.insert(inventoryMovements).values({ variantId: l.variantId, type: "SALE", quantity: -l.quantity, orderId, actorId, note: "Sold" });
     if (l.productId) await tx.update(products).set({ soldCount: sql`${products.soldCount} + ${l.quantity}` }).where(eq(products.id, l.productId));
     if (inv) await maybeNotifyLowStock(tx, inv, l.productName, l.sku);
   }

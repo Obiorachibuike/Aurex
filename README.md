@@ -21,7 +21,7 @@
 
 **Wholesale** — customers apply, staff approve. Only approved accounts see wholesale prices, and only at or above each product's minimum quantity. Extra bulk tiers and customer groups are supported.
 
-**Admin** (`/admin`) — sales overview, orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log.
+**Admin** (`/admin`) — sales overview, orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash sales, and print a receipt. Offline transfers/terminal reconciliation, cash registers and branch stock are not part of this initial POS increment.
 
 **AI assistant** — a chat widget that finds parts, checks compatibility, stock and prices from the live database, answers policy questions from an editable knowledge base, builds a cart, takes delivery details, creates the order only after the customer confirms, and hands back a secure payment link.
 

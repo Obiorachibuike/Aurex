@@ -96,3 +96,19 @@
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+@media print {
+  body.pos-printing * { visibility: hidden !important; }
+  body.pos-printing #pos-receipt,
+  body.pos-printing #pos-receipt * { visibility: visible !important; }
+  body.pos-printing #pos-receipt {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    background: #fff !important;
+    color: #111 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  body.pos-printing #pos-receipt * { color: #111 !important; }
+}

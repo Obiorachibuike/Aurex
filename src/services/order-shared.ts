@@ -10,6 +10,28 @@ import { getSetting } from "./settings";
 export type OrderStatus = (typeof orders.$inferSelect)["status"];
 export type OrderRow = typeof orders.$inferSelect;
 
+export type OrderSnapshotLine = {
+  variantId: string | null;
+  productId: string | null;
+  productName: string;
+  productSlug: string | null;
+  variantName: string;
+  sku: string;
+  imageUrl: string | null;
+  qualityGrade: string | null;
+  warrantyMonths: number;
+  unitPrice: number;
+  listPrice: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+/** Persists the immutable item snapshots and initial timeline event shared by every sales channel. */
+export async function recordOrderCreation(tx: DbOrTx, input: { orderId: string; status: OrderStatus; note: string; actorId: string | null; items: OrderSnapshotLine[] }): Promise<void> {
+  await tx.insert(orderItems).values(input.items.map((item) => ({ ...item, orderId: input.orderId })));
+  await tx.insert(orderStatusHistory).values({ orderId: input.orderId, fromStatus: null, toStatus: input.status, note: input.note, actorId: input.actorId });
+}
+
 /** Secret link token for guests. Derived from the server secret so emails can always rebuild the link. */
 export function orderAccessToken(orderId: string): string {
   return hmacHex("sha256", env.authSecret, `order-access:${orderId}`).slice(0, 40);

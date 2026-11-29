@@ -337,6 +337,7 @@ export const productVariants = pgTable(
   },
   (t) => [
     index("product_variants_product_idx").on(t.productId),
+    uniqueIndex("product_variants_barcode_lower_uq").on(sql`lower(${t.barcode})`).where(sql`${t.barcode} is not null and ${t.barcode} <> ''`),
     check("variant_prices_positive", sql`${t.retailPrice} > 0 and (${t.wholesalePrice} is null or ${t.wholesalePrice} > 0)`),
     check("variant_min_wholesale_qty", sql`${t.minWholesaleQty} >= 1`),
   ],
@@ -697,6 +698,7 @@ export const orders = pgTable(
     id: id(),
     number: text("number").notNull().unique(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    cashierId: uuid("cashier_id").references(() => users.id, { onDelete: "set null" }),
     /** Hash of the secret that lets a guest view this order from their confirmation link. */
     accessTokenHash: text("access_token_hash").notNull(),
     email: text("email").notNull(),
@@ -715,7 +717,10 @@ export const orders = pgTable(
     shippingMethodId: uuid("shipping_method_id").references(() => shippingMethods.id, { onDelete: "set null" }),
     shippingMethod: jsonb("shipping_method").$type<ShippingMethodSnapshot>().notNull(),
     notes: text("notes"),
-    source: text("source", { enum: ["WEB", "AI"] }).notNull().default("WEB"),
+    /** Online, AI-assisted, or physical point-of-sale origin. All channels share this order record. */
+    source: text("source", { enum: ["WEB", "AI", "POS"] }).notNull().default("WEB"),
+    /** Stable client-generated key prevents a repeated POS checkout from creating another sale. */
+    posIdempotencyKey: text("pos_idempotency_key"),
     conversationId: uuid("conversation_id"),
     inventoryState: inventoryState("inventory_state").notNull().default("RESERVED"),
     reservationExpiresAt: ts("reservation_expires_at"),
@@ -729,6 +734,7 @@ export const orders = pgTable(
     index("orders_status_idx").on(t.status, t.createdAt),
     index("orders_email_idx").on(sql`lower(${t.email})`),
     index("orders_created_idx").on(t.createdAt),
+    uniqueIndex("orders_pos_idempotency_key_uq").on(t.posIdempotencyKey),
     check("orders_total_non_negative", sql`${t.total} >= 0`),
   ],
 );
@@ -803,7 +809,9 @@ export const payments = pgTable(
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
-    provider: paymentProvider("provider").notNull(),
+    /** Null for offline tender such as cash; gateway-originated payments always name their provider. */
+    provider: paymentProvider("provider"),
+    paymentMethod: text("payment_method", { enum: ["GATEWAY", "CASH", "BANK_TRANSFER", "CARD_TERMINAL"] }).notNull().default("GATEWAY"),
     reference: text("reference").notNull().unique(),
     amount: integer("amount").notNull(),
     currency: text("currency").notNull().default("NGN"),
@@ -818,7 +826,11 @@ export const payments = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("payments_order_idx").on(t.orderId), index("payments_status_idx").on(t.status, t.expiresAt)],
+  (t) => [
+    index("payments_order_idx").on(t.orderId),
+    index("payments_status_idx").on(t.status, t.expiresAt),
+    check("payments_provider_method_consistent", sql`(${t.paymentMethod} = 'GATEWAY' and ${t.provider} is not null) or (${t.paymentMethod} <> 'GATEWAY' and ${t.provider} is null)`),
+  ],
 );
 
 export const paymentEvents = pgTable(

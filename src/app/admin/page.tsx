@@ -14,7 +14,7 @@ export default async function AdminOverview() {
   const money = hasPermission(user, "payments.manage");
   return (
     <>
-      <AdminHeader title="Overview" description="Revenue counts only orders whose payment was verified with the gateway, excluding refunded and cancelled orders." />
+      <AdminHeader title="Overview" description="Revenue includes confirmed gateway payments and completed in-store cash sales, excluding refunded and cancelled orders." />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {money ? <Stat label="Revenue today" value={formatMoney(o.today)} tone="gold" /> : null}
         {money ? <Stat label="This month" value={formatMoney(o.month)} /> : null}
