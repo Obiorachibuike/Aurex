@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const NAV: [string, string, PermissionKey][] = [
   ["/admin", "Overview", "admin.access"],
+  ["/admin/pos", "Point of Sale", "pos.access"],
   ["/admin/orders", "Orders", "orders.view"],
   ["/admin/payments", "Payments & refunds", "payments.manage"],
   ["/admin/products", "Products", "products.manage"],

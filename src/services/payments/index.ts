@@ -52,7 +52,7 @@ export async function initializePayment(paymentId: string): Promise<{ authorizat
   const [row] = await db.select({ payment: payments, order: orders }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(payments.id, paymentId));
   if (!row) throw new NotFoundError("Payment not found.");
   const { payment, order } = row;
-  if (payment.status !== "PENDING") throw new AppError("This payment can no longer be started.", "PAYMENT_NOT_PENDING");
+  if (payment.status !== "PENDING" || payment.paymentMethod !== "GATEWAY" || !payment.provider) throw new AppError("This payment can no longer be started with a gateway.", "PAYMENT_NOT_PENDING");
   if (payment.authorizationUrl) return { authorizationUrl: payment.authorizationUrl, reference: payment.reference };
   try {
     const { authorizationUrl } = await gateways[payment.provider].initialize({
@@ -103,7 +103,7 @@ export async function applyVerification(reference: string, v: VerificationResult
     // Lock order first, then payment — the same order every writer uses, so no deadlocks.
     const [order] = await tx.select().from(orders).where(eq(orders.id, peek.orderId)).for("update");
     const [payment] = await tx.select().from(payments).where(eq(payments.reference, reference)).for("update");
-    if (!order || !payment) return "UNKNOWN_REFERENCE";
+    if (!order || !payment || payment.paymentMethod !== "GATEWAY" || !payment.provider) return "UNKNOWN_REFERENCE";
 
     if (v.status === "pending") return "PENDING";
     if (payment.status === "SUCCESS" || payment.status === "REFUNDED") return "ALREADY_PAID";
@@ -157,7 +157,7 @@ async function markPaid(tx: DbOrTx, order: OrderRow, note: string) {
 /** Asks the gateway for the truth about a reference and applies it. */
 export async function verifyPayment(reference: string, source: string): Promise<{ outcome: ApplyOutcome; orderId: string | null }> {
   const [payment] = await db.select().from(payments).where(eq(payments.reference, reference));
-  if (!payment) return { outcome: "UNKNOWN_REFERENCE", orderId: null };
+  if (!payment || payment.paymentMethod !== "GATEWAY" || !payment.provider) return { outcome: "UNKNOWN_REFERENCE", orderId: payment?.orderId ?? null };
   if (payment.status === "SUCCESS" || payment.status === "REFUNDED") return { outcome: "ALREADY_PAID", orderId: payment.orderId };
   const result = await gateways[payment.provider].verify(reference);
   return { outcome: await applyVerification(reference, result, source), orderId: payment.orderId };
@@ -212,9 +212,14 @@ export async function cancelUnpaidOrderTx(tx: DbOrTx, order: OrderRow, note: str
  */
 export async function reconcilePayments(now = new Date()): Promise<{ checked: number; paid: number; expired: number; cancelledOrders: number }> {
   const stats = { checked: 0, paid: 0, expired: 0, cancelledOrders: 0 };
-  const stale = await db.select().from(payments).where(and(eq(payments.status, "PENDING"), lt(payments.expiresAt, now))).limit(100);
+  const stale = await db.select().from(payments).where(and(eq(payments.status, "PENDING"), eq(payments.paymentMethod, "GATEWAY"), lt(payments.expiresAt, now))).limit(100);
   for (const p of stale) {
     stats.checked++;
+    if (!p.provider) {
+      await db.update(payments).set({ status: "ABANDONED", failureReason: "Payment gateway was not recorded", verifiedAt: now }).where(eq(payments.id, p.id));
+      stats.expired++;
+      continue;
+    }
     try {
       const result = await gateways[p.provider].verify(p.reference);
       if (result.status === "success") {

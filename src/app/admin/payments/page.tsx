@@ -54,10 +54,10 @@ export default async function PaymentsAdmin() {
               <tr key={p.id}>
                 <td><span className="font-mono text-xs">{p.reference}</span><div className="text-[11px] text-faint">{formatDate(p.createdAt, true)}</div></td>
                 <td><Link href={`/admin/orders/${p.orderId}`} className="link font-mono text-xs">{orderNumber}</Link><div className="text-xs text-faint">{customer}</div></td>
-                <td className="text-muted">{p.provider}{p.channel ? ` · ${p.channel}` : ""}</td>
+                <td className="text-muted">{p.paymentMethod === "GATEWAY" ? p.provider : p.paymentMethod.replace(/_/g, " ")}{p.channel ? ` · ${p.channel}` : ""}</td>
                 <td><StatusBadge status={p.status} /></td>
                 <td className="text-right tabular-nums">{formatMoney(p.amount)}</td>
-                <td>{["PENDING", "INITIALIZED", "FAILED", "REQUIRES_REVIEW"].includes(p.status) ? <ActionForm action={verifyPaymentAction} className="flex justify-end"><input type="hidden" name="reference" value={p.reference} /><SubmitButton className="btn-ghost btn-sm">Re-check</SubmitButton></ActionForm> : null}</td>
+                <td>{p.paymentMethod === "GATEWAY" && ["PENDING", "INITIALIZED", "FAILED", "REQUIRES_REVIEW"].includes(p.status) ? <ActionForm action={verifyPaymentAction} className="flex justify-end"><input type="hidden" name="reference" value={p.reference} /><SubmitButton className="btn-ghost btn-sm">Re-check</SubmitButton></ActionForm> : null}</td>
               </tr>
             ))}
             {!rows.length ? <tr><td colSpan={6} className="py-10 text-center text-muted">No payments yet.</td></tr> : null}

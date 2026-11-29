@@ -41,6 +41,7 @@ export async function saveProductAction(_p: S, fd: FormData): Promise<S> {
     const variants = (Array.isArray(raw.variants) ? raw.variants : []).map((v: Record<string, unknown>) => ({
       id: typeof v.id === "string" && v.id ? v.id : undefined,
       sku: String(v.sku ?? ""),
+      barcode: String(v.barcode ?? "").trim() || null,
       name: String(v.name ?? "") || "Standard",
       retailPrice: toKobo(v.retailPrice) ?? 0,
       compareAtPrice: toKobo(v.compareAtPrice),

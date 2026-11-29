@@ -26,7 +26,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   const a = o.shippingAddress;
   return (
     <>
-      <AdminHeader title={`Order ${o.number}`} description={<>Placed {formatDate(o.createdAt, true)} · {o.source === "AI" ? "via AI assistant" : "via website"} · {o.pricingTier === "WHOLESALE" ? "wholesale pricing" : "retail pricing"}</>} actions={<><StatusBadge status={o.status} /><Link href="/admin/orders" className="btn btn-outline btn-sm">Back</Link></>} />
+      <AdminHeader title={`Order ${o.number}`} description={<>Placed {formatDate(o.createdAt, true)} · {o.source === "POS" ? "in-store POS" : o.source === "AI" ? "via AI assistant" : "via website"} · {o.pricingTier === "WHOLESALE" ? "wholesale pricing" : "retail pricing"}</>} actions={<><StatusBadge status={o.status} /><Link href="/admin/orders" className="btn btn-outline btn-sm">Back</Link></>} />
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           <Section title="Items">
@@ -50,10 +50,10 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
               <ul className="divide-y divide-line">
                 {o.payments.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
-                    <div><p className="font-mono text-xs">{p.reference}</p><p className="text-xs text-faint">{p.provider} · {formatDate(p.createdAt, true)}{p.channel ? ` · ${p.channel}` : ""}{p.failureReason ? ` · ${p.failureReason}` : ""}</p></div>
+                    <div><p className="font-mono text-xs">{p.reference}</p><p className="text-xs text-faint">{p.paymentMethod === "GATEWAY" ? p.provider : p.paymentMethod.replace(/_/g, " ")} · {formatDate(p.createdAt, true)}{p.channel ? ` · ${p.channel}` : ""}{p.failureReason ? ` · ${p.failureReason}` : ""}</p></div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={p.status} /><span className="tabular-nums">{formatMoney(p.amount)}</span>
-                      {canPay ? <ActionForm action={verifyPaymentAction}><input type="hidden" name="reference" value={p.reference} /><SubmitButton className="btn-outline btn-sm">Re-check with gateway</SubmitButton></ActionForm> : null}
+                      {canPay && p.paymentMethod === "GATEWAY" ? <ActionForm action={verifyPaymentAction}><input type="hidden" name="reference" value={p.reference} /><SubmitButton className="btn-outline btn-sm">Re-check with gateway</SubmitButton></ActionForm> : null}
                     </div>
                   </li>
                 ))}

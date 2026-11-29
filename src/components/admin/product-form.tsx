@@ -8,14 +8,14 @@ import { cn } from "@/lib/utils";
 
 type Opt = { id: string; name: string };
 type Device = { id: string; name: string; brand: string };
-export type VariantForm = { id?: string; sku: string; name: string; retailPrice: string; compareAtPrice: string; wholesalePrice: string; minWholesaleQty: string; stock: string; lowStockThreshold: string };
+export type VariantForm = { id?: string; sku: string; barcode: string; name: string; retailPrice: string; compareAtPrice: string; wholesalePrice: string; minWholesaleQty: string; stock: string; lowStockThreshold: string };
 export type ProductFormValue = {
   name: string; description: string; categoryId: string; brandId: string; qualityGrade: string; warrantyMonths: string; warrantyInfo: string;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED"; isFeatured: boolean; isUniversal: boolean;
   specs: { key: string; value: string }[]; images: { url: string; alt: string; publicId?: string | null }[]; deviceIds: string[]; variants: VariantForm[];
 };
 
-export const EMPTY_VARIANT: VariantForm = { sku: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5" };
+export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5" };
 export const EMPTY_PRODUCT: ProductFormValue = { name: "", description: "", categoryId: "", brandId: "", qualityGrade: "", warrantyMonths: "0", warrantyInfo: "", status: "DRAFT", isFeatured: false, isUniversal: false, specs: [], images: [], deviceIds: [], variants: [EMPTY_VARIANT] };
 
 export function ProductForm({ productId, initial, categories, brands, devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: Opt[]; devices: Device[]; uploadsEnabled: boolean }) {
@@ -109,6 +109,7 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
             <div key={i} className="rounded-xl border border-line bg-card/40 p-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div><label className="label" htmlFor={`v-sku-${i}`}>SKU</label><input id={`v-sku-${i}`} required value={x.sku} onChange={(e) => setVariant(i, { sku: e.target.value.toUpperCase() })} placeholder="AUR-SCR-…" className="input font-mono" /></div>
+                <div><label className="label" htmlFor={`v-barcode-${i}`}>Barcode (optional)</label><input id={`v-barcode-${i}`} value={x.barcode} onChange={(e) => setVariant(i, { barcode: e.target.value.trim() })} placeholder="EAN / UPC / scanned code" className="input font-mono" /></div>
                 <div><label className="label" htmlFor={`v-name-${i}`}>Variant name</label><input id={`v-name-${i}`} value={x.name} onChange={(e) => setVariant(i, { name: e.target.value })} placeholder="Standard, Black, With frame…" className="input" /></div>
                 <div><label className="label" htmlFor={`v-rp-${i}`}>Retail price (₦)</label><input id={`v-rp-${i}`} required inputMode="decimal" value={x.retailPrice} onChange={(e) => setVariant(i, { retailPrice: e.target.value })} className="input" /></div>
                 <div><label className="label" htmlFor={`v-cp-${i}`}>“Was” price (₦, optional)</label><input id={`v-cp-${i}`} inputMode="decimal" value={x.compareAtPrice} onChange={(e) => setVariant(i, { compareAtPrice: e.target.value })} className="input" /></div>

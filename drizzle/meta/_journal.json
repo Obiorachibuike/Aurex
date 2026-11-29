@@ -15,6 +15,20 @@
       "when": 1795475367029,
       "tag": "0001_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795954795071,
+      "tag": "0002_pretty_lethal_legion",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795954912389,
+      "tag": "0003_lean_dreaming_celestial",
+      "breakpoints": true
     }
   ]
 }

@@ -15,6 +15,7 @@ const optionalMoney = money.nullable().optional();
 export const variantInputSchema = z.object({
   id: z.string().uuid().optional(),
   sku: z.string().trim().min(2, "SKU is required").max(60).regex(/^[A-Za-z0-9._-]+$/, "SKU may contain letters, numbers, dots, dashes and underscores only"),
+  barcode: z.string().trim().max(80).nullable().optional(),
   name: z.string().trim().min(1).max(80).default("Standard"),
   retailPrice: money,
   compareAtPrice: optionalMoney,
@@ -47,6 +48,8 @@ export const productInputSchema = z
   .superRefine((v, ctx) => {
     const skus = v.variants.map((x) => x.sku.toUpperCase());
     if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "Each variant needs a different SKU", path: ["variants"] });
+    const barcodes = v.variants.map((x) => x.barcode?.trim().toLowerCase()).filter((code): code is string => !!code);
+    if (new Set(barcodes).size !== barcodes.length) ctx.addIssue({ code: "custom", message: "Each barcode must be unique within the product", path: ["variants"] });
     v.variants.forEach((x, i) => {
       if (x.wholesalePrice && x.wholesalePrice > x.retailPrice) ctx.addIssue({ code: "custom", message: "Wholesale price cannot be higher than the retail price", path: ["variants", i, "wholesalePrice"] });
       if (x.compareAtPrice && x.compareAtPrice <= x.retailPrice) ctx.addIssue({ code: "custom", message: "The 'was' price must be higher than the selling price", path: ["variants", i, "compareAtPrice"] });
@@ -68,6 +71,7 @@ function translateUnique(e: unknown): never {
   const cause = (e as { cause?: { code?: string; constraint?: string } }).cause;
   if (cause?.code === "23505") {
     if (cause.constraint?.includes("sku")) throw new AppError("That SKU is already used by another product.", "DUPLICATE_SKU", 409);
+    if (cause.constraint?.includes("barcode")) throw new AppError("That barcode is already assigned to another variant.", "DUPLICATE_BARCODE", 409);
     throw new AppError("A record with the same name or code already exists.", "DUPLICATE", 409);
   }
   throw e;
@@ -105,7 +109,7 @@ export async function saveProduct(raw: ProductInput, actorId: string | null, pro
       const existing = await tx.select().from(productVariants).where(and(eq(productVariants.productId, id), isNull(productVariants.deletedAt)));
       const keep = new Set<string>();
       for (const [i, v] of input.variants.entries()) {
-        const values = { sku: v.sku.toUpperCase(), name: v.name, retailPrice: v.retailPrice, compareAtPrice: v.compareAtPrice ?? null, wholesalePrice: v.wholesalePrice ?? null, minWholesaleQty: v.minWholesaleQty, isDefault: i === 0, isActive: true };
+        const values = { sku: v.sku.toUpperCase(), barcode: v.barcode?.trim() || null, name: v.name, retailPrice: v.retailPrice, compareAtPrice: v.compareAtPrice ?? null, wholesalePrice: v.wholesalePrice ?? null, minWholesaleQty: v.minWholesaleQty, isDefault: i === 0, isActive: true };
         const prev = v.id ? existing.find((e) => e.id === v.id) : undefined;
         let variantId: string;
         if (prev) {

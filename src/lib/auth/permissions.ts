@@ -14,6 +14,8 @@ export const PERMISSIONS = {
   "settings.manage": "Change store, payment, shipping and tax configuration",
   "audit.view": "View audit logs",
   "staff.manage": "Assign staff roles",
+  "pos.access": "Access the in-store point of sale",
+  "pos.checkout": "Complete and record point-of-sale sales",
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -23,6 +25,7 @@ export const ROLE_KEYS = [
   "customer",
   "wholesale_customer",
   "support_agent",
+  "cashier",
   "inventory_manager",
   "warehouse_staff",
   "sales_manager",
@@ -43,6 +46,12 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     isStaff: true,
     permissions: ["admin.access", "orders.view", "customers.view", "support.manage"],
   },
+  cashier: {
+    name: "Cashier",
+    description: "Creates in-store sales using the shared product catalogue and inventory",
+    isStaff: true,
+    permissions: ["admin.access", "pos.access", "pos.checkout"],
+  },
   inventory_manager: {
     name: "Inventory manager",
     description: "Manages catalogue and stock",
@@ -59,7 +68,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     name: "Sales manager",
     description: "Manages orders, customers and sales performance",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "audit.view"],
+    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "pos.access", "pos.checkout", "audit.view"],
   },
   marketing_manager: {
     name: "Marketing manager",
@@ -77,7 +86,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     name: "Store manager",
     description: "Manages day-to-day store operations",
     isStaff: true,
-    permissions: ["admin.access", "products.manage", "inventory.manage", "orders.view", "orders.manage", "customers.view", "customers.manage", "marketing.manage", "support.manage", "ai.manage", "audit.view"],
+    permissions: ["admin.access", "products.manage", "inventory.manage", "orders.view", "orders.manage", "customers.view", "customers.manage", "marketing.manage", "support.manage", "ai.manage", "pos.access", "pos.checkout", "audit.view"],
   },
   admin: {
     name: "Administrator",

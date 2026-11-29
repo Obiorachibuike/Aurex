@@ -24,7 +24,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
     specs: Object.entries((p.specs ?? {}) as Record<string, string>).map(([key, value]) => ({ key, value })),
     images: p.images.map((i) => ({ url: i.url, alt: i.alt ?? "", publicId: i.publicId })),
     deviceIds: p.compatibility.map((c) => c.deviceModelId),
-    variants: p.variants.map((v) => ({ id: v.id, sku: v.sku, name: v.name, retailPrice: naira(v.retailPrice), compareAtPrice: naira(v.compareAtPrice), wholesalePrice: naira(v.wholesalePrice), minWholesaleQty: String(v.minWholesaleQty), stock: String(v.inventory?.onHand ?? 0), lowStockThreshold: String(v.inventory?.lowStockThreshold ?? 5) })),
+    variants: p.variants.map((v) => ({ id: v.id, sku: v.sku, barcode: v.barcode ?? "", name: v.name, retailPrice: naira(v.retailPrice), compareAtPrice: naira(v.compareAtPrice), wholesalePrice: naira(v.wholesalePrice), minWholesaleQty: String(v.minWholesaleQty), stock: String(v.inventory?.onHand ?? 0), lowStockThreshold: String(v.inventory?.lowStockThreshold ?? 5) })),
   };
   return (
     <>

@@ -30,7 +30,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
                 <td>{o.customerName}<div className="text-xs text-faint">{o.email}</div></td>
                 <td className="text-muted">{o.shippingAddress.city}, {o.shippingAddress.state}</td>
                 <td><StatusBadge status={o.status} /></td>
-                <td className="space-x-1">{o.pricingTier === "WHOLESALE" ? <span className="badge badge-gold">Wholesale</span> : null}{o.source === "AI" ? <span className="badge">AI</span> : null}{!o.userId ? <span className="badge">Guest</span> : null}</td>
+                <td className="space-x-1">{o.pricingTier === "WHOLESALE" ? <span className="badge badge-gold">Wholesale</span> : null}{o.source === "AI" ? <span className="badge">AI</span> : null}{o.source === "POS" ? <span className="badge badge-gold">POS</span> : null}{!o.userId ? <span className="badge">Guest</span> : null}</td>
                 <td className="text-right tabular-nums">{formatMoney(o.total)}</td>
               </tr>
             ))}

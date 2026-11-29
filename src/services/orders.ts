@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { addresses, cartItems, carts, couponRedemptions, coupons, orderItems, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
+import { addresses, cartItems, carts, couponRedemptions, coupons, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { normalizeNigerianPhone } from "@/lib/nigeria";
@@ -10,7 +10,7 @@ import { hasPermission, type SessionUser } from "./auth";
 import { evaluateCartCoupon, loadCartLines } from "./cart";
 import { listPriceRules } from "./catalog";
 import { reserveStock, restockOrder } from "./inventory";
-import { notifyOrder, orderAccessToken, orderAccessTokenHash, recordStatus, verifyOrderAccessToken, type OrderRow, type OrderStatus } from "./order-shared";
+import { notifyOrder, orderAccessToken, orderAccessTokenHash, recordOrderCreation, recordStatus, verifyOrderAccessToken, type OrderRow, type OrderStatus } from "./order-shared";
 import { cancelUnpaidOrderTx, createPaymentAttempt, gateways, initializePayment, resolveProvider, verifyPayment } from "./payments";
 import type { ProviderKey } from "./payments/types";
 import { pricingContextFor } from "./pricing";
@@ -150,10 +150,13 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           .where(eq(orders.id, orderId))
           .returning();
 
-        await tx.insert(orderItems).values(
-          lines.map((l) => ({ orderId, variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: l.unitPrice, listPrice: l.listPrice, quantity: l.quantity, lineTotal: l.lineTotal })),
-        );
-        await tx.insert(orderStatusHistory).values({ orderId, fromStatus: null, toStatus: "AWAITING_PAYMENT", note: input.source === "AI" ? "Order created through the AI shopping assistant." : "Order created.", actorId: input.user?.id ?? null });
+        await recordOrderCreation(tx, {
+          orderId,
+          status: "AWAITING_PAYMENT",
+          note: input.source === "AI" ? "Order created through the AI shopping assistant." : "Order created.",
+          actorId: input.user?.id ?? null,
+          items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: l.unitPrice, listPrice: l.listPrice, quantity: l.quantity, lineTotal: l.lineTotal })),
+        });
         if (couponId) {
           await tx.update(coupons).set({ usedCount: sql`${coupons.usedCount} + 1` }).where(eq(coupons.id, couponId));
           await tx.insert(couponRedemptions).values({ couponId, orderId, userId: input.user?.id ?? null, email, amount: totals.discountTotal });
@@ -324,7 +327,8 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
 
   let providerReference: string | null = null;
   if (decision.approve) {
-    if (!payment) throw new AppError("No captured payment is linked to this refund. Refund it manually and record the outcome.", "NO_PAYMENT");
+    if (!payment) throw new AppError("No captured payment is linked to this refund. No financial change was made.", "NO_PAYMENT");
+    if (payment.paymentMethod !== "GATEWAY" || !payment.provider) throw new AppError("This payment was collected in-store. A manual cash refund process is required; this action cannot claim a provider refund.", "OFFLINE_REFUND", 409);
     // Claim the refund first so two admins cannot both trigger the gateway.
     const claimed = await db.update(refunds).set({ status: "APPROVED", processedBy: actor.id }).where(and(eq(refunds.id, refundId), eq(refunds.status, "REQUESTED"))).returning();
     if (!claimed.length) throw new AppError("This refund has already been handled.", "INVALID_TRANSITION", 409);
