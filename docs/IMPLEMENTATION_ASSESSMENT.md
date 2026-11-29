@@ -76,7 +76,7 @@ No new package was needed. Reused: Drizzle/PostgreSQL transactions, Zod validati
 
 ### P0 — Before enabling this for live store use
 
-1. Build and verify on a preview database; do not apply migrations to production without the authorized rollout/backup and deployment process.
+1. The automatic Vercel preview build for this branch fails before `next build` because the preview environment has no `DATABASE_URL` (`scripts/migrate.ts` intentionally exits nonzero on Vercel rather than deploying with an unknown schema). Supply a dedicated non-production preview database through the owner's normal secret-management process, then rerun the deployment/check; do not point it at production. Before applying migration `0002`, scan for duplicate non-empty barcodes case-insensitively: the unique index will safely stop the migration if existing rows conflict, but resolving any such records requires an explicitly reviewed data-cleanup plan. Neither a preview database nor any production data was accessed or changed in this task.
 2. Add branch/register/shift and cashier ownership enforcement; associate stock movements with a real store location.
 3. Add verified bank-transfer and physical terminal reconciliation pathways; add split tender with server-side exact amount matching. Keep unpaid transfers `PENDING`; never treat a typed reference as proof.
 4. Implement itemized returns and manual-cash refund recording with approval, cash movement, and one-time restocking.
