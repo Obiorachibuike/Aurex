@@ -1,0 +1,46 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { AdminHeader } from "@/components/admin/bits";
+import { ImportWorkspace } from "@/components/admin/import-workspace";
+import { requireStaffPage } from "@/lib/auth/session";
+import { listImportBatches } from "@/services/product-import";
+
+export const metadata: Metadata = { title: "Bulk Product Import" };
+export const dynamic = "force-dynamic";
+
+export default async function ProductImportPage() {
+  await requireStaffPage("products.manage");
+  const rows = await listImportBatches(30);
+  const batches = rows.map(({ batch, actorName }) => ({
+    id: batch.id,
+    fileName: batch.fileName,
+    fileFormat: batch.fileFormat,
+    status: batch.status,
+    duplicateMode: batch.duplicateMode,
+    executionMode: batch.executionMode,
+    totalRows: batch.totalRows,
+    createdCount: batch.createdCount,
+    updatedCount: batch.updatedCount,
+    skippedCount: batch.skippedCount,
+    errorCount: batch.errorCount,
+    createdAt: batch.createdAt,
+    completedAt: batch.completedAt,
+    rolledBackAt: batch.rolledBackAt,
+    actorName,
+  }));
+
+  return (
+    <>
+      <AdminHeader
+        title="Bulk Product Import"
+        description="Upload spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, atomic/partial execution, and one-click batch rollback."
+        actions={
+          <Link href="/admin/products" className="btn btn-outline btn-sm">
+            Back to products
+          </Link>
+        }
+      />
+      <ImportWorkspace initialBatches={batches} />
+    </>
+  );
+}

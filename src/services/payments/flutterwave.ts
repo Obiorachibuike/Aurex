@@ -39,7 +39,7 @@ export const flutterwaveGateway: PaymentGateway = {
   },
 
   async verify(reference): Promise<VerificationResult> {
-    let data: { id: number; tx_ref: string; status: string; amount: number; currency: string; payment_type?: string; created_at?: string; processor_response?: string };
+    let data: { id: number; tx_ref: string; status: string; amount: number; charged_amount?: number; currency: string; payment_type?: string; created_at?: string; processor_response?: string };
     try {
       data = await call(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`);
     } catch (e) {
@@ -47,7 +47,8 @@ export const flutterwaveGateway: PaymentGateway = {
       throw e;
     }
     const status = data.status === "successful" ? "success" : data.status === "failed" ? "failed" : "pending";
-    return { status, reference: data.tx_ref, amount: Math.round(data.amount * 100), currency: data.currency, transactionId: String(data.id), channel: data.payment_type ?? null, paidAt: status === "success" ? new Date(data.created_at ?? Date.now()) : null, message: data.processor_response ?? null };
+    const settledMajor = typeof data.charged_amount === "number" ? Math.min(data.amount, data.charged_amount) : data.amount;
+    return { status, reference: data.tx_ref, amount: Math.round(settledMajor * 100), currency: data.currency, transactionId: String(data.id), channel: data.payment_type ?? null, paidAt: status === "success" ? new Date(data.created_at ?? Date.now()) : null, message: data.processor_response ?? null };
   },
 
   parseWebhook(rawBody, headers) {

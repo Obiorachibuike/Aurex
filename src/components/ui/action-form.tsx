@@ -6,14 +6,29 @@ import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/action";
 import { cn } from "@/lib/utils";
+import { ErrorAlert } from "./error-alert";
 
 type FormAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
 /**
- * Progressive-enhancement form bound to a server action. Shows a toast on success, an inline
- * alert on failure, and marks invalid fields (matched by `name`) for assistive technology.
+ * Progressive-enhancement form bound to a server action. Shows a toast on success, a structured
+ * alert with reference ID and actionable guidance on failure, and marks invalid fields for assistive technology.
  */
-export function ActionForm({ action, children, className, resetOnSuccess, onSuccess, inlineSuccess, ...rest }: { action: FormAction; children: ReactNode; resetOnSuccess?: boolean; onSuccess?: (state: NonNullable<ActionState>) => void; inlineSuccess?: boolean } & Omit<ComponentProps<"form">, "action" | "children">) {
+export function ActionForm({
+  action,
+  children,
+  className,
+  resetOnSuccess,
+  onSuccess,
+  inlineSuccess,
+  ...rest
+}: {
+  action: FormAction;
+  children: ReactNode;
+  resetOnSuccess?: boolean;
+  onSuccess?: (state: NonNullable<ActionState>) => void;
+  inlineSuccess?: boolean;
+} & Omit<ComponentProps<"form">, "action" | "children">) {
   const [state, formAction] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
   const handled = useRef<ActionState>(null);
@@ -47,9 +62,17 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
   return (
     <form ref={ref} action={formAction} className={className} noValidate={false} {...rest}>
       {state && !state.ok && state.error ? (
-        <p role="alert" className="mb-4 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-[#ffc9c3]">
-          {state.error}
-        </p>
+        <ErrorAlert
+          className="mb-4"
+          error={{
+            message: state.error,
+            code: state.code,
+            description: state.description,
+            action: state.action,
+            referenceId: state.referenceId,
+            fieldErrors: state.fieldErrors,
+          }}
+        />
       ) : null}
       {state?.ok && state.message && inlineSuccess ? (
         <p role="status" className="mb-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-[#b5efd2]">
@@ -61,7 +84,13 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
   );
 }
 
-export function SubmitButton({ children, className, confirm, pendingLabel, ...rest }: { confirm?: string; pendingLabel?: string } & ComponentProps<"button">) {
+export function SubmitButton({
+  children,
+  className,
+  confirm,
+  pendingLabel,
+  ...rest
+}: { confirm?: string; pendingLabel?: string } & ComponentProps<"button">) {
   const { pending } = useFormStatus();
   return (
     <button

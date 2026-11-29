@@ -1,14 +1,46 @@
 import { NextResponse } from "next/server";
-import { ZodError } from "zod";
-import { AppError } from "./errors";
+import { classifyError, newReferenceId, toStandardErrorResponse } from "./errors";
 import { reportError } from "./monitoring";
-import { firstError } from "./validation";
 
-export function jsonError(e: unknown, where: string): NextResponse {
-  if (e instanceof ZodError) return NextResponse.json({ error: firstError(e), code: "VALIDATION" }, { status: 400 });
-  if (e instanceof AppError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
-  reportError(e, { where });
-  return NextResponse.json({ error: "Something went wrong on our side. Please try again.", code: "INTERNAL" }, { status: 500 });
+export function getRequestReferenceId(req?: Request | null): string {
+  if (!req) return newReferenceId();
+  const incoming =
+    req.headers.get("x-request-id") ??
+    req.headers.get("x-correlation-id") ??
+    req.headers.get("x-vercel-id");
+  return newReferenceId(incoming);
+}
+
+/**
+ * Returns the Standard Error Response Contract with accurate HTTP status, referenceId,
+ * retryability, and redacted server-side telemetry.
+ */
+export function jsonError(
+  e: unknown,
+  where: string,
+  options: { req?: Request | null; audience?: "customer" | "admin" } = {},
+): NextResponse {
+  const referenceId = getRequestReferenceId(options.req);
+  const classified = classifyError(e, { scope: where, audience: options.audience, referenceId });
+  const contract = toStandardErrorResponse(classified, { referenceId });
+
+  if (classified.status >= 500 || classified.category === "DATABASE" || classified.category === "ENVIRONMENT") {
+    reportError(e, {
+      where,
+      code: contract.error.code,
+      referenceId: contract.error.referenceId,
+      status: classified.status,
+      retryable: contract.error.retryable,
+    });
+  }
+
+  return NextResponse.json(contract, {
+    status: classified.status,
+    headers: {
+      "X-Reference-Id": contract.error.referenceId,
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 /**

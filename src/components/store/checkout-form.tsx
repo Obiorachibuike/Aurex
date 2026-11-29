@@ -3,8 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Lock, MapPin, Truck } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { placeOrderAction, shippingOptionsAction } from "@/actions/checkout";
+import { ErrorAlert, type StructuredUiError } from "@/components/ui/error-alert";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { cn, formatMoney } from "@/lib/utils";
 import { checkoutSchema, type CheckoutInput } from "@/lib/validation";
@@ -20,44 +21,72 @@ type Props = {
 
 export function CheckoutForm({ user, addresses, providers, summary }: Props) {
   const first = addresses.find((a) => a.isDefault) ?? addresses[0];
-  const [options, setOptions] = useState<ShippingOption[] | null>(null);
-  const [loadingOptions, setLoadingOptions] = useState(false);
-  const [optionsError, setOptionsError] = useState<string | null>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [shippingState, setShippingState] = useState<{
+    forState: string;
+    options: ShippingOption[];
+    error: string | null;
+  } | null>(null);
+  const [serverError, setServerError] = useState<StructuredUiError | null>(null);
   const [pending, start] = useTransition();
   const [addressId, setAddressId] = useState(first?.id ?? "new");
   const requestId = useRef(0);
 
-  const { register, handleSubmit, watch, setValue, reset, getValues, formState: { errors } } = useForm<CheckoutInput>({
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    reset,
+    getValues,
+    formState: { errors },
+  } = useForm<CheckoutInput>({
     resolver: zodResolver(checkoutSchema),
     mode: "onBlur",
     defaultValues: {
-      fullName: first?.fullName ?? user?.name ?? "", email: user?.email ?? "", phone: first?.phone ?? user?.phone ?? "", line1: first?.line1 ?? "", line2: first?.line2 ?? "", city: first?.city ?? "",
-      state: (first?.state ?? "") as CheckoutInput["state"], shippingMethodId: "", provider: providers.find((p) => p.isDefault)?.provider ?? providers[0]?.provider, notes: "", saveAddress: !first,
+      fullName: first?.fullName ?? user?.name ?? "",
+      email: user?.email ?? "",
+      phone: first?.phone ?? user?.phone ?? "",
+      line1: first?.line1 ?? "",
+      line2: first?.line2 ?? "",
+      city: first?.city ?? "",
+      state: (first?.state ?? "") as CheckoutInput["state"],
+      shippingMethodId: "",
+      provider: providers.find((p) => p.isDefault)?.provider ?? providers[0]?.provider,
+      notes: "",
+      saveAddress: !first,
     },
   });
-  const state = watch("state");
-  const methodId = watch("shippingMethodId");
+
+  const state = useWatch({ control, name: "state" });
+  const methodId = useWatch({ control, name: "shippingMethodId" });
+  const chosenProvider = useWatch({ control, name: "provider" });
 
   useEffect(() => {
     if (!state) return;
     const id = ++requestId.current;
-    setLoadingOptions(true);
-    setOptionsError(null);
-    shippingOptionsAction(state).then((res) => {
-      if (id !== requestId.current) return; // a newer state was chosen meanwhile
-      setLoadingOptions(false);
+    void shippingOptionsAction(state).then((res) => {
+      if (id !== requestId.current) return;
       if (res?.ok && res.data) {
-        setOptions(res.data.options);
         const keep = res.data.options.find((o) => o.id === getValues("shippingMethodId"));
         setValue("shippingMethodId", keep?.id ?? res.data.options[0]?.id ?? "", { shouldValidate: !!res.data.options.length });
-        if (!res.data.options.length) setOptionsError("We don't deliver to this state yet. Please contact us and we'll arrange it.");
+        setShippingState({
+          forState: state,
+          options: res.data.options,
+          error: res.data.options.length ? null : "We don't deliver to this state yet. Please contact us and we'll arrange it.",
+        });
       } else {
-        setOptions([]);
-        setOptionsError(res?.error ?? "Could not load delivery options.");
+        setShippingState({
+          forState: state,
+          options: [],
+          error: res?.error ?? "Could not load delivery options.",
+        });
       }
     });
   }, [state, setValue, getValues]);
+
+  const loadingOptions = Boolean(state) && shippingState?.forState !== state;
+  const options = shippingState?.forState === state ? shippingState.options : null;
+  const optionsError = shippingState?.forState === state ? shippingState.error : null;
 
   const chooseAddress = (id: string) => {
     setAddressId(id);
@@ -65,7 +94,7 @@ export function CheckoutForm({ user, addresses, providers, summary }: Props) {
     const keep = { email: getValues("email"), provider: getValues("provider"), notes: getValues("notes") };
     if (a) reset({ ...keep, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", city: a.city, state: a.state as CheckoutInput["state"], shippingMethodId: "", saveAddress: false });
     else reset({ ...keep, fullName: user?.name ?? "", phone: user?.phone ?? "", line1: "", line2: "", city: "", state: "" as CheckoutInput["state"], shippingMethodId: "", saveAddress: true });
-    if (!a) setOptions(null);
+    if (!a) setShippingState(null);
   };
 
   const selected = options?.find((o) => o.id === methodId);
@@ -79,7 +108,14 @@ export function CheckoutForm({ user, addresses, providers, summary }: Props) {
       const res = await placeOrderAction(values);
       if (res?.ok && res.data) window.location.assign(res.data.redirectTo);
       else {
-        setServerError(res?.error ?? "We could not place your order. Please try again.");
+        setServerError({
+          message: res?.error ?? "We could not place your order. Please try again.",
+          code: res?.code,
+          description: res?.description,
+          action: res?.action,
+          referenceId: res?.referenceId,
+          fieldErrors: res?.fieldErrors,
+        });
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
@@ -91,7 +127,7 @@ export function CheckoutForm({ user, addresses, providers, summary }: Props) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem]" data-testid="checkout-form">
       <div className="space-y-6">
-        {serverError ? <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-[#ffc9c3]" data-testid="checkout-error">{serverError}</p> : null}
+        {serverError ? <ErrorAlert error={serverError} data-testid="checkout-error" /> : null}
 
         <section className="panel p-5" aria-labelledby="co-contact">
           <h2 id="co-contact" className="text-lg font-semibold">1. Contact</h2>
@@ -193,7 +229,7 @@ export function CheckoutForm({ user, addresses, providers, summary }: Props) {
             <fieldset className="mt-4 space-y-2.5">
               <legend className="sr-only">Payment method</legend>
               {providers.map((p) => (
-                <label key={p.provider} className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border p-3.5", watch("provider") === p.provider ? "border-gold bg-gold/10" : "border-line")}>
+                <label key={p.provider} className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border p-3.5", chosenProvider === p.provider ? "border-gold bg-gold/10" : "border-line")}>
                   <input type="radio" value={p.provider} className="check" {...register("provider")} />
                   <span className="flex-1">
                     <span className="block text-sm font-medium">Pay with {p.label}</span>

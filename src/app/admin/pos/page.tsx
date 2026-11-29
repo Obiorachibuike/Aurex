@@ -1,18 +1,33 @@
 import type { Metadata } from "next";
-import { PosWorkspace } from "@/components/admin/pos-workspace";
 import { AdminHeader } from "@/components/admin/bits";
+import { PosWorkspace } from "@/components/admin/pos-workspace";
 import { requireStaffPage } from "@/lib/auth/session";
 import { hasPermission } from "@/services/auth";
-import { searchPosProducts } from "@/services/pos";
+import { getPosDailySummary, searchPosProducts } from "@/services/pos";
 
 export const metadata: Metadata = { title: "Point of Sale" };
 export const dynamic = "force-dynamic";
 
 export default async function PosPage() {
   const user = await requireStaffPage("pos.access");
-  const products = await searchPosProducts("");
-  return <>
-    <AdminHeader title="Point of Sale" description="Barcode and manual product selection share one cart. Cash sales create a central order, payment record, stock movement and audit event." />
-    <PosWorkspace initialProducts={products} canViewOrders={hasPermission(user, "orders.view")} />
-  </>;
+  const [products, dailySummary] = await Promise.all([
+    searchPosProducts(""),
+    getPosDailySummary(),
+  ]);
+  const canDiscount = hasPermission(user, "orders.manage") || hasPermission(user, "marketing.manage");
+
+  return (
+    <>
+      <AdminHeader
+        title="Point of Sale"
+        description="Unified retail & wholesale counter register with USB/Bluetooth & camera barcode scanning, cash/terminal/transfer/split tender, stock deduction, and daily shift reconciliation."
+      />
+      <PosWorkspace
+        initialProducts={products}
+        dailySummary={dailySummary}
+        canViewOrders={hasPermission(user, "orders.view")}
+        canDiscount={canDiscount}
+      />
+    </>
+  );
 }

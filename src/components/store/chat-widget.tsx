@@ -232,8 +232,16 @@ export function ChatWidget() {
       setMessages((m) => [...m, temp]);
       try {
         const res = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: clean, confirm }) });
-        const data = (await res.json().catch(() => ({}))) as { messages?: ChatMessageView[]; error?: string };
-        if (!res.ok || !data.messages) throw new Error(data.error ?? "The assistant is unavailable right now. Please try again.");
+        const data = (await res.json().catch(() => ({}))) as { messages?: ChatMessageView[]; error?: string | { message?: string; referenceId?: string } };
+        if (!res.ok || !data.messages) {
+          const msg =
+            typeof data.error === "string"
+              ? data.error
+              : data.error?.message
+                ? `${data.error.message}${data.error.referenceId ? ` (Ref: ${data.error.referenceId})` : ""}`
+                : "The assistant is unavailable right now. Please try again.";
+          throw new Error(msg);
+        }
         setMessages((m) => [...m.map((x) => (x.id === temp.id ? { ...x, pending: false } : x)), ...data.messages!]);
         const kinds = data.messages.flatMap((m) => m.attachments.map((a) => a.type));
         if (kinds.includes("handoff")) setEscalated(true);

@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { productStatusAction } from "@/actions/admin";
@@ -20,7 +20,20 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
   const href = (page: number) => `/admin/products?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { status } : {}), page: String(page) })}`;
   return (
     <>
-      <AdminHeader title="Products" description={`${res.total} product(s)`} actions={<Link href="/admin/products/new" className="btn btn-gold" data-testid="new-product"><Plus className="size-4" aria-hidden /> Add product</Link>} />
+      <AdminHeader
+        title="Products"
+        description={`${res.total} product(s)`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/products/import" className="btn btn-outline" data-testid="bulk-import">
+              <Upload className="size-4" aria-hidden /> Bulk import
+            </Link>
+            <Link href="/admin/products/new" className="btn btn-gold" data-testid="new-product">
+              <Plus className="size-4" aria-hidden /> Add product
+            </Link>
+          </div>
+        }
+      />
       <SearchForm action="/admin/products" q={sp.q} placeholder="Search by name or SKU">
         <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input w-auto"><option value="">All statuses</option>{STATUSES.map((s) => (<option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>))}</select>
       </SearchForm>

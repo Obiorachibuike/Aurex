@@ -16,7 +16,7 @@ import { adjustStock } from "@/services/inventory";
 import { createSupplier, createWarehouse } from "@/services/procurement";
 import { dispatchQueuedNotifications } from "@/services/notifications";
 import type { OrderStatus } from "@/services/order-shared";
-import { cancelOrder, decideRefund, updateFulfilmentStatus } from "@/services/orders";
+import { cancelOrder, decideRefund, recordStaffRefund, updateFulfilmentStatus } from "@/services/orders";
 import { reconcilePayments, verifyPayment } from "@/services/payments";
 import { updateSetting } from "@/services/settings";
 
@@ -128,13 +128,40 @@ export async function orderStatusAction(_p: S, fd: FormData): Promise<S> {
 }
 
 export async function refundDecisionAction(_p: S, fd: FormData): Promise<S> {
-  return runAction(async () => {
-    const actor = await requirePermission("payments.manage");
-    const approve = str(fd, "decision") === "approve";
-    await decideRefund(uuid.parse(str(fd, "refundId")), actor, { approve, note: optStr(fd, "note"), restock: bool(fd, "restock") });
-    revalidatePath("/admin", "layout");
-    return { message: approve ? "Refund processed with the payment provider" : "Refund request declined" };
-  });
+  return runAction(
+    async () => {
+      const actor = await requirePermission("payments.manage");
+      const approve = str(fd, "decision") === "approve";
+      await decideRefund(uuid.parse(str(fd, "refundId")), actor, { approve, note: optStr(fd, "note"), restock: bool(fd, "restock") });
+      clearCatalogCache();
+      revalidatePath("/admin", "layout");
+      return { message: approve ? "Refund processed" : "Refund request declined" };
+    },
+    { scope: "admin.refund.decide", audience: "admin" },
+  );
+}
+
+export async function staffRefundAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("payments.manage");
+      const orderId = uuid.parse(str(fd, "orderId"));
+      const amount = kobo(fd, "amount");
+      if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) {
+        throw new AppError("Enter a valid refund amount in naira, or leave blank for a full refund.", "INVALID_REFUND_AMOUNT", 400);
+      }
+      await recordStaffRefund(orderId, actor, {
+        amount,
+        reason: str(fd, "reason"),
+        note: optStr(fd, "note"),
+        restock: bool(fd, "restock"),
+      });
+      clearCatalogCache();
+      revalidatePath("/admin", "layout");
+      return { message: "Return / refund processed." };
+    },
+    { scope: "admin.refund.staff", audience: "admin" },
+  );
 }
 
 /** Re-checks a payment with the gateway. Staff cannot mark an order paid by hand. */

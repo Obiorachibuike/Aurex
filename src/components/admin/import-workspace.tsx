@@ -1,0 +1,661 @@
+"use client";
+
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  History,
+  Loader2,
+  Play,
+  RotateCcw,
+  Upload,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { ErrorAlert, extractApiError, type StructuredUiError } from "@/components/ui/error-alert";
+import { cn, formatDate } from "@/lib/utils";
+import { IMPORT_TARGET_FIELDS, type DuplicateMode, type ExecutionMode, type ImportTargetField } from "@/lib/import-fields";
+
+type ImportIssueItem = {
+  field: string;
+  code: string;
+  problem: string;
+  suggestedFix: string;
+};
+
+type PreviewRow = {
+  rowNumber: number;
+  status: "VALID" | "ERROR" | "CREATED" | "UPDATED" | "SKIPPED" | "ROLLED_BACK";
+  action: "CREATE" | "UPDATE" | "SKIP" | "ERROR";
+  sku: string | null;
+  barcode: string | null;
+  productName: string | null;
+  issues: ImportIssueItem[];
+};
+
+type PreviewResult = {
+  batchId: string;
+  fileName: string;
+  format: string;
+  headers: string[];
+  columnMapping: Record<string, string>;
+  duplicateMode: DuplicateMode;
+  executionMode: ExecutionMode;
+  totalRows: number;
+  validRows: number;
+  plannedCreates: number;
+  plannedUpdates: number;
+  plannedSkips: number;
+  errorCount: number;
+  warnings: string[];
+  rows: PreviewRow[];
+};
+
+export type HistoryBatchItem = {
+  id: string;
+  fileName: string;
+  fileFormat: string;
+  status: string;
+  duplicateMode: string;
+  executionMode: string;
+  totalRows: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  createdAt: string | Date;
+  completedAt: string | Date | null;
+  rolledBackAt: string | Date | null;
+  actorName: string | null;
+};
+
+const FIELD_LABELS: Record<ImportTargetField, string> = {
+  name: "Product Name *",
+  sku: "SKU",
+  barcode: "Barcode / EAN / UPC",
+  category: "Category *",
+  brand: "Brand",
+  retailPrice: "Retail Price (₦) *",
+  compareAtPrice: "Compare-At ('Was') Price (₦)",
+  wholesalePrice: "Wholesale Price (₦)",
+  minWholesaleQty: "Min Wholesale Qty",
+  stock: "Stock Quantity",
+  lowStockThreshold: "Low-Stock Threshold",
+  variantName: "Variant Name",
+  qualityGrade: "Quality Grade",
+  warrantyMonths: "Warranty (Months)",
+  status: "Status (ACTIVE/DRAFT/ARCHIVED)",
+  isUniversal: "Universal Fit (true/false)",
+  compatibleDevices: "Compatible Devices",
+  description: "Description",
+  imageUrl: "Image URL(s)",
+};
+
+export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBatchItem[] }) {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("SKIP");
+  const [executionMode, setExecutionMode] = useState<ExecutionMode>("ATOMIC");
+  const [autoCreateCategories, setAutoCreateCategories] = useState(true);
+  const [autoCreateBrands, setAutoCreateBrands] = useState(true);
+  const [autoGenerateSku, setAutoGenerateSku] = useState(true);
+  const [mappingOverrides, setMappingOverrides] = useState<Record<string, string>>({});
+
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP">("ALL");
+  const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | null>(null);
+  const [error, setError] = useState<StructuredUiError | null>(null);
+  const [completedSummary, setCompletedSummary] = useState<{
+    fileName: string;
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    errorCount: number;
+  } | null>(null);
+
+  async function runPreview(customMapping?: Record<string, string>) {
+    if (!selectedFile) {
+      setError({ message: "Select a file (.csv, .xlsx, .xls, .json, .txt, .docx, .doc, or .pdf) first." });
+      return;
+    }
+    setBusy("preview");
+    setError(null);
+    setCompletedSummary(null);
+    try {
+      const fd = new FormData();
+      fd.set("file", selectedFile);
+      fd.set("duplicateMode", duplicateMode);
+      fd.set("executionMode", executionMode);
+      fd.set("autoCreateCategories", String(autoCreateCategories));
+      fd.set("autoCreateBrands", String(autoCreateBrands));
+      fd.set("autoGenerateSku", String(autoGenerateSku));
+      if (customMapping && Object.keys(customMapping).length > 0) {
+        fd.set("columnMapping", JSON.stringify(customMapping));
+      }
+
+      const res = await fetch("/api/admin/imports", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.preview) {
+        setError(extractApiError(data, "Could not parse and preview the uploaded file."));
+        return;
+      }
+      const p = data.preview as PreviewResult;
+      setPreview(p);
+      setMappingOverrides(p.columnMapping);
+      setRowFilter(p.errorCount > 0 ? "ERROR" : "ALL");
+      toast.success(`Dry-run preview ready: ${p.validRows} valid row(s), ${p.errorCount} error(s).`);
+      router.refresh();
+    } catch {
+      setError({ message: "Network error while uploading the import file. Check your connection and try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runExecute() {
+    if (!preview) return;
+    setBusy("execute");
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/imports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "execute", batchId: preview.batchId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.batch) {
+        setError(extractApiError(data, "Import execution failed."));
+        return;
+      }
+      setCompletedSummary({
+        fileName: data.batch.fileName,
+        createdCount: data.batch.createdCount,
+        updatedCount: data.batch.updatedCount,
+        skippedCount: data.batch.skippedCount,
+        errorCount: data.batch.errorCount,
+      });
+      setPreview(null);
+      setSelectedFile(null);
+      if (fileRef.current) fileRef.current.value = "";
+      toast.success(`Import completed: ${data.batch.createdCount} created, ${data.batch.updatedCount} updated.`);
+      router.refresh();
+    } catch {
+      setError({ message: "Network error during import execution. Check Import History below before retrying." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runRollback(batchId: string, fileName: string) {
+    if (!window.confirm(`Roll back import batch "${fileName}"? Created items without orders will be removed and stock adjustments reversed.`)) {
+      return;
+    }
+    setBusy("rollback");
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/imports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "rollback", batchId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(extractApiError(data, "Batch rollback failed."));
+        return;
+      }
+      toast.success(`Rolled back import batch "${fileName}".`);
+      router.refresh();
+    } catch {
+      setError({ message: "Network error while rolling back batch." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function downloadErrorsCsv() {
+    if (!preview) return;
+    const errRows = preview.rows.filter((r) => r.issues.length > 0);
+    const lines = [
+      "row_number,sku,product_name,field,error_code,problem,suggested_fix",
+      ...errRows.flatMap((r) =>
+        r.issues.map((iss) =>
+          [
+            r.rowNumber,
+            `"${(r.sku ?? "").replace(/"/g, '""')}"`,
+            `"${(r.productName ?? "").replace(/"/g, '""')}"`,
+            `"${iss.field}"`,
+            `"${iss.code}"`,
+            `"${iss.problem.replace(/"/g, '""')}"`,
+            `"${iss.suggestedFix.replace(/"/g, '""')}"`,
+          ].join(","),
+        ),
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aurex-import-errors-${preview.batchId.slice(0, 8)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const filteredRows = preview
+    ? preview.rows.filter((r) => (rowFilter === "ALL" ? true : r.action === rowFilter))
+    : [];
+
+  return (
+    <div className="space-y-6">
+      {error ? <ErrorAlert error={error} /> : null}
+
+      {completedSummary ? (
+        <section className="rounded-xl border border-success/40 bg-success/10 p-5" role="status" data-testid="import-complete">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+            <div>
+              <h2 className="font-semibold text-[#b5efd2]">Bulk import completed — {completedSummary.fileName}</h2>
+              <p className="mt-1 text-sm text-muted">
+                <strong>{completedSummary.createdCount}</strong> product variant(s) created ·{" "}
+                <strong>{completedSummary.updatedCount}</strong> updated ·{" "}
+                <strong>{completedSummary.skippedCount}</strong> skipped ·{" "}
+                <strong>{completedSummary.errorCount}</strong> error(s).
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="panel p-5" aria-labelledby="imp-upload-h">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="imp-upload-h" className="flex items-center gap-2 text-lg font-semibold">
+              <FileSpreadsheet className="size-5 text-gold" aria-hidden /> 1. Upload & configure dry-run
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Supports CSV (.csv), Excel (.xlsx, .xls), JSON (.json), Structured Text (.txt), Word (.docx, .doc), and text-based PDF (.pdf). Up to 10 MB / 5,000 rows per batch.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/admin/imports?template=csv" className="btn btn-outline btn-sm">
+              <Download className="size-3.5" aria-hidden /> CSV template
+            </a>
+            <a href="/api/admin/imports?template=json" className="btn btn-outline btn-sm">
+              <Download className="size-3.5" aria-hidden /> JSON template
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-3">
+            <label
+              htmlFor="import-file"
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-card/40 px-6 py-7 text-center transition-colors hover:border-gold"
+            >
+              <Upload className="size-7 text-gold" aria-hidden />
+              <span className="mt-2 text-sm font-medium">
+                {selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)` : "Click to choose a catalog file"}
+              </span>
+              <span className="mt-1 text-xs text-faint">.csv, .xlsx, .xls, .json, .txt, .docx, .doc, .pdf</span>
+              <input
+                ref={fileRef}
+                id="import-file"
+                type="file"
+                accept=".csv,.xlsx,.xls,.json,.txt,.tsv,.docx,.doc,.pdf"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setSelectedFile(f);
+                  setPreview(null);
+                  setMappingOverrides({});
+                }}
+              />
+            </label>
+          </div>
+
+          <div>
+            <label htmlFor="dup-mode" className="label">
+              Duplicate SKU handling
+            </label>
+            <select
+              id="dup-mode"
+              value={duplicateMode}
+              onChange={(e) => setDuplicateMode(e.target.value as DuplicateMode)}
+              className="input"
+            >
+              <option value="SKIP">Skip existing SKUs (safe default)</option>
+              <option value="UPDATE">Update existing SKUs (prices, details & stock)</option>
+              <option value="FAIL">Fail on duplicate SKUs</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="exec-mode" className="label">
+              Execution mode
+            </label>
+            <select
+              id="exec-mode"
+              value={executionMode}
+              onChange={(e) => setExecutionMode(e.target.value as ExecutionMode)}
+              className="input"
+            >
+              <option value="ATOMIC">Atomic — abort entire batch if any row has errors</option>
+              <option value="PARTIAL">Partial — import valid rows & skip invalid rows</option>
+            </select>
+          </div>
+
+          <div className="space-y-2 pt-1 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="check"
+                checked={autoCreateCategories}
+                onChange={(e) => setAutoCreateCategories(e.target.checked)}
+              />
+              Auto-create missing categories
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="check"
+                checked={autoCreateBrands}
+                onChange={(e) => setAutoCreateBrands(e.target.checked)}
+              />
+              Auto-create missing brands
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="check"
+                checked={autoGenerateSku}
+                onChange={(e) => setAutoGenerateSku(e.target.checked)}
+              />
+              Auto-generate missing SKUs
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            disabled={!selectedFile || busy !== null}
+            onClick={() => runPreview()}
+            className="btn btn-gold"
+            data-testid="import-preview-btn"
+          >
+            {busy === "preview" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
+            {busy === "preview" ? "Validating rows…" : "Run Dry-Run Preview"}
+          </button>
+        </div>
+      </section>
+
+      {preview ? (
+        <section className="panel space-y-5 p-5" aria-labelledby="imp-preview-h" data-testid="import-preview-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 id="imp-preview-h" className="text-lg font-semibold">
+                2. Dry-Run Preview — {preview.fileName} ({preview.format.toUpperCase()})
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                No database product changes have been written yet. Review column mappings and row validations below.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {preview.errorCount > 0 ? (
+                <button type="button" onClick={downloadErrorsCsv} className="btn btn-outline btn-sm">
+                  <Download className="size-3.5" aria-hidden /> Export error report (CSV)
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={
+                  busy !== null ||
+                  preview.validRows === 0 ||
+                  (preview.executionMode === "ATOMIC" && preview.errorCount > 0)
+                }
+                onClick={runExecute}
+                className="btn btn-gold"
+                data-testid="import-execute-btn"
+              >
+                {busy === "execute" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                {busy === "execute"
+                  ? "Importing products…"
+                  : `Confirm & Import (${preview.plannedCreates + preview.plannedUpdates} item${preview.plannedCreates + preview.plannedUpdates === 1 ? "" : "s"})`}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="rounded-xl border border-line bg-card/50 p-3">
+              <p className="text-xs text-faint">Total rows</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{preview.totalRows}</p>
+            </div>
+            <div className="rounded-xl border border-success/30 bg-success/5 p-3">
+              <p className="text-xs text-muted">Will create</p>
+              <p className="mt-1 text-xl font-semibold text-success tabular-nums">{preview.plannedCreates}</p>
+            </div>
+            <div className="rounded-xl border border-gold/30 bg-gold/5 p-3">
+              <p className="text-xs text-muted">Will update</p>
+              <p className="mt-1 text-xl font-semibold text-gold-bright tabular-nums">{preview.plannedUpdates}</p>
+            </div>
+            <div className="rounded-xl border border-line bg-card/50 p-3">
+              <p className="text-xs text-muted">Duplicates skipped</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{preview.plannedSkips}</p>
+            </div>
+            <div className={cn("rounded-xl border p-3", preview.errorCount > 0 ? "border-danger/40 bg-danger/10" : "border-line bg-card/50")}>
+              <p className="text-xs text-muted">Row errors</p>
+              <p className={cn("mt-1 text-xl font-semibold tabular-nums", preview.errorCount > 0 && "text-danger")}>{preview.errorCount}</p>
+            </div>
+          </div>
+
+          {preview.executionMode === "ATOMIC" && preview.errorCount > 0 ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-[#f6d7a5]" role="alert">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              <p>
+                <strong>Atomic mode is active:</strong> {preview.errorCount} row(s) have validation errors, so execution is locked until errors are fixed or Execution Mode is switched to <strong>Partial</strong> and re-previewed.
+              </p>
+            </div>
+          ) : null}
+
+          {preview.warnings.length > 0 ? (
+            <details className="rounded-xl border border-line bg-card/30 p-3.5 text-xs text-muted">
+              <summary className="cursor-pointer font-medium text-ink">{preview.warnings.length} non-blocking warning(s)</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {preview.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
+          <details className="rounded-xl border border-line bg-card/40 p-4">
+            <summary className="cursor-pointer text-sm font-medium">
+              Column mapping ({Object.keys(preview.columnMapping).length} mapped from {preview.headers.length} file columns)
+            </summary>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {IMPORT_TARGET_FIELDS.map((field) => (
+                <div key={field}>
+                  <label className="label text-xs" htmlFor={`map-${field}`}>
+                    {FIELD_LABELS[field]}
+                  </label>
+                  <select
+                    id={`map-${field}`}
+                    value={mappingOverrides[field] ?? ""}
+                    onChange={(e) => setMappingOverrides((prev) => ({ ...prev, [field]: e.target.value }))}
+                    className="input text-xs"
+                  >
+                    <option value="">— Not mapped —</option>
+                    {preview.headers.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => runPreview(mappingOverrides)}
+                className="btn btn-outline btn-sm"
+              >
+                Re-validate with updated mapping
+              </button>
+            </div>
+          </details>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(["ALL", "ERROR", "CREATE", "UPDATE", "SKIP"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setRowFilter(f)}
+                className={cn("btn btn-sm", rowFilter === f ? "btn-gold" : "btn-outline")}
+              >
+                {f === "ALL" ? `All (${preview.rows.length})` : `${f} (${preview.rows.filter((r) => r.action === f).length})`}
+              </button>
+            ))}
+          </div>
+
+          <div className="max-h-[28rem] overflow-auto rounded-xl border border-line">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Action</th>
+                  <th>SKU</th>
+                  <th>Product</th>
+                  <th>Validation & Suggested Fix</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.slice(0, 300).map((r) => (
+                  <tr key={r.rowNumber}>
+                    <td className="font-mono text-xs text-muted">#{r.rowNumber}</td>
+                    <td>
+                      <span
+                        className={cn(
+                          "badge",
+                          r.action === "CREATE" && "badge-green",
+                          r.action === "UPDATE" && "badge-gold",
+                          r.action === "ERROR" && "badge-red",
+                        )}
+                      >
+                        {r.action}
+                      </span>
+                    </td>
+                    <td className="font-mono text-xs">{r.sku ?? "—"}</td>
+                    <td className="max-w-xs truncate text-sm">{r.productName ?? "—"}</td>
+                    <td className="text-xs">
+                      {r.issues.length === 0 ? (
+                        <span className="text-success">Ready</span>
+                      ) : (
+                        <ul className="space-y-1">
+                          {r.issues.map((iss, idx) => (
+                            <li key={idx} className="text-[#ffc9c3]">
+                              <strong className="font-mono">[{iss.field}]</strong> {iss.problem}{" "}
+                              <span className="text-muted">Fix: {iss.suggestedFix}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {!filteredRows.length ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-sm text-muted">
+                      No rows match this filter.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="panel" aria-labelledby="imp-hist-h">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 id="imp-hist-h" className="flex items-center gap-2 font-semibold">
+            <History className="size-4 text-gold" aria-hidden /> Import history & batch rollback
+          </h2>
+          <span className="text-xs text-muted">{initialBatches.length} recent batch(es)</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>File</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th className="text-right">Created</th>
+                <th className="text-right">Updated</th>
+                <th className="text-right">Skipped</th>
+                <th className="text-right">Errors</th>
+                <th>Actor</th>
+                <th><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {initialBatches.map((b) => (
+                <tr key={b.id}>
+                  <td className="whitespace-nowrap text-xs text-muted">{formatDate(new Date(b.createdAt), true)}</td>
+                  <td>
+                    <span className="font-medium">{b.fileName}</span>
+                    <span className="ml-1.5 badge">{b.fileFormat.toUpperCase()}</span>
+                  </td>
+                  <td className="text-xs text-muted">
+                    {b.executionMode} · {b.duplicateMode}
+                  </td>
+                  <td>
+                    <span
+                      className={cn(
+                        "badge",
+                        b.status === "COMPLETED" && "badge-green",
+                        b.status === "PREVIEW" && "badge-amber",
+                        b.status === "FAILED" && "badge-red",
+                      )}
+                    >
+                      {b.status}
+                    </span>
+                  </td>
+                  <td className="text-right tabular-nums">{b.createdCount}</td>
+                  <td className="text-right tabular-nums">{b.updatedCount}</td>
+                  <td className="text-right tabular-nums text-muted">{b.skippedCount}</td>
+                  <td className={cn("text-right tabular-nums", b.errorCount > 0 ? "text-danger" : "text-muted")}>{b.errorCount}</td>
+                  <td className="text-xs text-muted">{b.actorName ?? "Staff"}</td>
+                  <td className="text-right">
+                    {b.status === "COMPLETED" && (b.createdCount > 0 || b.updatedCount > 0) ? (
+                      <button
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => runRollback(b.id, b.fileName)}
+                        className="btn btn-outline btn-sm text-danger"
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden /> Roll back
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+              {!initialBatches.length ? (
+                <tr>
+                  <td colSpan={10} className="py-8 text-center text-sm text-muted">
+                    No bulk imports recorded yet.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
