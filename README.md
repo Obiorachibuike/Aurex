@@ -21,7 +21,7 @@
 
 **Wholesale** — customers apply, staff approve. Only approved accounts see wholesale prices, and only at or above each product's minimum quantity. Extra bulk tiers and customer groups are supported.
 
-**Admin** (`/admin`) — a grouped, collapsible sidebar (Overview, Product Management, Sales and Orders, Inventory, Customers, Business Management, Finance, Marketing, System) with breadcrumbs, global search, quick actions, a notification centre, recently visited pages and a **View Website** shortcut. The dashboard and the new **Analytics** page (`/admin/analytics`) show live revenue, orders, products, customers, inventory value, low/out-of-stock counts, recent orders/payments and best sellers, with Today / Yesterday / This week / This month / This year / Custom range filters. Orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log are all included. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash sales, and print a receipt. Offline transfers/terminal reconciliation, cash registers and branch stock are not part of this initial POS increment.
+**Admin** (`/admin`) — a grouped, collapsible sidebar (Overview, Product Management, Sales and Orders, Inventory, Customers, Business Management, Finance, Marketing, System) with breadcrumbs, global search, quick actions, a notification centre, recently visited pages and a **View Website** shortcut. The dashboard and the new **Analytics** page (`/admin/analytics`) show live revenue, orders, products, customers, inventory value, low/out-of-stock counts, recent orders/payments and best sellers, with Today / Yesterday / This week / This month / This year / Custom range filters. Orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log are all included. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash, terminal, transfer and split sales, and print a receipt. Beneath it sits an **offline register**: the catalogue, the basket and every completed cash sale are kept in IndexedDB on the device, so the till keeps trading with no internet and posts the queue to AUREX when the connection returns — see [Offline POS](docs/OFFLINE_POS.md). Cash drawers open and close at `/admin/shifts` with an expected-versus-counted reconciliation, and stock is tracked per branch and warehouse.
 
 **Automatic SKUs** — new products and variants get a unique `AUR-{PREFIX}-000001` SKU on save (prefix from the category's configurable SKU prefix, e.g. `PHN` for Phones, `ACC` for Accessories). Numbers come from a transactional per-prefix sequence, so concurrent creation can never collide and a deleted product's SKU is never reused. Editing a product never changes its SKU; admins can still override a SKU manually (uniqueness is enforced), and bulk imports allocate sequence SKUs for rows without one.
 
@@ -190,6 +190,14 @@ Secret keys live only in environment variables. They are never stored in the dat
 | Preview a draft product exactly as customers will see it | Admin › Products → Preview (staff only) |
 | Switch between Light, Dark and System theme | Header theme icon (storefront and admin) |
 | Receive stock, correct a count | Admin › Inventory (every change is logged) |
+| Open or close a cash drawer, record pay-ins and pay-outs | Admin › POS Shifts |
+| Sell with no internet and sync later | Admin › POS → Offline register |
+| Move stock between branches or warehouses | Admin › Stock Transfers |
+| Buy stock: suppliers, purchase orders, goods received | Admin › Suppliers / Purchase orders / Receiving |
+| Record income, expenses, customer and supplier payments | Admin › Finance |
+| Read the ledger, trial balance, P&L and balance sheet | Admin › General Ledger |
+| Ask questions about the business in plain language | Admin › AI Business Analyst |
+| Forecast stockouts, review pricing, review unusual patterns | Admin › Business Intelligence |
 | Process an order: Paid → Processing → Ready → Shipped → Delivered | Admin › Orders → open the order |
 | Approve or decline a refund request | Admin › Payments & refunds |
 | Approve a wholesale applicant | Admin › Wholesale |
@@ -205,7 +213,14 @@ Secret keys live only in environment variables. They are never stored in the dat
 | Super administrator | Everything, including roles and settings |
 | Administrator | Everything except changing staff roles |
 | Inventory manager | Products, categories, stock; view orders |
+| Branch manager | An assigned branch: sales, stock, transfers, receiving, branch reports |
+| Cashier | POS sales and their own cash drawer |
+| Accountant | Ledger, income and expenses, receivables, payables, reconciliation |
+| Procurement officer | Suppliers, purchase orders, receiving, reorder suggestions |
+| Store manager | Day-to-day operations across products, stock, sales, staff-facing finance and the analyst |
 | Support agent | View orders and customers, handle tickets and chats |
+
+The full permission catalogue, the branch-scoping rule and the page-by-page permission map are in [docs/PERMISSIONS.md](docs/PERMISSIONS.md).
 
 **Adding device models correctly matters.** In Admin › Categories & devices each phone model has *aliases* — the short names customers type. If two models share an alias (for example "A15" for both the Galaxy A15 4G and A15 5G), the store and the assistant ask the customer which one they have instead of guessing. Give each product only the exact models it fits.
 

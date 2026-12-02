@@ -801,6 +801,56 @@ export async function generateBusinessReport(kind: ReportKind, range: AnalyticsR
   };
 }
 
+/** The most recent stockout-forecast batch, newest first. */
+export async function listInventoryForecasts(limit = 50) {
+  return db
+    .select({
+      id: inventoryForecasts.id,
+      variantId: inventoryForecasts.variantId,
+      sku: productVariants.sku,
+      productName: productVariants.name,
+      generatedAt: inventoryForecasts.generatedAt,
+      horizonDays: inventoryForecasts.horizonDays,
+      sampleDays: inventoryForecasts.sampleDays,
+      unitsSold: inventoryForecasts.unitsSold,
+      avgDailyUnitsX100: inventoryForecasts.avgDailyUnitsX100,
+      onHand: inventoryForecasts.onHand,
+      available: inventoryForecasts.available,
+      leadTimeDays: inventoryForecasts.leadTimeDays,
+      estimatedStockoutAt: inventoryForecasts.estimatedStockoutAt,
+      recommendedQuantity: inventoryForecasts.recommendedQuantity,
+      confidence: inventoryForecasts.confidence,
+      explanation: inventoryForecasts.explanation,
+    })
+    .from(inventoryForecasts)
+    .leftJoin(productVariants, eq(productVariants.id, inventoryForecasts.variantId))
+    .orderBy(desc(inventoryForecasts.generatedAt), asc(inventoryForecasts.estimatedStockoutAt))
+    .limit(Math.min(Math.max(limit, 1), 300));
+}
+
+/** Saved revenue projections, newest first. */
+export async function listSalesForecasts(limit = 10) {
+  return db
+    .select({
+      id: salesForecasts.id,
+      scopeType: salesForecasts.scopeType,
+      scopeId: salesForecasts.scopeId,
+      periodStart: salesForecasts.periodStart,
+      periodEnd: salesForecasts.periodEnd,
+      expectedRevenue: salesForecasts.expectedRevenue,
+      expectedUnits: salesForecasts.expectedUnits,
+      confidence: salesForecasts.confidence,
+      method: salesForecasts.method,
+      assumptions: salesForecasts.assumptions,
+      generatedByName: users.name,
+      createdAt: salesForecasts.createdAt,
+    })
+    .from(salesForecasts)
+    .leftJoin(users, eq(users.id, salesForecasts.generatedBy))
+    .orderBy(desc(salesForecasts.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 50));
+}
+
 export async function listBusinessInsights(limit = 30) {
   return db
     .select({

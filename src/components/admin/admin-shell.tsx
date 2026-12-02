@@ -30,6 +30,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin", label: "Dashboard", permission: "admin.access", icon: LayoutDashboard, exact: true },
         { href: "/admin/analytics", label: "Analytics", permission: "admin.access", icon: BarChart3 },
         { href: "/admin/analyst", label: "AI Business Analyst", permission: "ai.analyst", icon: Bot },
+        { href: "/admin/insights", label: "Business Intelligence", permission: "ai.analyst", icon: TrendingUp },
         { href: "/admin/payments", label: "Reports", permission: "payments.manage", icon: FileText },
         { href: "/admin/settings", label: "Notifications", permission: "settings.manage", icon: Bell, badge: alerts.openTickets + alerts.refundsOpen || undefined },
       ],
