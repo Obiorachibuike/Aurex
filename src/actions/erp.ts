@@ -45,6 +45,8 @@ import {
   updateSupplier,
 } from "@/services/procurement";
 import { closeShift, openShift, recordCashMovement } from "@/services/pos-shifts";
+import { detectAnomalies, generateBusinessReport, generateInventoryForecasts, generateSalesForecast, resolveAnomalyFlag, type ReportKind } from "@/services/analytics";
+import { getBranchScope } from "@/services/locations";
 
 /**
  * Server actions for the ERP modules (branches, warehouses, transfers, procurement, finance, POS
@@ -513,3 +515,96 @@ export async function closeShiftAction(_p: S, fd: FormData): Promise<S> {
   );
 }
 
+/* ─────────────────────────── AI business intelligence ─────────────────────────── */
+
+/** Builds a reporting window in the business timezone from a "last N days" input. */
+function windowFromDays(raw: unknown, fallback = 30) {
+  const parsed = Number(raw);
+  const days = Number.isFinite(parsed) && parsed >= 1 && parsed <= 365 ? Math.round(parsed) : fallback;
+  const to = new Date();
+  return { days, range: { from: new Date(to.getTime() - days * 86_400_000), to, branchId: null } };
+}
+
+const REPORT_KINDS: ReportKind[] = ["DAILY_SUMMARY", "WEEKLY_REPORT", "MONTHLY_SUMMARY", "INVENTORY", "PROCUREMENT", "BRANCH_COMPARISON"];
+
+export async function generateInventoryForecastsAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("ai.analyst");
+      const result = await generateInventoryForecasts(json(fd), actor.id);
+      revalidateAll("/admin/insights");
+      return {
+        message:
+          result.atRiskCount > 0
+            ? `${result.atRiskCount} product(s) may stock out within ${result.horizonDays} days. Recommendations are advisory until a purchase order is approved.`
+            : `No product is projected to stock out within ${result.horizonDays} days on the last ${result.sampleDays} days of sales.`,
+        data: { atRisk: result.atRiskCount },
+      };
+    },
+    { scope: "analytics.inventory_forecast", audience: "admin" },
+  );
+}
+
+export async function generateSalesForecastAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("ai.analyst");
+      const scope = await getBranchScope(actor);
+      const result = await generateSalesForecast(json(fd), actor.id, scope);
+      revalidateAll("/admin/insights");
+      return {
+        message: `Projected ₦${(Number(result.expectedRevenue ?? 0) / 100).toLocaleString("en-NG")} over the next ${result.horizonDays} days (${result.confidence} confidence). This is a projection, not a commitment.`,
+        data: { confidence: result.confidence },
+      };
+    },
+    { scope: "analytics.sales_forecast", audience: "admin" },
+  );
+}
+
+export async function detectAnomaliesAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("ai.analyst");
+      const { days, range } = windowFromDays(json(fd).days);
+      const result = await detectAnomalies(range, actor.id);
+      revalidateAll("/admin/insights");
+      return {
+        message: result.findings.length
+          ? `${result.findings.length} pattern(s) over the last ${days} days are worth a human look. Nothing here is a finding of wrongdoing.`
+          : `No unusual patterns found over the last ${days} days.`,
+        data: { findings: result.findings.length },
+      };
+    },
+    { scope: "analytics.anomaly_scan", audience: "admin" },
+  );
+}
+
+export async function generateBusinessReportAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("ai.analyst");
+      const input = json(fd);
+      const kind = REPORT_KINDS.includes(String(input.kind) as ReportKind) ? (String(input.kind) as ReportKind) : "DAILY_SUMMARY";
+      const { range } = windowFromDays(input.days);
+      const scope = await getBranchScope(actor);
+      const report = await generateBusinessReport(kind, range, actor.id, scope);
+      revalidateAll("/admin/insights");
+      return { message: `${report.title} generated from posted records.`, data: { id: report.id } };
+    },
+    { scope: "analytics.business_report", audience: "admin" },
+  );
+}
+
+export async function resolveAnomalyAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("ai.analyst");
+      const input = json(fd);
+      const status = input.status === "DISMISSED" ? "DISMISSED" : "REVIEWED";
+      await resolveAnomalyFlag(String(input.id ?? ""), status, actor.id);
+      revalidateAll("/admin/insights");
+      return { message: status === "DISMISSED" ? "Flag dismissed." : "Flag marked as reviewed." };
+    },
+    { scope: "analytics.anomaly_resolve", audience: "admin" },
+  );
+}

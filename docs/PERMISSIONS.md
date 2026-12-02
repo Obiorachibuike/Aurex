@@ -113,6 +113,7 @@ the session and rejects a request for another branch with `BRANCH_ACCESS_DENIED`
 | `/admin/customers`, `/admin/customers/[id]` | `customers.view` |
 | `/admin/finance`, `/admin/ledger`, `/admin/supplier-invoices` | `finance.view` |
 | `/admin/inventory` | `inventory.manage` |
+| `/admin/insights` | `ai.analyst` |
 | `/admin/marketing` | `marketing.manage` |
 | `/admin/orders`, `/admin/orders/[id]` | `orders.view` |
 | `/admin/payments` | `payments.manage` |
