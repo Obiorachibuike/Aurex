@@ -38,8 +38,8 @@ export type SystemHealthReport = {
   environment?: EnvInspectionReport;
 };
 
-/** Expected number of Drizzle migrations in `drizzle/meta/_journal.json` (0000..0005). */
-export const EXPECTED_MIGRATION_COUNT = 6;
+/** Expected number of Drizzle migrations in `drizzle/meta/_journal.json` (0000..0006). */
+export const EXPECTED_MIGRATION_COUNT = 7;
 
 function getExpectedTableNames(): string[] {
   const names = new Set<string>();

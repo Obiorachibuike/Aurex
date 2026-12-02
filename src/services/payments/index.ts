@@ -5,6 +5,7 @@ import { randomToken } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { logInfo, reportError } from "@/lib/monitoring";
+import { postSaleJournal } from "../accounting";
 import { audit } from "../audit";
 import { commitReservation, commitWithoutReservation, releaseReservation } from "../inventory";
 import { notifyOrder, recordStatus, type OrderRow } from "../order-shared";
@@ -149,6 +150,13 @@ export async function applyVerification(reference: string, v: VerificationResult
 
 async function markPaid(tx: DbOrTx, order: OrderRow, note: string) {
   await recordStatus(tx, order, "PAID", note, null, { paidAt: new Date(), cancelledAt: null });
+  // Post the double-entry records for this sale. Idempotent: the ledger already holds an entry
+  // for this order if a webhook and a callback both fired.
+  try {
+    await postSaleJournal(tx, { ...order, paidAt: new Date() }, { branchId: order.branchId });
+  } catch (e) {
+    reportError(e, { scope: "accounting.sale_journal", orderId: order.id });
+  }
   await notifyOrder(tx, order, "payment_confirmation", {}, { dedupeKey: `paid:${order.id}` });
   const { newOrderEmail } = await getSetting("notifications", tx);
   if (newOrderEmail) await notifyOrder(tx, order, "new_order_alert", {}, { recipient: newOrderEmail, dedupeKey: `paid-alert:${order.id}`, adminUrl: true });

@@ -27,6 +27,22 @@ import { authTokens, userSessions, users } from "@/db/schema";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { inspectSessionToken, issueToken, verifyEmailDetailed } from "@/services/auth";
 import { EXPECTED_MIGRATION_COUNT, getSystemHealth } from "@/services/health";
+import { SYSTEM_ROLES } from "@/lib/auth/permissions";
+import { getTableConfig } from "drizzle-orm/pg-core";
+import * as schema from "@/db/schema";
+
+const EXPECTED_SCHEMA_TABLES = new Set(
+  Object.values(schema)
+    .map((v) => {
+      try {
+        return getTableConfig(v as Parameters<typeof getTableConfig>[0]).name;
+      } catch {
+        return null;
+      }
+    })
+    .filter((n): n is string => !!n),
+).size;
+const EXPECTED_ROLE_COUNT = Object.keys(SYSTEM_ROLES).length;
 import { uniq } from "../helpers/fixtures";
 
 afterAll(async () => closeDb());
@@ -218,9 +234,11 @@ describe("operational health & readiness endpoint (/api/health)", () => {
     expect(pubReport.checks.migrations?.status).toBe("healthy");
     expect(pubReport.environment).toBeUndefined();
 
-    // Admin readiness check includes table count (67), migration count (6), and 12 RBAC roles
+    // Admin readiness check includes table count, migration count and RBAC role count.
+    // Counts move whenever the schema or role catalogue changes; EXPECTED_SCHEMA_TABLES /
+    // EXPECTED_ROLE_COUNT below are derived from the live schema so they cannot silently drift.
     const adminReport = await getSystemHealth({ mode: "ready", includeAdminDetails: true });
-    expect(adminReport.checks.schema?.details).toMatchObject({ tables: 67, roles: 12 });
+    expect(adminReport.checks.schema?.details).toMatchObject({ tables: EXPECTED_SCHEMA_TABLES, roles: EXPECTED_ROLE_COUNT });
     expect(adminReport.checks.migrations?.details).toMatchObject({
       applied: EXPECTED_MIGRATION_COUNT,
       expected: EXPECTED_MIGRATION_COUNT,

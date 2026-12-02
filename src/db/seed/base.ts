@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, permissions, rolePermissions, roles, shippingMethods, shippingZones, users } from "@/db/schema";
 import { getMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type RoleKey } from "@/lib/auth/permissions";
 import { slugify } from "@/lib/utils";
+import { seedAccounting } from "./accounting";
 
 /**
  * Base (production-safe) seed: roles, permissions, categories, device reference data,
@@ -166,6 +167,9 @@ export async function seedBase(db: Db): Promise<void> {
       await db.insert(shippingMethods).values(z.methods.map((m) => ({ zoneId: zone!.id, name: m.name, description: m.description, baseFee: m.baseFee, perItemFee: m.perItemFee, freeAbove: m.freeAbove, etaMinDays: m.eta[0], etaMaxDays: m.eta[1] })));
     }
   }
+
+  // Default chart of accounts, expense categories and the configurable Nigerian VAT rate
+  await seedAccounting(db);
 
   // Knowledge base — never overwrites edits made in the admin dashboard
   for (const [i, k] of KNOWLEDGE_SEED.entries()) await db.insert(knowledgeDocuments).values({ ...k, sortOrder: i }).onConflictDoNothing({ target: knowledgeDocuments.slug });
