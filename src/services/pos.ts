@@ -20,7 +20,10 @@ import {
 import { randomToken, sha256 } from "@/lib/crypto";
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { escapeLike } from "@/lib/utils";
+import { reportError } from "@/lib/monitoring";
+import { postSaleJournal } from "./accounting";
 import { audit } from "./audit";
+import { recordSaleCashMovement } from "./pos-shifts";
 import { clearCatalogCache } from "./catalog";
 import { commitReservation, reserveStock } from "./inventory";
 import { recordOrderCreation } from "./order-shared";
@@ -337,7 +340,7 @@ export async function checkoutPos(
   raw: PosCheckoutInput,
   cashierId: string,
   cashierName = "Cashier",
-  options: { canDiscount?: boolean } = {},
+  options: { canDiscount?: boolean; branchId?: string | null; shiftId?: string | null; capturedOffline?: boolean } = {},
 ): Promise<PosSaleReceipt> {
   const input = posCheckoutSchema.parse(raw);
   if (input.discountAmount > 0 && options.canDiscount === false) {
@@ -501,6 +504,7 @@ export async function checkoutPos(
         },
         shippingMethod: { id: "POS", name: "In-store purchase", zone: "In-store", provider: "PICKUP", etaMinDays: 0, etaMaxDays: 0 },
         source: "POS",
+        branchId: options.branchId ?? null,
         posIdempotencyKey: input.idempotencyKey,
         inventoryState: "RESERVED",
         paidAt: new Date(),
@@ -578,6 +582,20 @@ export async function checkoutPos(
     }
 
     await commitReservation(tx, order.id, cashierId);
+
+    // Drawer reconciliation: only cash legs change the drawer.
+    for (const p of recordedPayments) {
+      await recordSaleCashMovement(tx, { shiftId: options.shiftId ?? null, type: "SALE", amount: p.method === "CASH" ? p.amount : 0, reference: p.reference, actorId: cashierId });
+    }
+
+    // Double-entry records for the sale. Idempotent on the order id, so an offline replay cannot
+    // post the same sale twice.
+    try {
+      await postSaleJournal(tx, order, { branchId: options.branchId ?? null, actorId: cashierId });
+    } catch (e) {
+      reportError(e, { scope: "accounting.pos_sale_journal", orderId: order.id });
+    }
+
     await audit(
       {
         actorId: cashierId,

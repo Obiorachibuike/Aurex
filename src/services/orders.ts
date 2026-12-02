@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { addresses, cartItems, carts, couponRedemptions, coupons, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
+import { reportError } from "@/lib/monitoring";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { normalizeNigerianPhone } from "@/lib/nigeria";
 import { escapeLike } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { audit } from "./audit";
 import { hasPermission, type SessionUser } from "./auth";
 import { evaluateCartCoupon, loadCartLines } from "./cart";
 import { listPriceRules } from "./catalog";
+import { postRefundJournal } from "./accounting";
 import { reserveStock, restockOrder } from "./inventory";
 import { notifyOrder, orderAccessToken, orderAccessTokenHash, recordOrderCreation, recordStatus, verifyOrderAccessToken, type OrderRow, type OrderStatus } from "./order-shared";
 import { cancelUnpaidOrderTx, createPaymentAttempt, gateways, initializePayment, resolveProvider, verifyPayment } from "./payments";
@@ -358,6 +360,19 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
       if (order.status === "REFUND_REQUESTED" || (refund.amount >= order.total && REFUNDABLE.includes(order.status))) {
         if (decision.restock && order.inventoryState === "COMMITTED") await restockOrder(tx, order.id, actor.id);
         await recordStatus(tx, order, "REFUNDED", decision.note?.trim() || (payment?.paymentMethod === "GATEWAY" ? "Refund processed." : "In-store refund processed."), actor.id);
+      }
+      // Financial reversal for the refund. Restocked goods also reverse their cost of goods sold.
+      try {
+        await postRefundJournal(tx, {
+          refundId,
+          orderId: order.id,
+          amount: refund.amount,
+          restocked: !!(decision.restock && order.inventoryState === "COMMITTED"),
+          actorId: actor.id,
+          branchId: order.branchId,
+        });
+      } catch (e) {
+        reportError(e, { scope: "accounting.refund_journal", orderId: order.id, refundId });
       }
       const isOnline = payment?.paymentMethod === "GATEWAY";
       if (!order.email.endsWith(".invalid")) {

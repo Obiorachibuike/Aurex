@@ -1,0 +1,244 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ErrorAlert } from "@/components/ui/error-alert";
+import type { ActionState } from "@/lib/action";
+
+type ServerAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
+
+export type LineOption = { id: string; label: string; sub?: string; cost?: number; available?: number };
+
+/**
+ * Multi-line document form (purchase orders, goods receipts, stock transfers).
+ *
+ * Line rows live in component state and are serialised to a single JSON `lines` field, which the
+ * server action validates with zod. Totals are previewed from the same arithmetic the server uses
+ * so what you see is what gets stored — the server still recomputes and is the source of truth.
+ */
+export function LineForm({
+  action,
+  title,
+  options,
+  submitLabel,
+  quantityLabel = "Quantity",
+  unitLabel = "Unit cost (₦)",
+  extraQuantity,
+  extraQuantityLabel,
+  secondExtra,
+  secondExtraLabel,
+  children,
+  onDone,
+}: {
+  action: ServerAction;
+  title: string;
+  options: LineOption[];
+  submitLabel: string;
+  quantityLabel?: string;
+  unitLabel?: string;
+  /** Renders a second numeric column per line (e.g. damaged units on a goods receipt). */
+  extraQuantity?: { key: string };
+  extraQuantityLabel?: string;
+  secondExtra?: { key: string };
+  secondExtraLabel?: string;
+  children?: React.ReactNode;
+  onDone?: (state: NonNullable<ActionState>) => void;
+}) {
+  const router = useRouter();
+  const [lines, setLines] = useState<{ variantId: string; quantity: number; unitCost: number; extra: number; second: number }[]>([]);
+  const [state, setState] = useState<ActionState>(null);
+  const [pending, start] = useTransition();
+
+  const update = (i: number, patch: Partial<(typeof lines)[number]>) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+  const add = (id: string) => {
+    if (!id) return;
+    const opt = options.find((o) => o.id === id);
+    setLines((prev) => [...prev, { variantId: id, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0 }]);
+  };
+
+  const subtotal = lines.reduce((s, l) => s + Math.round(l.quantity * l.unitCost * 100), 0);
+
+  const submit = (fd: FormData, extra: Record<string, unknown> = {}) => {
+    const next = new FormData();
+    for (const [k, v] of fd.entries()) next.append(k, v as string);
+    next.set(
+      "payload",
+      JSON.stringify({
+        ...Object.fromEntries([...fd.entries()].map(([k, v]) => [k, parseScalar(v)])),
+        ...extra,
+        lines: lines.map((l) => ({
+          variantId: l.variantId,
+          quantity: l.quantity,
+          ...(extraQuantity ? { received: l.quantity } : {}),
+          unitCost: l.unitCost,
+          ...(extraQuantity ? { [extraQuantity.key]: l.extra } : {}),
+          ...(secondExtra ? { [secondExtra.key]: l.second } : {}),
+        })),
+      }),
+    );
+    start(async () => {
+      const result = await action(null, next);
+      setState(result);
+      if (result?.ok) {
+        toast.success(result.message ?? "Saved.");
+        setLines([]);
+        onDone?.(result);
+        router.refresh();
+      }
+    });
+  };
+
+  const hasExtra = Boolean(extraQuantity);
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(new FormData(e.currentTarget));
+      }}
+    >
+      {state && !state.ok && state.error ? (
+        <ErrorAlert error={{ message: state.error, code: state.code, description: state.description, action: state.action, referenceId: state.referenceId }} />
+      ) : null}
+
+      <div>
+        <label className="label" htmlFor={`${title}-line`}>Add a line</label>
+        <select
+          id={`${title}-line`}
+          className="input"
+          value=""
+          onChange={(e) => {
+            add(e.target.value);
+            e.target.value = "";
+          }}
+        >
+          <option value="">Select an item…</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+              {o.sub ? ` — ${o.sub}` : ""}
+              {o.cost ? ` — ₦${(o.cost / 100).toLocaleString("en-NG")}` : ""}
+              {o.available != null ? ` — ${o.available} available` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {lines.length ? (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>{quantityLabel}</th>
+                {!hasExtra ? <th>{unitLabel}</th> : null}
+                {extraQuantity ? <th>{extraQuantityLabel ?? "Extra"}</th> : null}
+                {secondExtra ? <th>{secondExtraLabel ?? "Extra 2"}</th> : null}
+                {!hasExtra ? <th>Line total</th> : null}
+                <th aria-label="Remove" />
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => {
+                const opt = options.find((o) => o.id === l.variantId);
+                return (
+                  <tr key={`${l.variantId}-${i}`}>
+                    <td>
+                      <div className="font-medium">{opt?.label ?? "Item"}</div>
+                      {opt?.sub ? <div className="text-xs text-faint">{opt.sub}</div> : null}
+                    </td>
+                    <td><input type="number" min={0} value={l.quantity} onChange={(e) => update(i, { quantity: Number(e.target.value) })} className="input w-24" aria-label={`${quantityLabel} for line ${i + 1}`} /></td>
+                    {!hasExtra ? (
+                      <td><input type="number" min={0} step="0.01" value={l.unitCost} onChange={(e) => update(i, { unitCost: Number(e.target.value) })} className="input w-28" aria-label={`${unitLabel} for line ${i + 1}`} /></td>
+                    ) : null}
+                    {extraQuantity ? (
+                      <td><input type="number" min={0} value={l.extra} onChange={(e) => update(i, { extra: Number(e.target.value) })} className="input w-24" aria-label={`${extraQuantityLabel ?? "extra"} for line ${i + 1}`} /></td>
+                    ) : null}
+                    {secondExtra ? (
+                      <td><input type="number" min={0} value={l.second} onChange={(e) => update(i, { second: Number(e.target.value) })} className="input w-24" aria-label={`${secondExtraLabel ?? "extra"} for line ${i + 1}`} /></td>
+                    ) : null}
+                    {!hasExtra ? <td className="whitespace-nowrap">₦{((l.quantity * l.unitCost * 100) / 100).toLocaleString("en-NG")}</td> : null}
+                    <td><button type="button" className="link text-xs" onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}>Remove</button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            {!hasExtra ? (
+              <tfoot>
+                <tr>
+                  <td colSpan={3} className="text-right font-medium">Subtotal</td>
+                  <td className="font-semibold whitespace-nowrap">₦{(subtotal / 100).toLocaleString("en-NG")}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            ) : null}
+          </table>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">No lines yet — add at least one item above.</p>
+      )}
+
+      {children}
+
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="btn btn-gold" disabled={pending || !lines.length} aria-busy={pending}>
+          {pending ? "Saving…" : submitLabel}
+        </button>
+      </div>
+      <p className="text-xs text-faint">
+        {hasExtra
+          ? "Quantities received are added to stock immediately. Damaged units are held aside and never become sellable."
+          : "The server recomputes tax and totals from the stored unit costs. This preview uses the same arithmetic."}
+      </p>
+    </form>
+  );
+}
+
+/**
+ * Variant of `LineForm` that submits two decisions for the same document (approve / reject).
+ * Used for purchase orders and stock transfers, which both need a separate decision permission.
+ */
+export function DecisionButtons({
+  onDecide,
+  approveLabel = "Approve",
+  rejectLabel = "Reject",
+  reasonPlaceholder = "Reason (optional for approval, required for rejection)",
+}: {
+  onDecide: (decision: "approve" | "reject", reason: string) => void;
+  approveLabel?: string;
+  rejectLabel?: string;
+  reasonPlaceholder?: string;
+}) {
+  const [reason, setReason] = useState("");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input className="input flex-1 min-w-48" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={reasonPlaceholder} aria-label="Decision reason" />
+      <button type="button" className="btn btn-gold btn-sm" onClick={() => onDecide("approve", reason)}>{approveLabel}</button>
+      <button
+        type="button"
+        className="btn btn-outline btn-sm"
+        onClick={() => {
+          if (!reason.trim()) {
+            toast.error("Give a reason before rejecting.");
+            return;
+          }
+          onDecide("reject", reason);
+        }}
+      >
+        {rejectLabel}
+      </button>
+    </div>
+  );
+}
+
+function parseScalar(value: FormDataEntryValue): unknown {
+  if (typeof value !== "string") return value;
+  const t = value.trim();
+  if (t === "") return undefined;
+  if (t === "true") return true;
+  if (t === "false") return false;
+  if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
+  return t;
+}

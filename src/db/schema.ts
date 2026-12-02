@@ -1,6 +1,7 @@
 import { relations, sql, type SQL } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   customType,
@@ -56,6 +57,7 @@ export const movementType = pgEnum("inventory_movement_type", [
   "RELEASE",
   "SALE",
   "RETURN",
+  "TRANSFER",
 ]);
 export const inventoryState = pgEnum("order_inventory_state", ["RESERVED", "COMMITTED", "RELEASED"]);
 export const refundStatus = pgEnum("refund_status", ["REQUESTED", "APPROVED", "PROCESSED", "REJECTED"]);
@@ -65,7 +67,7 @@ export const notificationStatus = pgEnum("notification_status", ["QUEUED", "SENT
 export const ticketStatus = pgEnum("ticket_status", ["OPEN", "IN_PROGRESS", "RESOLVED"]);
 export const conversationStatus = pgEnum("ai_conversation_status", ["ACTIVE", "ESCALATED", "CLOSED"]);
 export const compatibilityConfidence = pgEnum("compatibility_confidence", ["VERIFIED", "MANUFACTURER", "SELLER", "AI_SUGGESTED", "UNCONFIRMED"]);
-export const purchaseOrderStatus = pgEnum("purchase_order_status", ["DRAFT", "SUBMITTED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"]);
+export const purchaseOrderStatus = pgEnum("purchase_order_status", ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"]);
 export const campaignStatus = pgEnum("campaign_status", ["DRAFT", "SCHEDULED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"]);
 export const campaignChannel = pgEnum("campaign_channel", ["EMAIL", "WHATSAPP", "IN_APP"]);
 export const shipmentStatus = pgEnum("shipment_status", ["PENDING", "PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "FAILED", "RETURNED"]);
@@ -73,6 +75,29 @@ export const importBatchStatus = pgEnum("import_batch_status", ["PREVIEW", "PROC
 export const importDuplicateMode = pgEnum("import_duplicate_mode", ["SKIP", "UPDATE", "FAIL"]);
 export const importExecutionMode = pgEnum("import_execution_mode", ["ATOMIC", "PARTIAL"]);
 export const importRowStatus = pgEnum("import_row_status", ["VALID", "ERROR", "CREATED", "UPDATED", "SKIPPED", "ROLLED_BACK"]);
+export const accountType = pgEnum("account_type", ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]);
+export const balanceSide = pgEnum("balance_side", ["DEBIT", "CREDIT"]);
+export const journalStatus = pgEnum("journal_status", ["DRAFT", "POSTED", "REVERSED"]);
+export const financialTxKind = pgEnum("financial_tx_kind", ["INCOME", "EXPENSE"]);
+export const financialTxStatus = pgEnum("financial_tx_status", ["PENDING", "APPROVED", "REJECTED"]);
+export const transferStatus = pgEnum("stock_transfer_status", [
+  "DRAFT",
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "REJECTED",
+  "IN_TRANSIT",
+  "RECEIVED",
+  "PARTIALLY_RECEIVED",
+  "CANCELLED",
+]);
+export const grnStatus = pgEnum("grn_status", ["DRAFT", "POSTED", "CANCELLED"]);
+export const supplierInvoiceStatus = pgEnum("supplier_invoice_status", ["OPEN", "PARTIAL", "PAID", "VOID"]);
+export const offlineTxStatus = pgEnum("offline_tx_status", ["PENDING", "SYNCED", "FAILED", "CONFLICT"]);
+export const posShiftStatus = pgEnum("pos_shift_status", ["OPEN", "CLOSED"]);
+export const posCashMovementType = pgEnum("pos_cash_movement_type", ["PAY_IN", "PAY_OUT", "SALE", "REFUND"]);
+export const stockAdjustmentType = pgEnum("stock_adjustment_type", ["DAMAGE", "LOSS", "COUNT", "CORRECTION", "RETURN", "WRITE_OFF"]);
+export const forecastConfidence = pgEnum("forecast_confidence", ["LOW", "MEDIUM", "HIGH"]);
+
 
 /* ───────────────────── Identity & access control ───────────────────── */
 
@@ -187,6 +212,8 @@ export const customerProfiles = pgTable("customer_profiles", {
   preferences: jsonb("preferences").$type<CustomerPreferences>().notNull().default({}),
   marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
   whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
+  /** Maximum outstanding balance allowed on credit sales; null disables credit for the account. */
+  creditLimit: integer("credit_limit"),
   notes: text("notes"),
   updatedAt: updatedAt(),
 });
@@ -434,6 +461,10 @@ export const inventory = pgTable(
     onHand: integer("on_hand").notNull().default(0),
     reserved: integer("reserved").notNull().default(0),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
+    /** Suggested purchase quantity when stock reaches the reorder threshold. */
+    reorderQuantity: integer("reorder_quantity").notNull().default(20),
+    /** Available stock above this level raises an overstock alert. Null disables the check. */
+    overstockThreshold: integer("overstock_threshold"),
     lowStockNotifiedAt: ts("low_stock_notified_at"),
     updatedAt: updatedAt(),
   },
@@ -464,6 +495,9 @@ export const inventoryMovements = pgTable(
 
 export const warehouses = pgTable("warehouses", {
   id: id(),
+  /** Optional retail branch this warehouse belongs to; null for central/distribution sites. */
+  branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+  managerId: uuid("manager_id").references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   code: text("code").notNull().unique(),
   address: text("address"),
@@ -513,16 +547,30 @@ export const stockTransfers = pgTable(
   "stock_transfers",
   {
     id: id(),
+    /** Human reference, e.g. TRF-2601-8F3K2A. Unique so a double submit cannot duplicate a transfer. */
+    reference: text("reference").notNull().unique(),
     fromWarehouseId: uuid("from_warehouse_id").notNull().references(() => warehouses.id),
     toWarehouseId: uuid("to_warehouse_id").notNull().references(() => warehouses.id),
-    status: text("status", { enum: ["DRAFT", "IN_TRANSIT", "COMPLETED", "CANCELLED"] }).notNull().default("DRAFT"),
+    status: transferStatus("status").notNull().default("DRAFT"),
     note: text("note"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: ts("approved_at"),
+    rejectedReason: text("rejected_reason"),
+    dispatchedAt: ts("dispatched_at"),
+    dispatchedBy: uuid("dispatched_by").references(() => users.id, { onDelete: "set null" }),
+    receivedAt: ts("received_at"),
+    receivedBy: uuid("received_by").references(() => users.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     completedAt: ts("completed_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("stock_transfers_from_idx").on(t.fromWarehouseId), index("stock_transfers_to_idx").on(t.toWarehouseId)],
+  (t) => [
+    index("stock_transfers_from_idx").on(t.fromWarehouseId),
+    index("stock_transfers_to_idx").on(t.toWarehouseId),
+    index("stock_transfers_status_idx").on(t.status, t.createdAt),
+  ],
 );
 
 export const stockTransferItems = pgTable(
@@ -533,8 +581,15 @@ export const stockTransferItems = pgTable(
     variantId: uuid("variant_id").notNull().references(() => productVariants.id),
     quantity: integer("quantity").notNull(),
     receivedQuantity: integer("received_quantity").notNull().default(0),
+    /** Units that arrived damaged and are recorded as damaged stock, not available stock. */
+    damagedQuantity: integer("damaged_quantity").notNull().default(0),
+    note: text("note"),
   },
-  (t) => [index("stock_transfer_items_transfer_idx").on(t.transferId), check("stock_transfer_qty_pos", sql`${t.quantity} > 0 and ${t.receivedQuantity} >= 0`)],
+  (t) => [
+    index("stock_transfer_items_transfer_idx").on(t.transferId),
+    check("stock_transfer_qty_pos", sql`${t.quantity} > 0 and ${t.receivedQuantity} >= 0 and ${t.damagedQuantity} >= 0`),
+    check("stock_transfer_received_lte", sql`${t.receivedQuantity} + ${t.damagedQuantity} <= ${t.quantity}`),
+  ],
 );
 
 /* ─────────────────────── Suppliers & purchasing ─────────────────────── */
@@ -542,6 +597,15 @@ export const stockTransferItems = pgTable(
 export const suppliers = pgTable("suppliers", {
   id: id(),
   name: text("name").notNull(),
+  businessName: text("business_name"),
+  /** Tax identification number (e.g. Nigerian TIN) where applicable. */
+  taxId: text("tax_id"),
+  bankName: text("bank_name"),
+  bankAccountName: text("bank_account_name"),
+  /** AES-256-GCM ciphertext; bank details are never returned in list responses or logs. */
+  bankAccountNumber: text("bank_account_number"),
+  paymentTermsDays: integer("payment_terms_days"),
+  creditLimit: integer("credit_limit"),
   contactName: text("contact_name"),
   email: text("email"),
   phone: text("phone"),
@@ -581,20 +645,29 @@ export const purchaseOrders = pgTable(
     number: text("number").notNull().unique(),
     supplierId: uuid("supplier_id").notNull().references(() => suppliers.id),
     warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "set null" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
     status: purchaseOrderStatus("status").notNull().default("DRAFT"),
     currency: text("currency").notNull().default("NGN"),
     subtotal: integer("subtotal").notNull().default(0),
+    discountTotal: integer("discount_total").notNull().default(0),
     shippingCost: integer("shipping_cost").notNull().default(0),
     taxTotal: integer("tax_total").notNull().default(0),
     total: integer("total").notNull().default(0),
     expectedAt: ts("expected_at"),
     receivedAt: ts("received_at"),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: ts("approved_at"),
+    rejectedReason: text("rejected_reason"),
     notes: text("notes"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("purchase_orders_supplier_idx").on(t.supplierId), index("purchase_orders_status_idx").on(t.status, t.createdAt)],
+  (t) => [
+    index("purchase_orders_supplier_idx").on(t.supplierId),
+    index("purchase_orders_status_idx").on(t.status, t.createdAt),
+    check("purchase_orders_non_negative", sql`${t.subtotal} >= 0 and ${t.discountTotal} >= 0 and ${t.total} >= 0`),
+  ],
 );
 
 export const purchaseOrderItems = pgTable(
@@ -605,10 +678,15 @@ export const purchaseOrderItems = pgTable(
     variantId: uuid("variant_id").notNull().references(() => productVariants.id),
     quantityOrdered: integer("quantity_ordered").notNull(),
     quantityReceived: integer("quantity_received").notNull().default(0),
+    quantityDamaged: integer("quantity_damaged").notNull().default(0),
     unitCost: integer("unit_cost").notNull().default(0),
     lineTotal: integer("line_total").notNull().default(0),
   },
-  (t) => [index("purchase_order_items_po_idx").on(t.purchaseOrderId), check("po_items_qty", sql`${t.quantityOrdered} > 0 and ${t.quantityReceived} >= 0`)],
+  (t) => [
+    index("purchase_order_items_po_idx").on(t.purchaseOrderId),
+    check("po_items_qty", sql`${t.quantityOrdered} > 0 and ${t.quantityReceived} >= 0 and ${t.quantityDamaged} >= 0`),
+    check("po_items_received_lte_ordered", sql`${t.quantityReceived} + ${t.quantityDamaged} <= ${t.quantityOrdered}`),
+  ],
 );
 
 /* ─────────────────────── Carts & wishlists ─────────────────────── */
@@ -744,6 +822,8 @@ export const orders = pgTable(
     number: text("number").notNull().unique(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     cashierId: uuid("cashier_id").references(() => users.id, { onDelete: "set null" }),
+    /** Retail branch the sale belongs to. Null for online orders fulfilled centrally. */
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
     /** Hash of the secret that lets a guest view this order from their confirmation link. */
     accessTokenHash: text("access_token_hash").notNull(),
     email: text("email").notNull(),
@@ -1101,6 +1181,9 @@ export const aiConversations = pgTable(
     title: text("title"),
     /** Server-owned workflow state (never written by the model directly). */
     state: jsonb("state").$type<Record<string, unknown>>().notNull().default({}),
+    /** STOREFRONT: customer shopping assistant. BUSINESS: internal AI business analyst. */
+    channel: text("channel", { enum: ["STOREFRONT", "BUSINESS"] }).notNull().default("STOREFRONT"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
     hasUnresolved: boolean("has_unresolved").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -1346,6 +1429,597 @@ export const productImportRows = pgTable(
   (t) => [
     index("import_rows_batch_idx").on(t.batchId, t.rowNumber),
     index("import_rows_status_idx").on(t.batchId, t.status),
+  ],
+);
+
+/* ═══════════════════ ERP expansion: locations, POS, procurement, finance, AI ═══════════════════
+ * Additive tables for multi-branch/warehouse inventory, offline-first POS, procurement,
+ * double-entry accounting and the AI business analyst. Money is integer minor units (kobo).
+ */
+
+/* ─────────────────────────── Branches (retail locations) ─────────────────────────── */
+
+export const branches = pgTable(
+  "branches",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    code: text("code").notNull().unique(),
+    address: text("address"),
+    city: text("city"),
+    state: text("state"),
+    country: text("country").notNull().default("NG"),
+    phone: text("phone"),
+    email: text("email"),
+    managerId: uuid("manager_id").references(() => users.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("branches_manager_idx").on(t.managerId)],
+);
+
+/** Staff→branch assignment. Branch managers are also recorded on `branches.manager_id`. */
+export const userBranches = pgTable(
+  "user_branches",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "cascade" }),
+    /** LOCAL: scoped to this branch only. MANAGER: may approve transfers/POs for this branch. */
+    scope: text("scope", { enum: ["LOCAL", "MANAGER"] }).notNull().default("LOCAL"),
+    assignedBy: uuid("assigned_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.branchId] }), index("user_branches_branch_idx").on(t.branchId)],
+);
+
+/* ─────────────────────────── Offline-first POS ─────────────────────────── */
+
+export const posDevices = pgTable(
+  "pos_devices",
+  {
+    id: id(),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    /** Stable browser-generated device id; the unique key that scopes offline queues. */
+    deviceKey: text("device_key").notNull().unique(),
+    lastSeenAt: ts("last_seen_at"),
+    registeredBy: uuid("registered_by").references(() => users.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pos_devices_branch_idx").on(t.branchId)],
+);
+
+export const posShifts = pgTable(
+  "pos_shifts",
+  {
+    id: id(),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    deviceId: uuid("device_id").references(() => posDevices.id, { onDelete: "set null" }),
+    cashierId: uuid("cashier_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: posShiftStatus("status").notNull().default("OPEN"),
+    openingCash: integer("opening_cash").notNull().default(0),
+    /** openingCash + cash sales − cash refunds + pay-ins − pay-outs, recomputed on close. */
+    expectedCash: integer("expected_cash").notNull().default(0),
+    actualCash: integer("actual_cash"),
+    /** actualCash − expectedCash. Negative means the drawer is short. */
+    discrepancy: integer("discrepancy"),
+    note: text("note"),
+    openedAt: ts("opened_at").notNull().defaultNow(),
+    closedAt: ts("closed_at"),
+    closedBy: uuid("closed_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("pos_shifts_cashier_idx").on(t.cashierId, t.openedAt),
+    index("pos_shifts_branch_idx").on(t.branchId, t.status),
+    check("pos_shifts_opening_non_negative", sql`${t.openingCash} >= 0`),
+  ],
+);
+
+export const posCashMovements = pgTable(
+  "pos_cash_movements",
+  {
+    id: id(),
+    shiftId: uuid("shift_id")
+      .notNull()
+      .references(() => posShifts.id, { onDelete: "cascade" }),
+    type: posCashMovementType("type").notNull(),
+    /** Always positive; `type` decides the direction. */
+    amount: integer("amount").notNull(),
+    reason: text("reason"),
+    reference: text("reference"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pos_cash_movements_shift_idx").on(t.shiftId), check("pos_cash_movements_amount_positive", sql`${t.amount} >= 0`)],
+);
+
+/**
+ * Server-side record of every offline (and online) POS transaction a device submits.
+ * `idempotencyKey` is generated by the POS client before the sale, so a replayed sync can
+ * never create a second order or a second stock deduction.
+ */
+export const offlineTransactions = pgTable(
+  "offline_transactions",
+  {
+    id: id(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    deviceKey: text("device_key").notNull(),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    shiftId: uuid("shift_id").references(() => posShifts.id, { onDelete: "set null" }),
+    cashierId: uuid("cashier_id").references(() => users.id, { onDelete: "set null" }),
+    /** The full checkout payload as captured on the device (prices included for audit). */
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    status: offlineTxStatus("status").notNull().default("PENDING"),
+    /** Set once the sale exists server-side; proves the sync succeeded. */
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    /** Server receipt returned to the device so it can reprint without reconnecting. */
+    receipt: jsonb("receipt").$type<Record<string, unknown> | null>(),
+    /** True when the device recorded the sale while it could not reach the server. */
+    capturedOffline: boolean("captured_offline").notNull().default(false),
+    attempts: integer("attempts").notNull().default(0),
+    lastErrorCode: text("last_error_code"),
+    lastErrorMessage: text("last_error_message"),
+    lastAttemptAt: ts("last_attempt_at"),
+    clientCreatedAt: ts("client_created_at").notNull(),
+    syncedAt: ts("synced_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("offline_tx_device_status_idx").on(t.deviceKey, t.status),
+    index("offline_tx_order_idx").on(t.orderId),
+    index("offline_tx_created_idx").on(t.clientCreatedAt),
+  ],
+);
+
+export const transactionSyncLogs = pgTable(
+  "transaction_sync_logs",
+  {
+    id: id(),
+    offlineTransactionId: uuid("offline_transaction_id")
+      .notNull()
+      .references(() => offlineTransactions.id, { onDelete: "cascade" }),
+    attempt: integer("attempt").notNull().default(1),
+    outcome: text("outcome", { enum: ["ACCEPTED", "DUPLICATE", "REJECTED", "ERROR"] }).notNull(),
+    httpStatus: integer("http_status"),
+    errorCode: text("error_code"),
+    detail: text("detail"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sync_logs_tx_idx").on(t.offlineTransactionId, t.createdAt)],
+);
+
+/* ─────────────────────────── Inventory operations ─────────────────────────── */
+
+/** Every manual or system stock change with previous/new quantity, reason and location. */
+export const stockAdjustments = pgTable(
+  "stock_adjustments",
+  {
+    id: id(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "set null" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    type: stockAdjustmentType("type").notNull(),
+    /** Signed change applied to on-hand stock. */
+    quantityDelta: integer("quantity_delta").notNull(),
+    previousQuantity: integer("previous_quantity").notNull(),
+    newQuantity: integer("new_quantity").notNull(),
+    reason: text("reason").notNull(),
+    /** Related record: order, purchase order, GRN, transfer… */
+    referenceType: text("reference_type"),
+    referenceId: text("reference_id"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("stock_adjustments_variant_idx").on(t.variantId, t.createdAt), index("stock_adjustments_actor_idx").on(t.actorId)],
+);
+
+export const inventoryValuationRuns = pgTable("inventory_valuation_runs", {
+  id: id(),
+  /** Weighted-average cost is the only method implemented; recorded so reports stay auditable. */
+  method: text("method").notNull().default("WEIGHTED_AVERAGE"),
+  branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+  totalUnits: integer("total_units").notNull().default(0),
+  /**
+   * Money totals are catalog-wide sums in minor units, so they need a wider type than a single
+   * order total: int4 caps at ₦21,474,836.47 and a valuation of a full catalog passes that easily.
+   */
+  totalCost: bigint("total_cost", { mode: "number" }).notNull().default(0),
+  totalRetail: bigint("total_retail", { mode: "number" }).notNull().default(0),
+  lines: integer("lines").notNull().default(0),
+  generatedBy: uuid("generated_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/* ─────────────────────────── Procurement ─────────────────────────── */
+
+export const goodsReceivedNotes = pgTable(
+  "goods_received_notes",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrders.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "set null" }),
+    status: grnStatus("status").notNull().default("POSTED"),
+    note: text("note"),
+    receivedBy: uuid("received_by").references(() => users.id, { onDelete: "set null" }),
+    receivedAt: ts("received_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("grn_po_idx").on(t.purchaseOrderId)],
+);
+
+export const goodsReceivedItems = pgTable(
+  "goods_received_items",
+  {
+    id: id(),
+    grnId: uuid("grn_id")
+      .notNull()
+      .references(() => goodsReceivedNotes.id, { onDelete: "cascade" }),
+    purchaseOrderItemId: uuid("purchase_order_item_id").references(() => purchaseOrderItems.id, { onDelete: "set null" }),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "cascade" }),
+    quantityReceived: integer("quantity_received").notNull().default(0),
+    quantityDamaged: integer("quantity_damaged").notNull().default(0),
+    quantityMissing: integer("quantity_missing").notNull().default(0),
+    /** Unit cost actually paid, used to update the weighted-average cost. */
+    unitCost: integer("unit_cost").notNull().default(0),
+    batchNumber: text("batch_number"),
+    serialNumbers: jsonb("serial_numbers").$type<string[]>().notNull().default([]),
+  },
+  (t) => [
+    index("grn_items_grn_idx").on(t.grnId),
+    index("grn_items_variant_idx").on(t.variantId),
+    check("grn_items_non_negative", sql`${t.quantityReceived} >= 0 and ${t.quantityDamaged} >= 0 and ${t.quantityMissing} >= 0`),
+  ],
+);
+
+export const supplierInvoices = pgTable(
+  "supplier_invoices",
+  {
+    id: id(),
+    number: text("number").notNull(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id").references(() => purchaseOrders.id, { onDelete: "set null" }),
+    invoiceDate: ts("invoice_date").notNull().defaultNow(),
+    dueDate: ts("due_date"),
+    currency: text("currency").notNull().default("NGN"),
+    subtotal: integer("subtotal").notNull().default(0),
+    taxTotal: integer("tax_total").notNull().default(0),
+    total: integer("total").notNull().default(0),
+    /** Maintained by the payment recorder inside the same transaction as the payment rows. */
+    paidTotal: integer("paid_total").notNull().default(0),
+    status: supplierInvoiceStatus("status").notNull().default("OPEN"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("supplier_invoices_supplier_number_uq").on(t.supplierId, sql`lower(${t.number})`),
+    index("supplier_invoices_supplier_idx").on(t.supplierId, t.status),
+    index("supplier_invoices_due_idx").on(t.dueDate),
+    check("supplier_invoices_paid_lte_total", sql`${t.paidTotal} <= ${t.total}`),
+  ],
+);
+
+export const supplierPayments = pgTable(
+  "supplier_payments",
+  {
+    id: id(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    invoiceId: uuid("invoice_id").references(() => supplierInvoices.id, { onDelete: "set null" }),
+    amount: integer("amount").notNull(),
+    method: text("method", { enum: ["BANK_TRANSFER", "CASH", "CHEQUE", "CARD", "OTHER"] }).notNull().default("BANK_TRANSFER"),
+    /** Bank/provider reference; unique so a payment cannot be recorded twice. */
+    reference: text("reference").notNull().unique(),
+    paidAt: ts("paid_at").notNull().defaultNow(),
+    note: text("note"),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("supplier_payments_supplier_idx").on(t.supplierId, t.paidAt), check("supplier_payments_amount_positive", sql`${t.amount} > 0`)],
+);
+
+/* ─────────────────────────── Accounting ─────────────────────────── */
+
+export const chartOfAccounts = pgTable(
+  "chart_of_accounts",
+  {
+    id: id(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    type: accountType("type").notNull(),
+    /** Free-form grouping such as "Current assets" or "Operating expenses". */
+    subtype: text("subtype"),
+    normalBalance: balanceSide("normal_balance").notNull(),
+    description: text("description"),
+    isSystem: boolean("is_system").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("chart_of_accounts_type_idx").on(t.type, t.code)],
+);
+
+export const journalEntries = pgTable(
+  "journal_entries",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    entryDate: ts("entry_date").notNull().defaultNow(),
+    description: text("description").notNull(),
+    /** Originating record, e.g. ORDER / REFUND / EXPENSE / SUPPLIER_PAYMENT / ADJUSTMENT. */
+    sourceType: text("source_type").notNull(),
+    sourceId: text("source_id"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    status: journalStatus("status").notNull().default("POSTED"),
+    /** Corrections are reversals, never edits: this points at the entry being corrected. */
+    reversalOfId: uuid("reversal_of_id").references((): AnyPgColumn => journalEntries.id, { onDelete: "set null" }),
+    reversedById: uuid("reversed_by_id").references((): AnyPgColumn => journalEntries.id, { onDelete: "set null" }),
+    /** bigint: one entry may sum several lines, so the ceiling is higher than a single payment. */
+    totalDebit: bigint("total_debit", { mode: "number" }).notNull().default(0),
+    totalCredit: bigint("total_credit", { mode: "number" }).notNull().default(0),
+    postedBy: uuid("posted_by").references(() => users.id, { onDelete: "set null" }),
+    postedAt: ts("posted_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    /** One journal entry per source record — posting the same sale twice is impossible. */
+    uniqueIndex("journal_entries_source_uq").on(t.sourceType, t.sourceId),
+    index("journal_entries_date_idx").on(t.entryDate),
+    index("journal_entries_status_idx").on(t.status, t.entryDate),
+    check("journal_entries_balanced", sql`${t.totalDebit} = ${t.totalCredit}`),
+  ],
+);
+
+export const journalEntryLines = pgTable(
+  "journal_entry_lines",
+  {
+    id: id(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => journalEntries.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => chartOfAccounts.id),
+    debit: bigint("debit", { mode: "number" }).notNull().default(0),
+    credit: bigint("credit", { mode: "number" }).notNull().default(0),
+    memo: text("memo"),
+  },
+  (t) => [
+    index("journal_lines_entry_idx").on(t.entryId),
+    index("journal_lines_account_idx").on(t.accountId),
+    check("journal_lines_non_negative", sql`${t.debit} >= 0 and ${t.credit} >= 0`),
+    check("journal_lines_one_sided", sql`(${t.debit} > 0 and ${t.credit} = 0) or (${t.debit} = 0 and ${t.credit} > 0)`),
+  ],
+);
+
+export const expenseCategories = pgTable(
+  "expense_categories",
+  {
+    id: id(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    kind: financialTxKind("kind").notNull().default("EXPENSE"),
+    accountId: uuid("account_id").references(() => chartOfAccounts.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("expense_categories_kind_idx").on(t.kind)],
+);
+
+/** Manually recorded income and expenses (rent, salaries, fuel, other sales…). */
+export const financialTransactions = pgTable(
+  "financial_transactions",
+  {
+    id: id(),
+    kind: financialTxKind("kind").notNull(),
+    categoryId: uuid("category_id").references(() => expenseCategories.id, { onDelete: "set null" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    amount: integer("amount").notNull(),
+    paymentMethod: text("payment_method", { enum: ["CASH", "BANK_TRANSFER", "CARD", "CHEQUE", "OTHER"] }).notNull().default("CASH"),
+    description: text("description").notNull(),
+    occurredOn: ts("occurred_on").notNull().defaultNow(),
+    status: financialTxStatus("status").notNull().default("PENDING"),
+    receiptUrl: text("receipt_url"),
+    journalEntryId: uuid("journal_entry_id").references(() => journalEntries.id, { onDelete: "set null" }),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: ts("approved_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("financial_tx_period_idx").on(t.occurredOn, t.kind),
+    index("financial_tx_branch_idx").on(t.branchId, t.occurredOn),
+    index("financial_tx_status_idx").on(t.status),
+    check("financial_tx_amount_positive", sql`${t.amount} > 0`),
+  ],
+);
+
+/** Configurable tax rates with effective dates. Business logic never hardcodes a rate. */
+export const taxRates = pgTable(
+  "tax_rates",
+  {
+    id: id(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    /** Basis points: 750 = 7.5%. Integer arithmetic keeps money exact. */
+    rateBps: integer("rate_bps").notNull(),
+    pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
+    isDefault: boolean("is_default").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    effectiveFrom: ts("effective_from").notNull().defaultNow(),
+    effectiveTo: ts("effective_to"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("tax_rates_rate_range", sql`${t.rateBps} >= 0 and ${t.rateBps} <= 10000`)],
+);
+
+/** Customer payments against outstanding (credit) sale balances. */
+export const receivablePayments = pgTable(
+  "receivable_payments",
+  {
+    id: id(),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    customerId: uuid("customer_id").references(() => users.id, { onDelete: "set null" }),
+    amount: integer("amount").notNull(),
+    method: text("method", { enum: ["CASH", "BANK_TRANSFER", "CARD", "CHEQUE", "OTHER"] }).notNull().default("BANK_TRANSFER"),
+    reference: text("reference").notNull().unique(),
+    paidAt: ts("paid_at").notNull().defaultNow(),
+    note: text("note"),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("receivable_payments_customer_idx").on(t.customerId, t.paidAt), check("receivable_payments_amount_positive", sql`${t.amount} > 0`)],
+);
+
+export const paymentReconciliations = pgTable("payment_reconciliations", {
+  id: id(),
+  provider: paymentProvider("provider").notNull(),
+  periodStart: ts("period_start").notNull(),
+  periodEnd: ts("period_end").notNull(),
+  status: text("status", { enum: ["COMPLETED", "FAILED"] }).notNull().default("COMPLETED"),
+  matchedCount: integer("matched_count").notNull().default(0),
+  unmatchedProviderCount: integer("unmatched_provider_count").notNull().default(0),
+  unmatchedLocalCount: integer("unmatched_local_count").notNull().default(0),
+  duplicateReferenceCount: integer("duplicate_reference_count").notNull().default(0),
+  discrepancyCount: integer("discrepancy_count").notNull().default(0),
+  note: text("note"),
+  runBy: uuid("run_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+export const paymentReconciliationItems = pgTable(
+  "payment_reconciliation_items",
+  {
+    id: id(),
+    reconciliationId: uuid("reconciliation_id")
+      .notNull()
+      .references(() => paymentReconciliations.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["MATCHED", "UNMATCHED_PROVIDER", "UNMATCHED_LOCAL", "DUPLICATE_REFERENCE", "DISCREPANCY"] }).notNull(),
+    reference: text("reference"),
+    paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
+    providerAmount: integer("provider_amount"),
+    localAmount: integer("local_amount"),
+    note: text("note"),
+    resolvedAt: ts("resolved_at"),
+  },
+  (t) => [index("recon_items_recon_idx").on(t.reconciliationId, t.kind)],
+);
+
+/* ─────────────────────────── AI business intelligence ─────────────────────────── */
+
+export const businessInsights = pgTable(
+  "business_insights",
+  {
+    id: id(),
+    kind: text("kind", { enum: ["DAILY_SUMMARY", "WEEKLY_REPORT", "MONTHLY_SUMMARY", "INVENTORY", "PROCUREMENT", "BRANCH_COMPARISON", "CUSTOM"] }).notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    periodStart: ts("period_start"),
+    periodEnd: ts("period_end"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    generatedBy: uuid("generated_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("business_insights_kind_idx").on(t.kind, t.createdAt)],
+);
+
+export const inventoryForecasts = pgTable(
+  "inventory_forecasts",
+  {
+    id: id(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "cascade" }),
+    generatedAt: ts("generated_at").notNull().defaultNow(),
+    horizonDays: integer("horizon_days").notNull().default(30),
+    sampleDays: integer("sample_days").notNull().default(0),
+    unitsSold: integer("units_sold").notNull().default(0),
+    /** Average daily units × 100 so the column stays an exact integer. */
+    avgDailyUnitsX100: integer("avg_daily_units_x100").notNull().default(0),
+    onHand: integer("on_hand").notNull().default(0),
+    reserved: integer("reserved").notNull().default(0),
+    available: integer("available").notNull().default(0),
+    reorderThreshold: integer("reorder_threshold").notNull().default(0),
+    leadTimeDays: integer("lead_time_days").notNull().default(0),
+    estimatedStockoutAt: ts("estimated_stockout_at"),
+    recommendedQuantity: integer("recommended_quantity").notNull().default(0),
+    confidence: forecastConfidence("confidence").notNull().default("LOW"),
+    explanation: text("explanation").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [index("inventory_forecasts_generated_idx").on(t.generatedAt), index("inventory_forecasts_variant_idx").on(t.variantId)],
+);
+
+export const salesForecasts = pgTable(
+  "sales_forecasts",
+  {
+    id: id(),
+    /** GLOBAL, BRANCH or PRODUCT. */
+    scopeType: text("scope_type", { enum: ["GLOBAL", "BRANCH", "PRODUCT"] }).notNull().default("GLOBAL"),
+    scopeId: text("scope_id"),
+    periodStart: ts("period_start").notNull(),
+    periodEnd: ts("period_end").notNull(),
+    /** bigint: a period-wide revenue forecast in minor units can exceed the int4 ceiling. */
+    expectedRevenue: bigint("expected_revenue", { mode: "number" }).notNull().default(0),
+    expectedUnits: integer("expected_units").notNull().default(0),
+    confidence: forecastConfidence("confidence").notNull().default("LOW"),
+    method: text("method").notNull().default("MOVING_AVERAGE"),
+    assumptions: text("assumptions").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    generatedBy: uuid("generated_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sales_forecasts_scope_idx").on(t.scopeType, t.scopeId, t.createdAt)],
+);
+
+/** Flagged patterns for human review. Never an accusation — always "needs review". */
+export const anomalyFlags = pgTable(
+  "anomaly_flags",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    severity: text("severity", { enum: ["INFO", "LOW", "MEDIUM", "HIGH"] }).notNull().default("LOW"),
+    title: text("title").notNull(),
+    detail: text("detail").notNull(),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    metric: text("metric"),
+    metricValue: integer("metric_value"),
+    threshold: integer("threshold"),
+    status: text("status", { enum: ["OPEN", "REVIEWED", "DISMISSED"] }).notNull().default("OPEN"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: ts("reviewed_at"),
+    detectedAt: ts("detected_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    /** The same finding on the same entity is only raised once. */
+    uniqueIndex("anomaly_flags_dedupe_uq").on(t.kind, t.entityType, t.entityId),
+    index("anomaly_flags_status_idx").on(t.status, t.detectedAt),
   ],
 );
 

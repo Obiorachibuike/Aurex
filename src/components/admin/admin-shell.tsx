@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  AlertTriangle, ArrowLeftRight, BarChart3, Bell, Bot, Boxes, ChevronLeft, ChevronRight, Clock, CreditCard, ExternalLink,
-  FileText, FolderTree, History, LayoutDashboard, LifeBuoy, Lock, LogOut, Menu, Package, Percent, PlusCircle, Receipt,
-  RotateCcw, Search, Settings, ShieldCheck, ShoppingCart, Store, Tags, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X,
+  AlertTriangle, ArrowLeftRight, BarChart3, Bell, Bot, Boxes, Building2, ChevronLeft, ChevronRight, ClipboardList, Clock,
+  CreditCard, ExternalLink, FileText, FolderTree, History, Landmark, LayoutDashboard, LifeBuoy, Lock, LogOut, Menu,
+  Package, Percent, PlusCircle, Receipt, RotateCcw, Search, Settings, ShieldCheck, ShoppingCart, Store, Tags,
+  Timer, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
       items: [
         { href: "/admin", label: "Dashboard", permission: "admin.access", icon: LayoutDashboard, exact: true },
         { href: "/admin/analytics", label: "Analytics", permission: "admin.access", icon: BarChart3 },
+        { href: "/admin/analyst", label: "AI Business Analyst", permission: "ai.analyst", icon: Bot },
         { href: "/admin/payments", label: "Reports", permission: "payments.manage", icon: FileText },
         { href: "/admin/settings", label: "Notifications", permission: "settings.manage", icon: Bell, badge: alerts.openTickets + alerts.refundsOpen || undefined },
       ],
@@ -49,6 +51,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/pos", label: "POS Transactions", permission: "pos.access", icon: Receipt },
         { href: "/admin/orders?status=DELIVERED", label: "Sales History", permission: "orders.view", icon: History },
         { href: "/admin/payments", label: "Returns & Refunds", permission: "payments.manage", icon: RotateCcw, badge: alerts.refundsOpen || undefined },
+        { href: "/admin/shifts", label: "POS Shifts & Offline Queue", permission: "pos.shift", icon: Timer },
       ],
     },
     {
@@ -58,6 +61,8 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/inventory", label: "Stock Adjustments", permission: "inventory.manage", icon: ArrowLeftRight },
         { href: "/admin/inventory?view=low", label: "Low Stock Alerts", permission: "inventory.manage", icon: AlertTriangle, badge: alerts.lowStock + alerts.outOfStock || undefined },
         { href: "/admin/inventory", label: "Inventory History", permission: "inventory.manage", icon: Clock },
+        { href: "/admin/branches", label: "Branches & Warehouses", permission: "branches.manage", icon: Building2 },
+        { href: "/admin/transfers", label: "Stock Transfers", permission: "inventory.transfer", icon: ArrowLeftRight },
       ],
     },
     {
@@ -74,12 +79,19 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/staff", label: "Staff Management", permission: "staff.manage", icon: UserCog },
         { href: "/admin/staff", label: "Roles & Permissions", permission: "staff.manage", icon: ShieldCheck },
         { href: "/admin/settings", label: "Store Management", permission: "settings.manage", icon: Store },
-        { href: "/admin/suppliers", label: "Suppliers", permission: "inventory.manage", icon: Truck },
+        { href: "/admin/suppliers", label: "Suppliers", permission: "procurement.manage", icon: Truck },
+        { href: "/admin/purchase-orders", label: "Purchase Orders", permission: "procurement.manage", icon: ClipboardList },
+        { href: "/admin/receiving", label: "Goods Received", permission: "goods.receive", icon: Package },
+        { href: "/admin/supplier-invoices", label: "Supplier Invoices", permission: "finance.view", icon: FileText },
       ],
     },
     {
       title: "Finance",
       items: [
+        { href: "/admin/finance", label: "Financial Dashboard", permission: "finance.view", icon: Wallet },
+        { href: "/admin/ledger", label: "General Ledger", permission: "finance.view", icon: Landmark },
+        { href: "/admin/receivables", label: "Receivables", permission: "customers.view", icon: Users },
+        { href: "/admin/supplier-invoices", label: "Payables", permission: "finance.view", icon: FileText },
         { href: "/admin/payments", label: "Payments", permission: "payments.manage", icon: CreditCard },
         { href: "/admin/payments", label: "Revenue", permission: "payments.manage", icon: Wallet },
         { href: "/admin/payments", label: "Financial Reports", permission: "payments.manage", icon: FileText },
@@ -102,6 +114,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/settings", label: "Security Settings", permission: "settings.manage", icon: Lock },
         { href: "/admin/audit", label: "Audit Logs", permission: "audit.view", icon: FileText },
         { href: "/admin/ai", label: "AI Assistant", permission: "ai.manage", icon: Bot },
+        { href: "/admin/analyst", label: "AI Business Analyst", permission: "ai.analyst", icon: TrendingUp },
         { href: "/admin/support", label: "Support", permission: "support.manage", icon: LifeBuoy, badge: alerts.openTickets || undefined },
         { href: "/admin/shipping", label: "Delivery", permission: "settings.manage", icon: Truck },
       ],
