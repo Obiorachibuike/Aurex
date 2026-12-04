@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/bits";
 import { ImportWorkspace } from "@/components/admin/import-workspace";
 import { requireStaffPage } from "@/lib/auth/session";
+import { listTaxonomy } from "@/services/admin-catalog";
 import { listImportBatches } from "@/services/product-import";
 
 export const metadata: Metadata = { title: "Bulk Product Import" };
@@ -10,7 +11,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ProductImportPage() {
   await requireStaffPage("products.manage");
-  const rows = await listImportBatches(30);
+  const [rows, taxonomy] = await Promise.all([listImportBatches(30), listTaxonomy()]);
+  const categoryOptions = taxonomy.categories
+    .filter((c) => c.isActive)
+    .map((c) => ({ id: c.id, name: c.name, slug: c.slug, brandIds: c.brandIds }));
+  const brandOptions = taxonomy.brands
+    .filter((b) => b.isActive)
+    .map((b) => ({ id: b.id, name: b.name, slug: b.slug, categoryIds: b.categoryIds }));
   const batches = rows.map(({ batch, actorName }) => ({
     id: batch.id,
     fileName: batch.fileName,
@@ -33,14 +40,14 @@ export default async function ProductImportPage() {
     <>
       <AdminHeader
         title="Bulk Product Import"
-        description="Upload spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, atomic/partial execution, and one-click batch rollback."
+        description="Choose a category, optionally choose a brand, then upload spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, atomic/partial execution, and one-click batch rollback."
         actions={
           <Link href="/admin/products" className="btn btn-outline btn-sm">
             Back to products
           </Link>
         }
       />
-      <ImportWorkspace initialBatches={batches} />
+      <ImportWorkspace initialBatches={batches} categories={categoryOptions} brands={brandOptions} />
     </>
   );
 }

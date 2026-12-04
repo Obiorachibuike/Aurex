@@ -1382,6 +1382,10 @@ export const productImportBatches = pgTable(
     executionMode: importExecutionMode("execution_mode").notNull().default("ATOMIC"),
     autoCreateCategories: boolean("auto_create_categories").notNull().default(false),
     autoCreateBrands: boolean("auto_create_brands").notNull().default(false),
+    /** Category selected by the user before the import; every imported product belongs to it. */
+    categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
+    /** Optional brand selected by the user; null means imported products stay unassigned. */
+    brandId: uuid("brand_id").references(() => brands.id, { onDelete: "set null" }),
     columnMapping: jsonb("column_mapping").$type<Record<string, string>>().notNull().default({}),
     totalRows: integer("total_rows").notNull().default(0),
     validRows: integer("valid_rows").notNull().default(0),

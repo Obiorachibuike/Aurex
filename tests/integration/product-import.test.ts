@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { categories, inventoryMovements, priceHistory, productImportRows, productVariants, products } from "@/db/schema";
+import { brands, categories, inventoryMovements, priceHistory, productImportRows, productVariants, products } from "@/db/schema";
 import {
   executeProductImport,
+  IMPORT_CATEGORY_REQUIRED_MESSAGE,
   previewProductImport,
   rollbackImportBatch,
 } from "@/services/product-import";
@@ -11,9 +12,20 @@ import { makeProduct, makeUser, stockOf, uniq } from "../helpers/fixtures";
 
 afterAll(async () => closeDb());
 
+const categoryBySlug = async (slug: string) => {
+  const [cat] = await db.select().from(categories).where(eq(categories.slug, slug));
+  return cat!;
+};
+
+const brandBySlug = async (slug: string) => {
+  const [brand] = await db.select().from(brands).where(eq(brands.slug, slug));
+  return brand!;
+};
+
 describe("bulk product import: preview, atomic vs partial execution, duplicate modes & rollback", () => {
   it("blocks ATOMIC execution when any row has validation errors without mutating catalog", async () => {
     const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("screens");
     const skuOk = `AUR-IMP-${uniq("ok").toUpperCase()}`;
     const skuBad = `AUR-IMP-${uniq("bad").toUpperCase()}`;
     const csv = [
@@ -26,9 +38,9 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
       fileName: "atomic-check.csv",
       buffer: Buffer.from(csv, "utf8"),
       actorId: admin.id,
+      categoryId: category.id,
       executionMode: "ATOMIC",
       duplicateMode: "FAIL",
-      autoCreateCategories: true,
     });
 
     expect(preview.totalRows).toBe(2);
@@ -49,6 +61,10 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     const existing = await makeProduct({ stock: 5, retail: 1_500_000 });
     const conflictBarcode = `BC${uniq("b").toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
     await db.update(productVariants).set({ barcode: conflictBarcode }).where(eq(productVariants.id, existing.variant.id));
+    const [category] = await db
+      .insert(categories)
+      .values({ name: `Bulk Screens ${uniq("cat")}`, slug: uniq("bulk-screens") })
+      .returning();
 
     const skuGood = `AUR-PRT-${uniq("g").toUpperCase()}`;
     const skuConflict = `AUR-PRT-${uniq("c").toUpperCase()}`;
@@ -56,7 +72,7 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
       {
         name: "Redmi Note 13 Display",
         sku: skuGood,
-        category: "Bulk Screens",
+        category: category!.name,
         brand: "Xiaomi",
         retailPrice: 29500,
         wholesalePrice: 26000,
@@ -67,7 +83,7 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
         name: "Conflicting Barcode Item",
         sku: skuConflict,
         barcode: conflictBarcode,
-        category: "Bulk Screens",
+        category: category!.name,
         retailPrice: 12000,
         stock: 4,
       },
@@ -77,10 +93,9 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
       fileName: "partial.json",
       buffer: Buffer.from(json, "utf8"),
       actorId: admin.id,
+      categoryId: category!.id,
       executionMode: "PARTIAL",
       duplicateMode: "FAIL",
-      autoCreateCategories: true,
-      autoCreateBrands: true,
     });
 
     expect(preview.validRows).toBe(1);
@@ -101,22 +116,23 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
 
   it("supports UPDATE duplicate mode with price history & stock movement, then cleanly rolls back both created and updated items", async () => {
     const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
     const existing = await makeProduct({ stock: 6, retail: 2_000_000, wholesale: 1_700_000 });
     const newSku = `AUR-RB-${uniq("n").toUpperCase()}`;
 
     const csv = [
       "name,sku,category,retailPrice,wholesalePrice,stock",
       `"${existing.product.name}",${existing.variant.sku},tools,25000,21000,16`,
-      `"Brand New Flex Cable",${newSku},"Flex Cables",7500,6000,22`,
+      `"Brand New Flex Cable",${newSku},tools,7500,6000,22`,
     ].join("\n");
 
     const preview = await previewProductImport({
       fileName: "update-and-rollback.csv",
       buffer: Buffer.from(csv, "utf8"),
       actorId: admin.id,
+      categoryId: category.id,
       executionMode: "ATOMIC",
       duplicateMode: "UPDATE",
-      autoCreateCategories: true,
     });
 
     expect(preview).toMatchObject({
@@ -161,30 +177,198 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     expect(rollbackMovements.map((m) => m.quantity)).toEqual([22, -22]);
   });
 
-  it("imports a minimal name-and-price sheet without category, brand, or SKU columns", async () => {
+  it("imports a minimal name-and-price sheet into the selected category with no brand", async () => {
     const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
     const csv = ["name,retailPrice,stock", "Compact Wireless Charger,12500,7"].join("\n");
 
     const preview = await previewProductImport({
       fileName: "minimal.csv",
       buffer: Buffer.from(csv, "utf8"),
       actorId: admin.id,
+      categoryId: category.id,
     });
 
     expect(preview.errorCount).toBe(0);
     expect(preview.validRows).toBe(1);
-    expect(preview.warnings).toContain("Rows without a category will be filed under Uncategorized.");
+    expect(preview.categoryId).toBe(category.id);
+    expect(preview.brandId).toBeNull();
 
     const completed = await executeProductImport(preview.batchId, admin.id);
     expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1, errorCount: 0 });
 
     const [importRow] = await db.select().from(productImportRows).where(eq(productImportRows.batchId, preview.batchId));
-    expect(importRow?.sku).toMatch(/^AUR-UNC-\d{6}$/);
+    expect(importRow?.sku).toMatch(/^AUR-TLS-\d{6}$/);
     const [product] = await db.select().from(products).where(eq(products.id, importRow!.productId!));
-    const [category] = await db.select().from(categories).where(eq(categories.id, product!.categoryId));
     const [variant] = await db.select().from(productVariants).where(eq(productVariants.id, importRow!.variantId!));
-    expect(category?.name).toBe("Uncategorized");
+    expect(product?.categoryId).toBe(category.id);
+    expect(product?.brandId).toBeNull();
     expect(variant?.sku).toBe(importRow?.sku);
     expect(variant?.retailPrice).toBe(1_250_000);
+  });
+
+  it("rejects an upload without a category", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const csv = ["name,retailPrice", "No Category Item,5000"].join("\n");
+
+    await expect(
+      previewProductImport({
+        fileName: "no-category.csv",
+        buffer: Buffer.from(csv, "utf8"),
+        actorId: admin.id,
+        categoryId: "",
+      }),
+    ).rejects.toMatchObject({ code: "IMPORT_CATEGORY_REQUIRED", message: IMPORT_CATEGORY_REQUIRED_MESSAGE });
+  });
+
+  it("rejects an invalid category ID", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const csv = ["name,retailPrice", "Bad Category Item,5000"].join("\n");
+
+    await expect(
+      previewProductImport({
+        fileName: "bad-category.csv",
+        buffer: Buffer.from(csv, "utf8"),
+        actorId: admin.id,
+        categoryId: "00000000-0000-0000-0000-000000000000",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_CATEGORY" });
+
+    await expect(
+      previewProductImport({
+        fileName: "bad-category.csv",
+        buffer: Buffer.from(csv, "utf8"),
+        actorId: admin.id,
+        categoryId: "not-a-uuid",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_CATEGORY" });
+  });
+
+  it("rejects an invalid brand ID", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("batteries");
+    const csv = ["name,retailPrice", "Bad Brand Item,5000"].join("\n");
+
+    await expect(
+      previewProductImport({
+        fileName: "bad-brand.csv",
+        buffer: Buffer.from(csv, "utf8"),
+        actorId: admin.id,
+        categoryId: category.id,
+        brandId: "00000000-0000-0000-0000-000000000000",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_BRAND" });
+  });
+
+  it("keeps products unassigned when no brand is selected even if the file has a brand column", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("accessories");
+    const sku = `AUR-NBR-${uniq("n").toUpperCase()}`;
+    const csv = [
+      "name,sku,category,brand,retailPrice,stock",
+      `"No Brand Item",${sku},"${category.name}",Apple,4500,2`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "no-brand.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+    });
+    expect(preview.errorCount).toBe(0);
+
+    await executeProductImport(preview.batchId, admin.id);
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
+    const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
+    expect(product?.categoryId).toBe(category.id);
+    expect(product?.brandId).toBeNull();
+  });
+
+  it("assigns the selected category and brand to every imported product", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("accessories");
+    const brand = await brandBySlug("samsung");
+    const sku = `AUR-BRD-${uniq("s").toUpperCase()}`;
+    const csv = [
+      "name,sku,category,brand,retailPrice,stock",
+      `"Selected Brand Item",${sku},"${category.name}","Apple",9000,3`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "selected-brand.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      brandId: brand.id,
+    });
+
+    expect(preview.errorCount).toBe(0);
+    expect(preview.brandId).toBe(brand.id);
+    // The file's brand is only a hint; the explicit selection wins.
+    expect(preview.warnings.some((w) => w.includes("selected brand"))).toBe(true);
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1 });
+
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
+    const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
+    expect(product?.categoryId).toBe(category.id);
+    expect(product?.brandId).toBe(brand.id);
+  });
+
+  it("clears a brand on UPDATE when no brand is selected and restores it on rollback", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const brand = await brandBySlug("samsung");
+    const existing = await makeProduct({ stock: 4, retail: 1_000_000 });
+    await db.update(products).set({ brandId: brand.id }).where(eq(products.id, existing.product.id));
+
+    const csv = [
+      "name,sku,category,retailPrice,stock",
+      `"${existing.product.name}",${existing.variant.sku},tools,12000,4`,
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: "clear-brand.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "UPDATE",
+    });
+    expect(preview.errorCount).toBe(0);
+
+    await executeProductImport(preview.batchId, admin.id);
+    const [updated] = await db.select().from(products).where(eq(products.id, existing.product.id));
+    expect(updated?.brandId).toBeNull();
+    expect(updated?.categoryId).toBe(category.id);
+
+    await rollbackImportBatch(preview.batchId, admin.id);
+    const [restored] = await db.select().from(products).where(eq(products.id, existing.product.id));
+    expect(restored?.brandId).toBe(brand.id);
+  });
+
+  it("flags file category values that do not match the selected category", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("batteries");
+    const other = await categoryBySlug("screens");
+    const csv = [
+      "name,category,retailPrice",
+      `"Mismatched Category Item","${other.name}",5000`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "mismatch.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+    });
+
+    expect(preview.errorCount).toBe(1);
+    expect(preview.rows[0]!.issues.some((i) => i.code === "IMPORT_CATEGORY_MISMATCH")).toBe(true);
+
+    await expect(executeProductImport(preview.batchId, admin.id)).rejects.toMatchObject({
+      code: "IMPORT_ATOMIC_HAS_ERRORS",
+    });
+    const [created] = await db.select().from(products).where(eq(products.name, "Mismatched Category Item"));
+    expect(created).toBeUndefined();
   });
 });
