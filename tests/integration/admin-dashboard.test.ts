@@ -172,27 +172,41 @@ describe("category and brand management", () => {
 });
 
 describe("bulk import with categories, brands and SKUs", () => {
-  it("flags rows whose brand is not assigned to the category", async () => {
+  it("applies the selected category and brand instead of file values", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const catName = `ImpCat ${uniq("ic")}`;
     await saveCategory({ name: catName, isActive: true }, null);
     const [cat] = await db.select().from(categories).where(eq(categories.name, catName));
     const brandName = `ImpBrand ${uniq("ib")}`;
     await saveBrand({ name: brandName, categoryIds: [cat!.id], isActive: true }, null);
+    const [brand] = await db.select().from(brands).where(eq(brands.name, brandName));
+    const productName = `Imported Part ${uniq("x")}`;
     const csv = [
       "name,category,brand,retailPrice,stock",
-      `"Imported Part ${uniq("x")}",${catName},Samsung,12000,4`,
+      `"${productName}",${catName},Samsung,12000,4`,
     ].join("\n");
-    const preview = await previewProductImport({ fileName: "brand-check.csv", buffer: Buffer.from(csv, "utf8"), actorId: admin.id, executionMode: "PARTIAL" });
-    expect(preview.errorCount).toBe(1);
-    expect(preview.rows[0]!.issues.some((i) => i.code === "IMPORT_BRAND_NOT_IN_CATEGORY")).toBe(true);
+    const preview = await previewProductImport({
+      fileName: "brand-check.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: cat!.id,
+      brandId: brand!.id,
+      executionMode: "PARTIAL",
+    });
+    expect(preview.errorCount).toBe(0);
+
+    await executeProductImport(preview.batchId, admin.id);
+    const [product] = await db.select().from(products).where(eq(products.name, productName));
+    expect(product?.categoryId).toBe(cat!.id);
+    expect(product?.brandId).toBe(brand!.id);
   });
 
   it("allocates sequence SKUs for imported rows without a SKU", async () => {
     const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("batteries");
     const name = `Imported Auto ${uniq("a")}`;
     const csv = ["name,category,retailPrice,stock", `"${name}",batteries,9000,6`].join("\n");
-    const preview = await previewProductImport({ fileName: "auto-sku.csv", buffer: Buffer.from(csv, "utf8"), actorId: admin.id, executionMode: "ATOMIC", autoGenerateSku: true });
+    const preview = await previewProductImport({ fileName: "auto-sku.csv", buffer: Buffer.from(csv, "utf8"), actorId: admin.id, categoryId: category.id, executionMode: "ATOMIC", autoGenerateSku: true });
     expect(preview.errorCount).toBe(0);
     expect(preview.rows[0]!.sku).toBeNull();
     await executeProductImport(preview.batchId, admin.id);

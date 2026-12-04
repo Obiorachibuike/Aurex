@@ -1,11 +1,14 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
-import { AppError, ForbiddenError } from "@/lib/errors";
+import { AppError, ForbiddenError, ImportValidationError } from "@/lib/errors";
 import { getRequestReferenceId, isSameOrigin, jsonError } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { listTaxonomy } from "@/services/admin-catalog";
 import {
   executeProductImport,
+  IMPORT_CATEGORY_REQUIRED_MESSAGE,
   getImportBatch,
   listImportBatches,
   previewProductImport,
@@ -56,6 +59,22 @@ export async function GET(req: Request) {
         },
       });
     }
+    if (url.searchParams.get("taxonomy") === "1") {
+      const taxonomy = await listTaxonomy();
+      return NextResponse.json(
+        {
+          success: true,
+          referenceId,
+          categories: taxonomy.categories
+            .filter((c) => c.isActive)
+            .map((c) => ({ id: c.id, name: c.name, slug: c.slug, brandIds: c.brandIds })),
+          brands: taxonomy.brands
+            .filter((b) => b.isActive)
+            .map((b) => ({ id: b.id, name: b.name, slug: b.slug, categoryIds: b.categoryIds })),
+        },
+        { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } },
+      );
+    }
     const batchId = url.searchParams.get("batchId");
     if (batchId) {
       const id = z.string().uuid().parse(batchId);
@@ -81,14 +100,29 @@ export async function POST(req: Request) {
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
+
+      // Category is the mandatory first step of the bulk upload workflow.
+      const rawCategoryId = fd.get("categoryId");
+      const categoryId = typeof rawCategoryId === "string" ? rawCategoryId.trim() : "";
+      if (!categoryId) {
+        throw new ImportValidationError(IMPORT_CATEGORY_REQUIRED_MESSAGE, "IMPORT_CATEGORY_REQUIRED", 400);
+      }
+      if (!z.string().uuid().safeParse(categoryId).success) {
+        throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
+      }
+      const rawBrandId = fd.get("brandId");
+      const brandIdValue = typeof rawBrandId === "string" ? rawBrandId.trim() : "";
+      if (brandIdValue && !z.string().uuid().safeParse(brandIdValue).success) {
+        throw new ImportValidationError("Please select a valid brand.", "INVALID_BRAND", 400);
+      }
+      const brandId = brandIdValue || null;
+
       const file = fd.get("file");
       if (!(file instanceof File)) {
         throw new AppError("Choose a product catalog file (.csv, .xlsx, .xls, .json, .txt, .docx, .pdf) to preview.", "IMPORT_FILE_MISSING", 400);
       }
       const duplicateMode = z.enum(["SKIP", "UPDATE", "FAIL"]).default("SKIP").parse(fd.get("duplicateMode") ?? "SKIP") as DuplicateMode;
       const executionMode = z.enum(["ATOMIC", "PARTIAL"]).default("ATOMIC").parse(fd.get("executionMode") ?? "ATOMIC") as ExecutionMode;
-      const autoCreateCategories = fd.get("autoCreateCategories") === "true" || fd.get("autoCreateCategories") === "on";
-      const autoCreateBrands = fd.get("autoCreateBrands") === "true" || fd.get("autoCreateBrands") === "on";
       const autoGenerateSku = fd.get("autoGenerateSku") !== "false";
 
       let columnMapping: Record<string, string> | undefined;
@@ -106,10 +140,10 @@ export async function POST(req: Request) {
         fileName: file.name,
         buffer,
         actorId: actor.id,
+        categoryId,
+        brandId,
         duplicateMode,
         executionMode,
-        autoCreateCategories,
-        autoCreateBrands,
         autoGenerateSku,
         columnMapping,
       });
@@ -124,6 +158,12 @@ export async function POST(req: Request) {
     const batchId = z.string().uuid().parse(body.batchId);
     if (body.action === "execute") {
       const batch = await executeProductImport(batchId, actor.id);
+      // Keep the product list, inventory views, and storefront in sync with
+      // the newly imported products before the client refreshes.
+      revalidatePath("/admin/products");
+      revalidatePath("/admin/products/import");
+      revalidatePath("/admin/inventory");
+      revalidatePath("/", "layout");
       return NextResponse.json(
         { success: true, referenceId, batch },
         { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } },

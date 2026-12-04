@@ -43,6 +43,10 @@ type PreviewResult = {
   columnMapping: Record<string, string>;
   duplicateMode: DuplicateMode;
   executionMode: ExecutionMode;
+  categoryId: string;
+  categoryName: string;
+  brandId: string | null;
+  brandName: string | null;
   totalRows: number;
   validRows: number;
   plannedCreates: number;
@@ -71,12 +75,26 @@ export type HistoryBatchItem = {
   actorName: string | null;
 };
 
+export type ImportCategoryOption = {
+  id: string;
+  name: string;
+  slug: string;
+  brandIds: string[];
+};
+
+export type ImportBrandOption = {
+  id: string;
+  name: string;
+  slug: string;
+  categoryIds: string[];
+};
+
 const FIELD_LABELS: Record<ImportTargetField, string> = {
   name: "Product Name *",
   sku: "SKU (optional — generated automatically)",
   barcode: "Barcode / EAN / UPC (optional)",
-  category: "Category (optional — defaults to Uncategorized)",
-  brand: "Brand (optional)",
+  category: "Category in file (optional — must match selected category)",
+  brand: "Brand in file (optional — selected brand is used)",
   retailPrice: "Retail Price (₦) *",
   compareAtPrice: "Compare-At ('Was') Price (₦)",
   wholesalePrice: "Wholesale Price (₦)",
@@ -93,15 +111,23 @@ const FIELD_LABELS: Record<ImportTargetField, string> = {
   imageUrl: "Image URL(s)",
 };
 
-export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBatchItem[] }) {
+export function ImportWorkspace({
+  initialBatches,
+  categories,
+  brands,
+}: {
+  initialBatches: HistoryBatchItem[];
+  categories: ImportCategoryOption[];
+  brands: ImportBrandOption[];
+}) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [categoryId, setCategoryId] = useState("");
+  const [brandId, setBrandId] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("SKIP");
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("ATOMIC");
-  const [autoCreateCategories, setAutoCreateCategories] = useState(true);
-  const [autoCreateBrands, setAutoCreateBrands] = useState(true);
   const [autoGenerateSku, setAutoGenerateSku] = useState(true);
   const [mappingOverrides, setMappingOverrides] = useState<Record<string, string>>({});
 
@@ -118,6 +144,10 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
   } | null>(null);
 
   async function runPreview(customMapping?: Record<string, string>) {
+    if (!categoryId) {
+      setError({ message: "Please select a product category before uploading products.", code: "IMPORT_CATEGORY_REQUIRED" });
+      return;
+    }
     if (!selectedFile) {
       setError({ message: "Select a file (.csv, .xlsx, .xls, .json, .txt, .docx, .doc, or .pdf) first." });
       return;
@@ -128,10 +158,10 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
     try {
       const fd = new FormData();
       fd.set("file", selectedFile);
+      fd.set("categoryId", categoryId);
+      if (brandId) fd.set("brandId", brandId);
       fd.set("duplicateMode", duplicateMode);
       fd.set("executionMode", executionMode);
-      fd.set("autoCreateCategories", String(autoCreateCategories));
-      fd.set("autoCreateBrands", String(autoCreateBrands));
       fd.set("autoGenerateSku", String(autoGenerateSku));
       if (customMapping && Object.keys(customMapping).length > 0) {
         fd.set("columnMapping", JSON.stringify(customMapping));
@@ -269,14 +299,93 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
         </section>
       ) : null}
 
+      <section className="panel p-5" aria-labelledby="imp-category-h" data-testid="import-category-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="imp-category-h" className="flex items-center gap-2 text-lg font-semibold">
+              <FileSpreadsheet className="size-5 text-gold" aria-hidden /> 1. Select category & brand
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Start by choosing where these products belong. Category is required; brand is optional.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="import-category" className="label">
+              Category <span className="text-danger" aria-hidden>*</span>
+              <span className="sr-only">(required)</span>
+            </label>
+            <select
+              id="import-category"
+              required
+              aria-required="true"
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setPreview(null);
+                setMappingOverrides({});
+              }}
+              className="input"
+              data-testid="import-category-select"
+            >
+              <option value="">Select a product category…</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {!categories.length ? (
+              <p className="hint text-warning" role="status">
+                No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products.
+              </p>
+            ) : (
+              <p className="hint">Required — every imported product will be assigned to this category.</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="import-brand" className="label">
+              Brand <span className="text-faint">(optional)</span>
+            </label>
+            <select
+              id="import-brand"
+              value={brandId}
+              disabled={!categoryId}
+              onChange={(e) => {
+                setBrandId(e.target.value);
+                setPreview(null);
+                setMappingOverrides({});
+              }}
+              className="input"
+              data-testid="import-brand-select"
+            >
+              <option value="">No brand — leave products unassigned</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <p className="hint">
+              {categoryId
+                ? "Optional — when empty, products are saved with no brand."
+                : "Select a category first, then optionally choose a brand."}
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="panel p-5" aria-labelledby="imp-upload-h">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="imp-upload-h" className="flex items-center gap-2 text-lg font-semibold">
-              <FileSpreadsheet className="size-5 text-gold" aria-hidden /> 1. Upload & configure dry-run
+              <Upload className="size-5 text-gold" aria-hidden /> 2. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Upload a product list with just a name and selling price. Category, brand, SKU, barcode, and stock are optional; missing SKUs are generated automatically and uncategorized rows are kept in an Uncategorized category. Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
+              Upload a product list with a name and selling price. SKU, barcode, and stock are optional; missing SKUs are generated automatically. If the file has a category column, every value must match the selected category. Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -293,17 +402,25 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
           <div className="lg:col-span-3">
             <label
               htmlFor="import-file"
-              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-card/40 px-6 py-7 text-center transition-colors hover:border-gold"
+              className={cn(
+                "flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-card/40 px-6 py-7 text-center transition-colors",
+                categoryId ? "cursor-pointer hover:border-gold" : "cursor-not-allowed opacity-60",
+              )}
             >
               <Upload className="size-7 text-gold" aria-hidden />
               <span className="mt-2 text-sm font-medium">
-                {selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)` : "Click to choose a catalog file"}
+                {!categoryId
+                  ? "Select a category above to enable file upload"
+                  : selectedFile
+                    ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
+                    : "Click to choose a catalog file"}
               </span>
               <span className="mt-1 text-xs text-faint">.csv, .xlsx, .xls, .json, .txt, .docx, .doc, .pdf</span>
               <input
                 ref={fileRef}
                 id="import-file"
                 type="file"
+                disabled={!categoryId}
                 accept=".csv,.xlsx,.xls,.json,.txt,.tsv,.docx,.doc,.pdf"
                 className="sr-only"
                 onChange={(e) => {
@@ -352,36 +469,26 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
               <input
                 type="checkbox"
                 className="check"
-                checked={autoCreateCategories}
-                onChange={(e) => setAutoCreateCategories(e.target.checked)}
-              />
-              Auto-create missing categories
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="check"
-                checked={autoCreateBrands}
-                onChange={(e) => setAutoCreateBrands(e.target.checked)}
-              />
-              Auto-create missing brands
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="check"
                 checked={autoGenerateSku}
                 onChange={(e) => setAutoGenerateSku(e.target.checked)}
               />
               Auto-generate missing SKUs
             </label>
+            <p className="text-xs text-faint">
+              Category and brand come from step 1 — file values never create or override them.
+            </p>
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          {!categoryId ? (
+            <p className="text-sm text-warning" role="status" data-testid="category-required-hint">
+              Please select a product category before uploading products.
+            </p>
+          ) : null}
           <button
             type="button"
-            disabled={!selectedFile || busy !== null}
+            disabled={!categoryId || !selectedFile || busy !== null}
             onClick={() => runPreview()}
             className="btn btn-gold"
             data-testid="import-preview-btn"
@@ -397,10 +504,15 @@ export function ImportWorkspace({ initialBatches }: { initialBatches: HistoryBat
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 id="imp-preview-h" className="text-lg font-semibold">
-                2. Dry-Run Preview — {preview.fileName} ({preview.format.toUpperCase()})
+                3. Dry-Run Preview — {preview.fileName} ({preview.format.toUpperCase()})
               </h2>
               <p className="mt-1 text-sm text-muted">
                 No database product changes have been written yet. Review column mappings and row validations below.
+              </p>
+              <p className="mt-1.5 text-xs text-muted">
+                Category: <strong className="text-ink">{preview.categoryName}</strong>
+                <span className="mx-2 text-faint">·</span>
+                Brand: <strong className="text-ink">{preview.brandName ?? "None (unassigned)"}</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
