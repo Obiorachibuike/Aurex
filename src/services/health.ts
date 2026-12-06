@@ -39,7 +39,7 @@ export type SystemHealthReport = {
 };
 
 /** Expected number of Drizzle migrations in `drizzle/meta/_journal.json` (0000..0007). */
-export const EXPECTED_MIGRATION_COUNT = 8;
+export const EXPECTED_MIGRATION_COUNT = 9;
 
 function getExpectedTableNames(): string[] {
   const names = new Set<string>();
@@ -277,7 +277,7 @@ export async function getSystemHealth(
     code: hasExternalAi ? "AI_PROVIDER_OK" : "AI_BUILTIN_OK",
     message: hasExternalAi
       ? "External LLM provider credentials are configured."
-      : "Deterministic built-in AUREX assistant engine is active.",
+      : "Deterministic built-in AVALON assistant engine is active.",
   };
 
   // 8. Cron readiness

@@ -4,12 +4,13 @@ import { ArrowUp, Check, ExternalLink, Headset, Loader2, Lock, MessageCircle, Ro
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ChatMessageView } from "@/services/ai/agent";
 import type { ChatAttachment, LineAttachment } from "@/services/ai/types";
 import { cn, formatMoney } from "@/lib/utils";
 
 type Msg = ChatMessageView & { pending?: boolean; failed?: boolean };
-const OPEN_EVENT = "aurex:open-chat";
+const OPEN_EVENT = "avalon:open-chat";
 const SUGGESTIONS = ["I need a screen for Samsung A15", "How much is delivery to Lagos?", "What is your return policy?", "Track my order"];
 
 /** Any element can open the assistant (optionally with a first message). */
@@ -311,8 +312,11 @@ export function ChatWidget() {
     await fetch("/api/assistant/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: id, value }) }).catch(() => undefined);
   };
 
+  const [confirmRestart, setConfirmRestart] = useState(false);
+
   const restart = async () => {
-    if (busy || !window.confirm("Start a new conversation? Your cart is kept.")) return;
+    setConfirmRestart(false);
+    if (busy) return;
     await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "end" }) }).catch(() => undefined);
     setMessages([]);
     setEscalated(false);
@@ -324,23 +328,23 @@ export function ChatWidget() {
   return (
     <>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} data-testid="chat-launcher" aria-label="Open the AUREX assistant" className="btn btn-gold fixed right-4 bottom-4 z-40 h-14 rounded-full px-5 shadow-2xl shadow-black/60 sm:right-6 sm:bottom-6">
+        <button type="button" onClick={() => setOpen(true)} data-testid="chat-launcher" aria-label="Open the AVALON assistant" className="btn btn-gold fixed right-4 bottom-4 z-40 h-14 rounded-full px-5 shadow-2xl shadow-black/60 sm:right-6 sm:bottom-6">
           <MessageCircle className="size-5" aria-hidden />
-          <span className="hidden sm:inline">Ask AUREX</span>
+          <span className="hidden sm:inline">Ask AVALON</span>
         </button>
       ) : null}
 
       {open ? (
-        <section role="dialog" aria-modal="false" aria-label="AUREX assistant" data-testid="chat-panel" className="fixed inset-0 z-50 flex animate-pop flex-col bg-bg sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-3rem))] sm:w-[25.5rem] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl sm:shadow-black/70">
+        <section role="dialog" aria-modal="false" aria-label="AVALON assistant" data-testid="chat-panel" className="fixed inset-0 z-50 flex animate-pop flex-col bg-bg sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-3rem))] sm:w-[25.5rem] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl sm:shadow-black/70">
           <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
-            <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-b from-gold-bright to-gold text-black">
+            <span className="flex size-9 items-center justify-center rounded-full bg-gold text-black">
               <Sparkles className="size-4.5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm leading-tight font-semibold">AUREX Assistant</h2>
+              <h2 className="text-sm leading-tight font-semibold">AVALON Assistant</h2>
               <p className="truncate text-[0.72rem] text-muted">{escalated ? "A human agent has been notified" : "Parts, compatibility, orders & delivery"}</p>
             </div>
-            <button type="button" className="btn btn-ghost btn-icon size-9 min-h-0" onClick={restart} aria-label="Start a new conversation" title="New conversation">
+            <button type="button" className="btn btn-ghost btn-icon size-9 min-h-0" onClick={() => setConfirmRestart(true)} aria-label="Start a new conversation" title="New conversation">
               <RotateCcw className="size-4" />
             </button>
             <button type="button" className="btn btn-ghost btn-icon size-9 min-h-0" onClick={() => setOpen(false)} aria-label="Close assistant">
@@ -457,6 +461,16 @@ export function ChatWidget() {
           ) : null}
         </section>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmRestart}
+        onOpenChange={setConfirmRestart}
+        title="Start a new conversation?"
+        description="Your current conversation will be closed. Your cart and its items are kept."
+        confirmLabel="Start new chat"
+        tone="default"
+        onConfirm={() => void restart()}
+      />
     </>
   );
 }

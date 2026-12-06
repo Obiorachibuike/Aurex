@@ -6,10 +6,10 @@ export type AiProviderKey = "builtin" | "agnes" | "openai" | "custom";
 
 export const SETTINGS_DEFAULTS = {
   store: {
-    name: "AUREX",
-    tagline: "Built for Performance.",
-    legalName: "AUREX — A KodexTeck Company",
-    supportEmail: "support@aurex.ng",
+    name: "AVALON",
+    tagline: "Premium Commerce & Retail Management Platform",
+    legalName: "AVALON — A KodexTeck Company",
+    supportEmail: "support@avalon.ng",
     supportPhone: "+234 800 000 0000",
     whatsapp: "",
     address: "Lagos, Nigeria",

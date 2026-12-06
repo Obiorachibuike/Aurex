@@ -25,8 +25,8 @@ export function ThemeToaster() {
       theme={theme}
       position="top-center"
       toastOptions={{
-        style: theme === "light" ? { background: "#ffffff", border: "1px solid #e3e3de", color: "#161616" } : { background: "#181818", border: "1px solid #292929", color: "#fff" },
-        actionButtonStyle: { background: "#D6A64C", color: "#080808", fontWeight: 600 },
+        style: theme === "light" ? { background: "#FFFFFF", border: "1px solid #E2E2DD", color: "#171717" } : { background: "#171717", border: "1px solid #2C2C2C", color: "#FFFFFF" },
+        actionButtonStyle: { background: "#D4AF37", color: "#000000", fontWeight: 600 },
       }}
     />
   );

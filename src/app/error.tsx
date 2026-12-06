@@ -8,7 +8,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    console.error("[AUREX UI Error Boundary]", error.digest ?? "no-digest");
+    console.error("[AVALON UI Error Boundary]", error.digest ?? "no-digest");
   }, [error]);
 
   const refId = error.digest || undefined;

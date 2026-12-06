@@ -908,7 +908,7 @@ export function PosWorkspace({
                 Paid · {TENDER_LABELS[receipt.paymentMethod] ?? receipt.paymentMethod}
                 {receipt.pricingTier === "WHOLESALE" ? " · Wholesale" : ""}
               </p>
-              <h2 className="mt-2 text-lg font-semibold">AUREX · Receipt {receipt.number}</h2>
+              <h2 className="mt-2 text-lg font-semibold">AVALON · Receipt {receipt.number}</h2>
               <p className="text-sm text-muted">{message}</p>
             </div>
             <div className="flex gap-2 print:hidden">

@@ -297,7 +297,7 @@ export async function cancelOrder(orderId: string, viewer: Viewer, reason: strin
     const staff = hasPermission(viewer.user, "orders.manage");
     if (!staff && !canViewOrder(order, viewer)) throw new ForbiddenError();
     if (order.status !== "AWAITING_PAYMENT" && order.status !== "PENDING") throw new AppError("Only unpaid orders can be cancelled. For paid orders, request a refund instead.", "INVALID_TRANSITION", 409);
-    await cancelUnpaidOrderTx(tx, order, reason.trim().slice(0, 300) || (staff ? "Cancelled by AUREX staff." : "Cancelled by customer."), viewer.user?.id ?? null);
+    await cancelUnpaidOrderTx(tx, order, reason.trim().slice(0, 300) || (staff ? "Cancelled by AVALON staff." : "Cancelled by customer."), viewer.user?.id ?? null);
     if (staff) await audit({ actorId: viewer.user!.id, action: "order.cancelled", entityType: "order", entityId: orderId, metadata: { number: order.number } }, tx);
   });
 }

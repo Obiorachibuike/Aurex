@@ -65,7 +65,7 @@ export async function registerAction(_prev: ActionState, fd: FormData): Promise<
         throw new AppError("Please accept the Terms & Conditions to create an account.", "AUTH_REGISTRATION_VALIDATION_FAILED", 400, undefined, {
           category: "AUTH",
           retryable: false,
-          description: "Creating an AUREX account requires accepting the Terms & Conditions and Privacy Policy.",
+          description: "Creating an AVALON account requires accepting the Terms & Conditions and Privacy Policy.",
           action: "Tick the agreement checkbox and submit the registration form again.",
           fieldErrors: { terms: "Accept the terms to continue." },
         });

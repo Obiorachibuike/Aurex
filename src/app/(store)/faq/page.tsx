@@ -4,7 +4,7 @@ import { OpenChatButton } from "@/components/store/chat-widget";
 import { PageHeader } from "@/components/ui/bits";
 import { listKnowledge } from "@/services/ai/knowledge";
 
-export const metadata: Metadata = { title: "Frequently asked questions", description: "Answers about ordering, payment, delivery, compatibility, warranty and returns at AUREX.", alternates: { canonical: "/faq" } };
+export const metadata: Metadata = { title: "Frequently asked questions", description: "Answers about ordering, payment, delivery, compatibility, warranty and returns at AVALON.", alternates: { canonical: "/faq" } };
 
 export default async function FaqPage() {
   const faqs = await listKnowledge("FAQ");

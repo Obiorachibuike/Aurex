@@ -110,7 +110,7 @@ function throwForInactiveSession(state: Exclude<SessionInspection, { status: "ac
       category: "AUTH",
       retryable: false,
       description: "Your account is currently suspended.",
-      action: "Contact AUREX support for assistance.",
+      action: "Contact AVALON support for assistance.",
     });
   }
   throw new UnauthorizedError();

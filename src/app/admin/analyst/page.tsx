@@ -18,7 +18,7 @@ export default async function AnalystAdmin() {
     <>
       <AdminHeader
         title="AI business analyst"
-        description="Ask questions about your own AUREX data. The assistant can only reach figures through permission-checked tools that query real records — it never sees raw tables, and it cannot reach data your role cannot."
+        description="Ask questions about your own AVALON data. The assistant can only reach figures through permission-checked tools that query real records — it never sees raw tables, and it cannot reach data your role cannot."
         actions={<Link className="btn btn-ghost" href="/admin/finance">Finance</Link>}
       />
 

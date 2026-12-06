@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { OpenChatButton } from "@/components/store/chat-widget";
 import { ProductGrid } from "@/components/store/product-card";
 import { Stars } from "@/components/ui/bits";
+import { BRAND } from "@/lib/brand";
 import { getViewer } from "@/lib/viewer";
 import { latestReviews } from "@/services/account";
 import { listCategoryRecords, searchProducts, type ProductCardView } from "@/services/catalog";
@@ -60,12 +61,12 @@ export default async function HomePage() {
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
           <div className="animate-fade-up">
             <p className="eyebrow mb-4 inline-flex items-center gap-2">
-              <span className="h-px w-8 bg-gold" aria-hidden /> A KodexTeck Company
+              <span className="h-px w-8 bg-gold" aria-hidden /> {BRAND.descriptor} · {BRAND.company}
             </p>
             <h1 className="text-[2.6rem] leading-[1.02] font-semibold sm:text-6xl lg:text-7xl">
               Built for <span className="text-gold-gradient">Performance.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">Tested replacement parts and electronic components for the phones Nigeria runs on. Matched to your exact model, backed by warranty, delivered nationwide.</p>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">AVALON unites storefront, POS, inventory, orders, payments and customers in one premium commerce platform — with tested parts, model-matched compatibility and nationwide delivery.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/products" className="btn btn-gold btn-lg">
                 Shop parts <ArrowRight className="size-4" aria-hidden />
@@ -113,7 +114,7 @@ export default async function HomePage() {
       </section>
 
       {/* Trust */}
-      <section className="border-b border-line bg-surface" aria-label="Why shop with AUREX">
+      <section className="border-b border-line bg-surface" aria-label="Why shop with AVALON">
         <ul className="container-x grid grid-cols-2 gap-x-4 gap-y-5 py-6 text-sm lg:grid-cols-4">
           {[
             [PackageCheck, "Tested before dispatch", "Every part is quality-checked"],
@@ -166,7 +167,7 @@ export default async function HomePage() {
           <div className="relative grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
             <div>
               <p className="eyebrow mb-2 inline-flex items-center gap-2">
-                <Sparkles className="size-3.5" aria-hidden /> AUREX Assistant
+                <Sparkles className="size-3.5" aria-hidden /> AVALON Assistant
               </p>
               <h2 className="text-2xl font-semibold sm:text-3xl">Not sure which part fits? Just ask.</h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">Tell the assistant your phone model and what is broken. It checks live stock and prices, confirms compatibility, builds your cart and can place the order for you — you only pay on the secure payment page.</p>

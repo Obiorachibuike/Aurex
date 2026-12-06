@@ -96,7 +96,7 @@ export function makeDeviceKey(prefix = "pos", random: () => string = () => crypt
 }
 
 /**
- * Local receipt reference for the printed slip. It is intentionally **not** an AUREX order number:
+ * Local receipt reference for the printed slip. It is intentionally **not** an AVALON order number:
  * the real number only exists once the server accepts the sale.
  */
 export function localReceiptReference(sequence: number, at: Date = new Date()): string {
@@ -241,7 +241,7 @@ export function classifySyncFailure(input: { status: number; code?: string | nul
     return { retry: true, pauseAutoSync: false, reason: "The server is rate-limiting sync requests. Retrying with a longer delay." };
   }
   if (status >= 500) {
-    return { retry: true, pauseAutoSync: false, reason: "The AUREX server did not respond correctly. The sale is kept in the queue." };
+    return { retry: true, pauseAutoSync: false, reason: "The AVALON server did not respond correctly. The sale is kept in the queue." };
   }
   if (code && RETRYABLE_CODES.has(code)) {
     return { retry: true, pauseAutoSync: false, reason: message || `${code.replace(/_/g, " ").toLowerCase()} — will retry.` };
@@ -259,7 +259,7 @@ export function isConfirmed(sale: QueuedSale): boolean {
 }
 
 /**
- * Sums the cash this device has taken that AUREX has not accepted yet.
+ * Sums the cash this device has taken that AVALON has not accepted yet.
  *
  * A rejected sale is included on purpose: the drawer is still holding that money and the goods may
  * already have left the counter, so the figure a cashier reconciles against must not quietly drop

@@ -66,7 +66,7 @@ function openDb(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new OfflineStorageError("Could not open the offline POS database.", "READ"));
-    request.onblocked = () => reject(new OfflineStorageError("Another AUREX POS tab is holding the offline database. Close it and reload.", "READ"));
+    request.onblocked = () => reject(new OfflineStorageError("Another AVALON POS tab is holding the offline database. Close it and reload.", "READ"));
   });
 }
 

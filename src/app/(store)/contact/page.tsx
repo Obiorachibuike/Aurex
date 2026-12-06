@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/bits";
 import { getViewer } from "@/lib/viewer";
 import { getSetting } from "@/services/settings";
 
-export const metadata: Metadata = { title: "Contact us", description: "Contact AUREX support for help with orders, compatibility, wholesale and warranty.", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: "Contact us", description: "Contact AVALON support for help with orders, compatibility, wholesale and warranty.", alternates: { canonical: "/contact" } };
 
 export default async function ContactPage() {
   const [store, { user }] = await Promise.all([getSetting("store"), getViewer()]);
@@ -38,7 +38,7 @@ export default async function ContactPage() {
           </ul>
           <div className="panel p-6">
             <p className="font-medium">Need an answer now?</p>
-            <p className="mt-1.5 text-sm text-muted">The AUREX assistant can check stock, compatibility and order status instantly, and hand over to a person when needed.</p>
+            <p className="mt-1.5 text-sm text-muted">The AVALON assistant can check stock, compatibility and order status instantly, and hand over to a person when needed.</p>
             <OpenChatButton className="btn btn-outline mt-4 w-full">Chat with the assistant</OpenChatButton>
           </div>
         </aside>

@@ -48,7 +48,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const isPreview = staffPreview && product.status !== "ACTIVE";
   const [reviews, related, wishlist] = await Promise.all([getProductReviews(product.id), getRelatedProducts(product, pricing), user ? wishlistProductIds(user.id) : Promise.resolve([] as string[])]);
   const waNumber = (store.whatsapp || store.supportPhone || "").replace(/[^\d]/g, "").replace(/^0/, "234");
-  const waText = encodeURIComponent(`Hi AUREX, I'm interested in "${product.name}" (${env.appUrl}/products/${product.slug}). Is it available and compatible with my device?`);
+  const waText = encodeURIComponent(`Hi AVALON, I'm interested in "${product.name}" (${env.appUrl}/products/${product.slug}). Is it available and compatible with my device?`);
   const waUrl = waNumber ? `https://wa.me/${waNumber}?text=${waText}` : null;
 
   const url = `${env.appUrl}/products/${product.slug}`;
@@ -65,7 +65,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       category: pub.category.name,
       ...(pub.brand ? { brand: { "@type": "Brand", name: pub.brand } } : {}),
       ...(pub.ratingCount > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: pub.ratingAvg.toFixed(1), reviewCount: pub.ratingCount } } : {}),
-      offers: { "@type": "Offer", url, priceCurrency: "NGN", price: (pub.price / 100).toFixed(2), availability: pub.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: "AUREX" } },
+      offers: { "@type": "Offer", url, priceCurrency: "NGN", price: (pub.price / 100).toFixed(2), availability: pub.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: "AVALON" } },
     },
     {
       "@context": "https://schema.org",

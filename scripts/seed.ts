@@ -14,7 +14,7 @@ async function main() {
     if (args.includes("--demo")) {
       if (process.env.VERCEL_ENV === "production" && !args.includes("--force")) throw new Error("Refusing to seed demo data into a production deployment (pass --force to override).");
       await seedDemo(db);
-      console.log(`Demo catalogue seeded. Demo logins (password ${DEMO_PASSWORD}): admin@aurex.test, customer@aurex.test, wholesale@aurex.test`);
+      console.log(`Demo catalogue seeded. Demo logins (password ${DEMO_PASSWORD}): admin@avalon.test, customer@avalon.test, wholesale@avalon.test`);
     }
   }
   await closeDb();

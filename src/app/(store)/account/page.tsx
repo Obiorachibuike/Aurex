@@ -13,7 +13,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const prefs = profile?.profile?.preferences ?? {};
   return (
     <div className="space-y-6">
-      {sp.welcome ? <p role="status" className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]">Welcome to AUREX! Your account is ready.</p> : null}
+      {sp.welcome ? <p role="status" className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]">Welcome to AVALON! Your account is ready.</p> : null}
       <section className="panel p-5 sm:p-6" aria-labelledby="recent-h">
         <div className="flex items-center justify-between">
           <h2 id="recent-h" className="text-lg font-semibold">Recent orders</h2>

@@ -152,7 +152,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
       setMeta(next);
       setCatalog(items);
     } catch {
-      setError({ message: "Catalogue refresh failed", description: "No connection to AUREX. Selling offline from the cached catalogue." });
+      setError({ message: "Catalogue refresh failed", description: "No connection to AVALON. Selling offline from the cached catalogue." });
     } finally {
       setRefreshingCatalog(false);
     }
@@ -250,7 +250,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
         setMeta(nextMeta);
         await writeMeta(nextMeta).catch(() => undefined);
       } catch {
-        const rolledBack = queue.map((s) => (keys.has(s.idempotencyKey) ? { ...s, status: "PENDING" as const, attempts: s.attempts + 1, lastError: "No connection to AUREX." } : s));
+        const rolledBack = queue.map((s) => (keys.has(s.idempotencyKey) ? { ...s, status: "PENDING" as const, attempts: s.attempts + 1, lastError: "No connection to AVALON." } : s));
         setQueue(rolledBack);
         await putSales(rolledBack.filter((s) => keys.has(s.idempotencyKey))).catch(() => undefined);
       } finally {
@@ -389,7 +389,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
         <div>
           <h2 className="text-sm font-semibold">Offline register</h2>
           <p className="text-xs text-muted">
-            Cash sales captured on this device. They are posted to AUREX — with real stock checks and the real order number — when a connection returns.
+            Cash sales captured on this device. They are posted to AVALON — with real stock checks and the real order number — when a connection returns.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -617,7 +617,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
                 <span className="badge badge-gold">Awaiting sync</span>
               </div>
               <p className="mt-1 text-xs text-muted">
-                {lastSale.sale.lines.length} line(s) · {formatMoney(lastSale.sale.total)} cash. VAT is calculated by AUREX when this posts. Print this slip and mark it
+                {lastSale.sale.lines.length} line(s) · {formatMoney(lastSale.sale.total)} cash. VAT is calculated by AVALON when this posts. Print this slip and mark it
                 <strong> NOT YET POSTED</strong>.
               </p>
             </div>
@@ -654,7 +654,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
                 <th>Lines</th>
                 <th>Total</th>
                 <th>Status</th>
-                <th>Notes from AUREX</th>
+                <th>Notes from AVALON</th>
                 <th />
               </tr>
             </thead>
@@ -726,7 +726,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
               {!queue.length ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-muted">
-                    No sales kept on this device. Anything you complete offline appears here until AUREX confirms it.
+                    No sales kept on this device. Anything you complete offline appears here until AVALON confirms it.
                   </td>
                 </tr>
               ) : null}

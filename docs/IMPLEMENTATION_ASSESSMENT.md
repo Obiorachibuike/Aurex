@@ -1,9 +1,9 @@
-# AUREX Repository Assessment and Implementation Plan
+# AVALON Repository Assessment and Implementation Plan
 
 **Assessment date:** 29 November 2026
-**Repository:** `Obiorachibuike/Aurex`
+**Repository:** `Obiorachibuike/Avalon`
 **Inspected base:** `b6a4ebfe530dfa8721f75dcfefa850ba21412ec2` (`main`)
-**Working branch:** `arena/535903ce-aurex` (Arena-managed; kept in place)
+**Working branch:** `arena/535903ce-avalon` (Arena-managed; kept in place)
 
 ## Repository and delivery-state inspection
 

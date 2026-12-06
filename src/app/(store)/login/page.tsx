@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <SubmitButton className="w-full" pendingLabel="Signing in…">Sign in</SubmitButton>
       </ActionForm>
       <p className="mt-5 text-center text-sm text-muted">
-        New to AUREX? <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="link">Create an account</Link>
+        New to AVALON? <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="link">Create an account</Link>
       </p>
     </div>
   );

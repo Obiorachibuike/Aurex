@@ -1,6 +1,6 @@
-# AUREX — Built for Performance.
+# AVALON — Premium Commerce & Retail Management Platform
 
-**A KodexTeck Company.** An online store for mobile phone replacement parts and electronic components in Nigeria, with retail and wholesale pricing, device-compatibility search, Paystack/Flutterwave payments, an admin dashboard and an AI sales assistant.
+**A KodexTeck Company.** AVALON unifies a premium online storefront, point of sale, inventory, orders, payments, customers and reporting in one commerce platform. It ships with retail and wholesale pricing, device-compatibility search, Paystack/Flutterwave payments, branch-aware operations, an admin dashboard and an AI sales assistant.
 
 - [What is included](#what-is-included)
 - [Run it on your computer](#run-it-on-your-computer)
@@ -21,15 +21,15 @@
 
 **Wholesale** — customers apply, staff approve. Only approved accounts see wholesale prices, and only at or above each product's minimum quantity. Extra bulk tiers and customer groups are supported.
 
-**Admin** (`/admin`) — a grouped, collapsible sidebar (Overview, Product Management, Sales and Orders, Inventory, Customers, Business Management, Finance, Marketing, System) with breadcrumbs, global search, quick actions, a notification centre, recently visited pages and a **View Website** shortcut. The dashboard and the new **Analytics** page (`/admin/analytics`) show live revenue, orders, products, customers, inventory value, low/out-of-stock counts, recent orders/payments and best sellers, with Today / Yesterday / This week / This month / This year / Custom range filters. Orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log are all included. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash, terminal, transfer and split sales, and print a receipt. Beneath it sits an **offline register**: the catalogue, the basket and every completed cash sale are kept in IndexedDB on the device, so the till keeps trading with no internet and posts the queue to AUREX when the connection returns — see [Offline POS](docs/OFFLINE_POS.md). Cash drawers open and close at `/admin/shifts` with an expected-versus-counted reconciliation, and stock is tracked per branch and warehouse.
+**Admin** (`/admin`) — a grouped, collapsible sidebar (Overview, Product Management, Sales and Orders, Inventory, Customers, Business Management, Finance, Marketing, System) with breadcrumbs, global search, quick actions, a notification centre, recently visited pages and a **View Website** shortcut. The dashboard and the new **Analytics** page (`/admin/analytics`) show live revenue, orders, products, customers, inventory value, low/out-of-stock counts, recent orders/payments and best sellers, with Today / Yesterday / This week / This month / This year / Custom range filters. Orders and fulfilment, payments and refunds, products, categories/brands/device models, inventory with a movement log, customers and roles, wholesale approvals and price rules, coupons, review moderation, delivery zones and fees, support tickets, AI assistant settings/knowledge base/conversations, store settings and an audit log are all included. The protected **Point of Sale** (`/admin/pos`) uses the same product variants, order records, payment ledger and inventory movements as online sales. Cashiers can scan barcodes or search manually into one cart, complete cash, terminal, transfer and split sales, and print a receipt. Beneath it sits an **offline register**: the catalogue, the basket and every completed cash sale are kept in IndexedDB on the device, so the till keeps trading with no internet and posts the queue to AVALON when the connection returns — see [Offline POS](docs/OFFLINE_POS.md). Cash drawers open and close at `/admin/shifts` with an expected-versus-counted reconciliation, and stock is tracked per branch and warehouse.
 
 **Automatic SKUs** — new products and variants get a unique `AUR-{PREFIX}-000001` SKU on save (prefix from the category's configurable SKU prefix, e.g. `PHN` for Phones, `ACC` for Accessories). Numbers come from a transactional per-prefix sequence, so concurrent creation can never collide and a deleted product's SKU is never reused. Editing a product never changes its SKU; admins can still override a SKU manually (uniqueness is enforced), and bulk imports allocate sequence SKUs for rows without one.
 
-**Bulk product import** — Admin › Products › Bulk Product Import accepts a minimum spreadsheet containing just product name and retail price (stock is optional). Category and brand can be omitted; missing categories are filed under the dynamically managed `Uncategorized` category, brands remain optional, and SKUs are generated automatically. Imports retain the dry-run, row validation, duplicate handling, atomic/partial execution, history and rollback workflow.
+**Bulk product import** — Admin › Products › Bulk Product Import accepts CSV, XLSX, XLS, JSON, TXT, DOCX, DOC and PDF files. A **category is required before upload** and an optional brand may be selected; the selected category applies to every imported row, and file brand values never create or override brands. Imports retain the dry-run, row-level validation and suggested fixes, category/brand revalidation, duplicate handling, atomic/partial execution, import summaries, history and rollback workflow. Existing products are never overwritten without an explicit update mode and confirmation.
 
 **Categories & brands** — categories support parents/subcategories, images, descriptions, status and a configurable SKU prefix. Brands support descriptions, logos and a many-to-many assignment to categories: when a category has assigned brands, the product form's brand dropdown only offers those brands (and the server enforces it). Deleting a category or brand with products requires choosing a replacement — products and order history are always preserved.
 
-**Themes** — Light, Dark and System (follow device) themes work across the whole app (storefront, admin, POS, checkout, forms, tables, dialogs, toasts, charts). The switcher lives in the storefront header and the admin header/profile menu; the choice persists via cookie, localStorage and the signed-in user's account, and an inline bootstrap script prevents any flash of the wrong theme.
+**AVALON design system** — a centralized metallic gold, amber, orange, bronze, black, white and slate identity with a custom AVALON monogram, accessible Light/Dark/System themes, reusable buttons, fields, tables, badges, skeletons, toasts, structured error states and confirmation dialogs. See [Branding & design system](docs/BRANDING.md) for tokens and compatibility notes.
 
 **Storefront preview** — staff can preview draft/archived products from the product list or editor (`/products/{slug}?preview=1`) exactly as customers will see them, with a banner and a one-click return to the editor. Drafts stay invisible to everyone else (404), and cart/checkout independently refuse non-active products.
 
@@ -82,9 +82,9 @@ Visit <http://localhost:3000>.
 
 | Demo account | Email | Password |
 | --- | --- | --- |
-| Super administrator | `admin@aurex.test` | `AurexDemo2026!` |
-| Retail customer | `customer@aurex.test` | `AurexDemo2026!` |
-| Approved wholesale customer | `wholesale@aurex.test` | `AurexDemo2026!` |
+| Super administrator | `admin@avalon.test` | `AvalonDemo2026!` |
+| Retail customer | `customer@avalon.test` | `AvalonDemo2026!` |
+| Approved wholesale customer | `wholesale@avalon.test` | `AvalonDemo2026!` |
 
 Demo coupons: `WELCOME10`, `FREESHIP`.
 
@@ -110,7 +110,7 @@ In **Project → Settings → Environment Variables** add at least:
 | --- | --- |
 | `DATABASE_URL` | the connection string from step 1 |
 | `AUTH_SECRET` | a long random string (`openssl rand -base64 48`) |
-| `APP_URL` | your site address, e.g. `https://www.aurex.ng` (no trailing slash) |
+| `APP_URL` | your site address, e.g. `https://www.avalon.ng` (no trailing slash) |
 | `CRON_SECRET` | a random string (`openssl rand -hex 32`) |
 | `PAYSTACK_SECRET_KEY` | from Paystack → Settings → API Keys & Webhooks |
 

@@ -1,5 +1,5 @@
 /**
- * End-to-end browser tests for the critical AUREX journeys.
+ * End-to-end browser tests for the critical AVALON journeys.
  *
  * Requires a running app with the demo catalogue and the payment simulator:
  *   ENABLE_PAYMENT_SIMULATOR=true PAYSTACK_SECRET_KEY=sk_test_simulator \
@@ -12,7 +12,7 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 import { launchBrowser } from "./browser";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const PASSWORD = "AurexDemo2026!";
+const PASSWORD = "AvalonDemo2026!";
 const SKU = "AUR-SCR-A154G-SP";
 const SLUG = "samsung-galaxy-a15-4g-display-assembly-service-pack";
 const only = process.env.E2E_ONLY?.split(",");
@@ -121,7 +121,7 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
 
   ["webhook only: payment is confirmed even when the shopper never returns to the store", async ({ fresh }) => {
     const { page } = await fresh();
-    await login(page, "customer@aurex.test");
+    await login(page, "customer@avalon.test");
     await addToCart(page, SLUG, 1);
     await checkout(page, { guest: false });
     await placeOrder(page);
@@ -134,13 +134,13 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
 
   ["wholesale: only approved accounts see and receive wholesale prices", async ({ fresh }) => {
     const retail = await fresh();
-    await login(retail.page, "customer@aurex.test");
+    await login(retail.page, "customer@avalon.test");
     await retail.page.goto(`${BASE}/products/${SLUG}`);
     assert.equal(await tid(retail.page, "wholesale-note").count(), 0, "retail customers never see wholesale pricing");
     assert.ok(!(await retail.page.content()).includes("34,000"), "wholesale price must not be in the retail page HTML");
 
     const { page } = await fresh();
-    await login(page, "wholesale@aurex.test");
+    await login(page, "wholesale@avalon.test");
     await page.goto(`${BASE}/products/${SLUG}`);
     await tid(page, "wholesale-note").waitFor();
     await page.goto(`${BASE}/cart`);
@@ -159,7 +159,7 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
     await guest.page.goto(`${BASE}/admin/orders`);
     assert.ok(!/\/admin/.test(new URL(guest.page.url()).pathname) || (await guest.page.getByText("We couldn't find that page").count()) > 0);
     const { page } = await fresh();
-    await login(page, "customer@aurex.test");
+    await login(page, "customer@avalon.test");
     const res = await page.goto(`${BASE}/admin/orders`);
     assert.equal(res?.status(), 404);
     const api = await page.request.post(`${BASE}/api/admin/upload`, { multipart: { file: { name: "x.png", mimeType: "image/png", buffer: Buffer.from("x") } }, headers: { origin: BASE } });
@@ -223,7 +223,7 @@ async function main() {
     return { ctx, page };
   };
   const { page: admin } = await fresh();
-  await login(admin, "admin@aurex.test");
+  await login(admin, "admin@avalon.test");
   assert.match(admin.url(), /\/admin/, "admin signs in to the dashboard");
 
   let failed = 0;

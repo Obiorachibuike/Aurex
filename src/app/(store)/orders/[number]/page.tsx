@@ -87,7 +87,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div>
           <p className="eyebrow mb-1.5">Order</p>
           <h1 className="font-mono text-2xl font-semibold sm:text-3xl" data-testid="order-number">{order.number}</h1>
-          <p className="mt-1.5 text-sm text-muted">Placed {formatDate(order.createdAt, true)}{order.source === "AI" ? " · via AUREX Assistant" : ""}</p>
+          <p className="mt-1.5 text-sm text-muted">Placed {formatDate(order.createdAt, true)}{order.source === "AI" ? " · via AVALON Assistant" : ""}</p>
         </div>
         <StatusBadge status={order.status} className="px-3 py-1.5 text-sm" />
       </div>

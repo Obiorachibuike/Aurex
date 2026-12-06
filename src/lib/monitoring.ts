@@ -73,7 +73,7 @@ export function reportError(error: unknown, context: Context = {}): void {
       method: "POST",
       headers: {
         "Content-Type": "application/x-sentry-envelope",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${u.username}, sentry_client=aurex/1.0`,
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${u.username}, sentry_client=avalon/1.0`,
       },
       body,
     }).catch(() => {});

@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
  */
 export async function launchBrowser(): Promise<Browser> {
   if (process.env.CHROME_PATH) return playwright.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ["--no-sandbox"] });
-  const libDir = path.join(tmpdir(), "aurex-chromium-libs");
+  const libDir = path.join(tmpdir(), "avalon-chromium-libs");
   if (!existsSync(path.join(libDir, "lib"))) {
     mkdirSync(libDir, { recursive: true });
     const pkgDir = path.resolve(path.dirname(require.resolve("@sparticuz/chromium")), "..");

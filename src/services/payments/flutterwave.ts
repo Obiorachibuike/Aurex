@@ -32,7 +32,7 @@ export const flutterwaveGateway: PaymentGateway = {
         redirect_url: input.callbackUrl,
         customer: { email: input.email, name: input.customerName, phonenumber: input.phone },
         meta: input.metadata,
-        customizations: { title: "AUREX", description: `Order ${input.metadata.order_number ?? ""}`.trim() },
+        customizations: { title: "AVALON", description: `Order ${input.metadata.order_number ?? ""}`.trim() },
       }),
     });
     return { authorizationUrl: data.link };

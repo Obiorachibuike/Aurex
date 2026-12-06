@@ -2,13 +2,18 @@ import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AvalonMark } from "@/components/brand/avalon-mark";
+import { BRAND } from "@/lib/brand";
 import { cn, formatMoney } from "@/lib/utils";
 
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn("inline-flex flex-col leading-none", className)}>
-      <span className="text-gold-gradient text-[1.45rem] font-extrabold tracking-[0.32em]">AUREX</span>
-      {compact ? null : <span className="mt-1 text-[0.5rem] font-medium tracking-[0.34em] text-muted uppercase">A KodexTeck Company</span>}
+    <span className={cn("inline-flex items-center gap-2.5 leading-none", className)}>
+      <AvalonMark className="size-8 sm:size-9" />
+      <span className="flex flex-col leading-none">
+        <span className="text-[1.15rem] font-extrabold tracking-[0.24em] text-gold-bright sm:text-[1.3rem]">{BRAND.name}</span>
+        {compact ? null : <span className="mt-1 text-[0.45rem] font-semibold tracking-[0.19em] text-muted uppercase">Premium Commerce · {BRAND.company}</span>}
+      </span>
     </span>
   );
 }
@@ -20,7 +25,7 @@ export function ProductImage({ src, alt, sizes, priority, className }: { src: st
   if (!src) {
     return (
       <div className={cn("flex size-full items-center justify-center bg-surface text-[0.65rem] tracking-[0.3em] text-faint", className)} role="img" aria-label={alt}>
-        AUREX
+        {BRAND.name}
       </div>
     );
   }

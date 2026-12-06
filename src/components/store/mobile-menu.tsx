@@ -38,7 +38,7 @@ export function MobileMenu({ categories, signedIn, isStaff }: { categories: { na
                 {c.name}
               </Link>
             ))}
-            <p className="eyebrow px-3 pt-5 pb-1">AUREX</p>
+            <p className="eyebrow px-3 pt-5 pb-1">AVALON</p>
             {[
               ["/wholesale", "Wholesale"],
               ["/track", "Track an order"],

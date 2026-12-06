@@ -115,7 +115,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string |
           // eslint-disable-next-line @next/next/no-img-element -- the gallery swaps sources client-side; the first image is preloaded by the page
           <img src={current.url} alt={current.alt ?? name} className="absolute inset-0 size-full object-cover" fetchPriority="high" />
         ) : (
-          <div className="flex size-full items-center justify-center text-xs tracking-[0.3em] text-faint">AUREX</div>
+          <div className="flex size-full items-center justify-center text-xs tracking-[0.3em] text-faint">AVALON</div>
         )}
       </div>
       {images.length > 1 ? (

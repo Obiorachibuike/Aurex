@@ -5,7 +5,7 @@ import { trackOrderAction } from "@/actions/checkout";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "Track your order", description: "Check the status of your AUREX order with your order number and email address.", alternates: { canonical: "/track" } };
+export const metadata: Metadata = { title: "Track your order", description: "Check the status of your AVALON order with your order number and email address.", alternates: { canonical: "/track" } };
 
 export default async function TrackPage() {
   const { user } = await getViewer();
