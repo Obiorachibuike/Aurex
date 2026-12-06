@@ -391,10 +391,10 @@ export async function builtinTurn(text: string, ctx: ToolContext, exec: Exec): P
     if (products.length) return { text: `Here's what I found:\n${describeProducts(products)}\n\nWould you like to add any of these to your cart?` };
   }
 
-  if (/^(hi|hello|hey|good (morning|afternoon|evening|day)|howdy)\b/.test(lower) || norm.length === 0) return { text: "Hello! I'm the AUREX shopping assistant. Tell me your phone model and the part you need — for example \"screen for Samsung A15\" — and I'll find what fits, check stock and help you order. I can also answer questions about delivery, warranty, returns and your orders." };
+  if (/^(hi|hello|hey|good (morning|afternoon|evening|day)|howdy)\b/.test(lower) || norm.length === 0) return { text: "Hello! I'm the AVALON shopping assistant. Tell me your phone model and the part you need — for example \"screen for Samsung A15\" — and I'll find what fits, check stock and help you order. I can also answer questions about delivery, warranty, returns and your orders." };
   if (/\b(thanks|thank you|thank u|cheers)\b/.test(lower)) return { text: "You're welcome! Is there anything else I can help you with?" };
 
-  return { text: "I'm sorry, I don't have reliable information on that, and I don't want to guess. I can connect you with a human AUREX agent — just say \"talk to an agent\" — or you can tell me your phone model and the part you need.", unresolved: true };
+  return { text: "I'm sorry, I don't have reliable information on that, and I don't want to guess. I can connect you with a human AVALON agent — just say \"talk to an agent\" — or you can tell me your phone model and the part you need.", unresolved: true };
 }
 
 function singular(categoryName: string): string {

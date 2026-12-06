@@ -314,7 +314,7 @@ let dummyHash: Promise<string> | null = null;
 export async function authenticate(emailInput: string, password: string) {
   const email = normalizeEmail(emailInput);
   const [user] = await db.select().from(users).where(and(sql`lower(${users.email}) = ${email}`, isNull(users.deletedAt))).limit(1);
-  const targetHash = user?.passwordHash ?? (await (dummyHash ??= safeHashPassword("aurex-dummy-password")));
+  const targetHash = user?.passwordHash ?? (await (dummyHash ??= safeHashPassword("avalon-dummy-password")));
   const ok = await safeVerifyPassword(password, targetHash);
   if (!user || !ok) {
     throw new AppError("Incorrect email or password.", "INVALID_CREDENTIALS", 401, undefined, {
@@ -343,7 +343,7 @@ export async function authenticate(emailInput: string, password: string) {
       category: "AUTH",
       retryable: false,
       description: "Access for this account has been suspended by an administrator.",
-      action: "Contact AUREX customer support for help restoring access.",
+      action: "Contact AVALON customer support for help restoring access.",
     });
   }
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));

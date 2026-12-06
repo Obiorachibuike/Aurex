@@ -229,7 +229,7 @@ function defaultMetaForCode(code: string, status: number): { description?: strin
       category: "AUTH",
       retryable: false,
       description: "This account has been suspended by an administrator and cannot start new sessions.",
-      action: "Contact AUREX support for assistance with your account.",
+      action: "Contact AVALON support for assistance with your account.",
     };
   }
   if (code.startsWith("ENV_")) {

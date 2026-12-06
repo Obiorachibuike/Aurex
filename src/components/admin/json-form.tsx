@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type ComponentProps, type 
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/ui/error-alert";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ActionState } from "@/lib/action";
 import { cn } from "@/lib/utils";
 
@@ -108,20 +109,42 @@ function parseValue(value: FormDataEntryValue): unknown {
 
 export function Submit({ children, className, confirm, ...rest }: { confirm?: string } & ComponentProps<"button">) {
   const { pending } = useFormStatus();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   return (
-    <button
-      type="submit"
-      {...rest}
-      className={cn("btn btn-gold", className)}
-      disabled={pending || rest.disabled}
-      aria-busy={pending}
-      onClick={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
-        rest.onClick?.(e);
-      }}
-    >
-      {pending ? "Working…" : children}
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="submit"
+        {...rest}
+        className={cn("btn btn-gold", className)}
+        disabled={pending || rest.disabled}
+        aria-busy={pending}
+        onClick={(e) => {
+          if (confirm && !e.defaultPrevented) {
+            e.preventDefault();
+            setConfirmOpen(true);
+            return;
+          }
+          rest.onClick?.(e);
+        }}
+      >
+        {pending ? "Working…" : children}
+      </button>
+      {confirm ? (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="Please confirm this action"
+          description={confirm}
+          confirmLabel="Yes, continue"
+          onConfirm={() => {
+            setConfirmOpen(false);
+            buttonRef.current?.form?.requestSubmit();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

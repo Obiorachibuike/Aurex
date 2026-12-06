@@ -25,7 +25,7 @@ not re-downloaded). With that cache the cashier can:
   restarting the browser or a power cut;
 - print a receipt carrying a local reference of the form `OFF-260304-0007`.
 
-That reference is deliberately **not** an AUREX order number. The real order number only exists once
+That reference is deliberately **not** an AVALON order number. The real order number only exists once
 the server has accepted the sale. Until then the queue row reads *Awaiting sync* and the on-screen
 receipt says the VAT split is calculated when it posts.
 

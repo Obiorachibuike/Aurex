@@ -1,8 +1,8 @@
 {
-  "name": "aurex",
+  "name": "avalon",
   "version": "1.0.0",
   "private": true,
-  "description": "AUREX — AI-powered e-commerce platform for mobile parts and electronics components. A KodexTeck Company.",
+  "description": "AVALON \u2014 Premium Commerce & Retail Management Platform. Unified storefront, POS, inventory, orders, payments, customers and reporting. A KodexTeck Company.",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "next build",

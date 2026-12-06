@@ -11,7 +11,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const title = PAGES[slug];
-  return title ? { title, description: `AUREX ${title.toLowerCase()} — clear terms for customers across Nigeria.`, alternates: { canonical: `/policies/${slug}` } } : { title: "Not found" };
+  return title ? { title, description: `AVALON ${title.toLowerCase()} — clear terms for customers across Nigeria.`, alternates: { canonical: `/policies/${slug}` } } : { title: "Not found" };
 }
 
 /** Policy pages are rendered from the same admin-editable knowledge base the AI assistant answers from. */

@@ -1,7 +1,7 @@
-# AUREX Production Upgrade Audit
+# AVALON Production Upgrade Audit
 
-Date: 2026-11-23  
-Branch: `arena/81cde629-aurex`  
+Date: 2026-11-23
+Branch: `arena/81cde629-avalon`
 Base: `ad2d6faa515a82bec6cd4e5fdcd7964c46ad6b16` (main)
 
 ## 1. Repository Audit Summary

@@ -103,7 +103,7 @@ export function validateAuthSecret(
   options: { strict?: boolean; source?: NodeJS.ProcessEnv } = {},
 ): string {
   const source = options.source ?? process.env;
-  const strict = options.strict ?? (isProductionEnv(source) && source.AUREX_ALLOW_WEAK_SECRET !== "true");
+  const strict = options.strict ?? (isProductionEnv(source) && (source.AVALON_ALLOW_WEAK_SECRET !== "true" && source.AUREX_ALLOW_WEAK_SECRET !== "true"));
   const s = rawSecret?.trim() ?? "";
   if (!s) {
     if (strict) {
@@ -278,7 +278,7 @@ export function inspectEnvironment(source: NodeJS.ProcessEnv = process.env): Env
       severity: "error",
       code: "ENV_APP_URL_INVALID",
       message: prod ? "APP_URL must be a valid https:// URL in production." : "APP_URL must be a valid http:// or https:// URL.",
-      action: "Update APP_URL to a valid canonical origin (e.g. https://aurex-lake.vercel.app).",
+      action: "Update APP_URL to a valid canonical origin (e.g. https://avalon-lake.vercel.app).",
     });
   } else {
     items.push({
@@ -425,7 +425,7 @@ export function inspectEnvironment(source: NodeJS.ProcessEnv = process.env): Env
     valid: true,
     severity: "ok",
     code: anyAiKey ? "ENV_OK" : "ENV_AI_BUILTIN_FALLBACK",
-    message: anyAiKey ? "External LLM provider key is configured." : "No external LLM key configured; deterministic built-in AUREX assistant engine is active.",
+    message: anyAiKey ? "External LLM provider key is configured." : "No external LLM key configured; deterministic built-in AVALON assistant engine is active.",
   });
 
   // 9. Upstash Redis Rate Limiting
@@ -544,7 +544,7 @@ export const env = {
   },
   resend: {
     get apiKey() { return process.env.RESEND_API_KEY?.trim() ?? ""; },
-    get from() { return process.env.EMAIL_FROM?.trim() || "AUREX <orders@aurex.ng>"; },
+    get from() { return process.env.EMAIL_FROM?.trim() || "AVALON <orders@avalon.ng>"; },
   },
   whatsapp: {
     get accessToken() { return process.env.WHATSAPP_ACCESS_TOKEN?.trim() ?? ""; },

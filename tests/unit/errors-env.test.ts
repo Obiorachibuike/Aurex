@@ -176,7 +176,7 @@ describe("PostgreSQL & Drizzle error classification (17 failure modes)", () => {
 
 describe("redaction & standard error response contract", () => {
   it("redacts database credentials, API keys, and bearer tokens from text", () => {
-    const fakePgUri = ["postgresql://", "dbuser", ":", "SyntheticExample99", "@ep-cool.neon.tech/aurex"].join("");
+    const fakePgUri = ["postgresql://", "dbuser", ":", "SyntheticExample99", "@ep-cool.neon.tech/avalon"].join("");
     const fakeSecretKey = ["sk", "live", "syntheticRedactionCheck01"].join("_");
     const fakeBearer = ["Bearer ", "eySyntheticHeader", ".payload.sig"].join("");
     const dirty = `Error connecting to ${fakePgUri} with ${fakeSecretKey} and Authorization: ${fakeBearer}`;
@@ -228,14 +228,14 @@ describe("main administrator email configuration", () => {
     expect(getMainAdminEmail({})).toBe("obiorachibuike22@gmail.com");
     expect(isMainAdminEmail("obiorachibuike22@gmail.com", {})).toBe(true);
     expect(isMainAdminEmail("  OBIORACHIBUIKE22@GMAIL.COM  ", {})).toBe(true);
-    expect(isMainAdminEmail("admin@aurex.test", {})).toBe(false);
+    expect(isMainAdminEmail("admin@avalon.test", {})).toBe(false);
     expect(isMainAdminEmail("", {})).toBe(false);
     expect(isMainAdminEmail(null, {})).toBe(false);
   });
 
   it("supports valid MAIN_ADMIN_EMAIL override and ignores invalid values", () => {
-    expect(getMainAdminEmail({ MAIN_ADMIN_EMAIL: " Owner@Aurex.ng " })).toBe("owner@aurex.ng");
-    expect(isMainAdminEmail("owner@aurex.ng", { MAIN_ADMIN_EMAIL: "Owner@Aurex.ng" })).toBe(true);
+    expect(getMainAdminEmail({ MAIN_ADMIN_EMAIL: " Owner@Avalon.ng " })).toBe("owner@avalon.ng");
+    expect(isMainAdminEmail("owner@avalon.ng", { MAIN_ADMIN_EMAIL: "Owner@Avalon.ng" })).toBe(true);
     expect(getMainAdminEmail({ MAIN_ADMIN_EMAIL: "not-an-email" })).toBe("obiorachibuike22@gmail.com");
   });
 });

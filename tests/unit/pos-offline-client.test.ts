@@ -89,7 +89,7 @@ describe("offline POS money maths", () => {
 });
 
 describe("offline identifiers and receipts", () => {
-  it("labels a local receipt as offline, never as an AUREX order number", () => {
+  it("labels a local receipt as offline, never as an AVALON order number", () => {
     const ref = localReceiptReference(7, new Date("2026-03-04T10:00:00Z"));
     expect(ref).toBe("OFF-260304-0007");
     expect(ref).not.toMatch(/^AUR-/);

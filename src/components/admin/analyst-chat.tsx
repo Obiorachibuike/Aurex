@@ -128,7 +128,7 @@ export function AnalystChat({ providerConfigured, provider }: { providerConfigur
         <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {!messages.length ? (
             <div className="py-8 text-center">
-              <p className="text-sm text-muted">Ask about your actual AUREX data. Every figure comes from a real record.</p>
+              <p className="text-sm text-muted">Ask about your actual AVALON data. Every figure comes from a real record.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
                   <button key={s} type="button" className="btn btn-outline btn-sm" onClick={() => send(s, conversationId)} disabled={pending}>

@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/bits";
 import { getViewer } from "@/lib/viewer";
 import { getKnowledgeDoc } from "@/services/ai/knowledge";
 
-export const metadata: Metadata = { title: "Wholesale for repair shops & resellers", description: "Apply for an AUREX wholesale account: trade pricing, bulk discounts and a dedicated order history for phone repair businesses.", alternates: { canonical: "/wholesale" } };
+export const metadata: Metadata = { title: "Wholesale for repair shops & resellers", description: "Apply for an AVALON wholesale account: trade pricing, bulk discounts and a dedicated order history for phone repair businesses.", alternates: { canonical: "/wholesale" } };
 
 export default async function WholesalePage() {
   const [{ user }, doc] = await Promise.all([getViewer(), getKnowledgeDoc("wholesale-policy")]);
@@ -31,7 +31,7 @@ export default async function WholesalePage() {
           <aside className="panel h-fit p-6">
             <h2 className="text-lg font-semibold">How to apply</h2>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
-              <li>Create a free AUREX account.</li>
+              <li>Create a free AVALON account.</li>
               <li>Tell us about your business.</li>
               <li>We review and reply, usually within 2 business days.</li>
               <li>Wholesale prices appear automatically when you sign in.</li>

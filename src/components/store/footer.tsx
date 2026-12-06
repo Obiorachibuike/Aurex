@@ -8,7 +8,7 @@ import { getSetting } from "@/services/settings";
 const COLS: [string, [string, string][]][] = [
   ["Shop", [["/products", "All products"], ["/products?category=screens", "Screens"], ["/products?category=batteries", "Batteries"], ["/products?category=charging-ports", "Charging ports"], ["/products?sort=newest", "New arrivals"], ["/products?sale=1", "Offers"]]],
   ["Support", [["/track", "Track an order"], ["/faq", "FAQ"], ["/policies/shipping", "Shipping & delivery"], ["/policies/returns", "Returns & refunds"], ["/policies/warranty", "Warranty"], ["/contact", "Contact us"]]],
-  ["Company", [["/about", "About AUREX"], ["/wholesale", "Wholesale"], ["/policies/privacy", "Privacy policy"], ["/policies/terms", "Terms & conditions"], ["/account", "My account"]]],
+  ["Company", [["/about", "About AVALON"], ["/wholesale", "Wholesale"], ["/policies/privacy", "Privacy policy"], ["/policies/terms", "Terms & conditions"], ["/account", "My account"]]],
 ];
 
 export async function Footer() {

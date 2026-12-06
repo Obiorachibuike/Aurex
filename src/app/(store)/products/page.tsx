@@ -52,7 +52,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const canonical = cat && !f.q && !dev ? `/products?category=${cat.slug}` : "/products";
   // Filtered / searched / paginated views are not indexed; category pages are.
   const filtered = !!(f.q || f.device || f.brand || f.min || f.max || f.stock || f.sale || f.featured || f.sort || f.page > 1);
-  return { title, description: `Shop ${title.toLowerCase()} at AUREX — tested parts with warranty and delivery across Nigeria.`, alternates: { canonical }, robots: filtered ? { index: false, follow: true } : undefined };
+  return { title, description: `Shop ${title.toLowerCase()} at AVALON — tested parts with warranty and delivery across Nigeria.`, alternates: { canonical }, robots: filtered ? { index: false, follow: true } : undefined };
 }
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SP> }) {

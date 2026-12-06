@@ -1,11 +1,12 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useActionState, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/action";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorAlert } from "./error-alert";
 
 type FormAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
@@ -92,20 +93,42 @@ export function SubmitButton({
   ...rest
 }: { confirm?: string; pendingLabel?: string } & ComponentProps<"button">) {
   const { pending } = useFormStatus();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   return (
-    <button
-      type="submit"
-      {...rest}
-      className={cn("btn btn-gold", className)}
-      disabled={pending || rest.disabled}
-      aria-busy={pending}
-      onClick={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
-        rest.onClick?.(e);
-      }}
-    >
-      {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-      {pending && pendingLabel ? pendingLabel : children}
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="submit"
+        {...rest}
+        className={cn("btn btn-gold", className)}
+        disabled={pending || rest.disabled}
+        aria-busy={pending}
+        onClick={(e) => {
+          if (confirm && !e.defaultPrevented) {
+            e.preventDefault();
+            setConfirmOpen(true);
+            return;
+          }
+          rest.onClick?.(e);
+        }}
+      >
+        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+        {pending && pendingLabel ? pendingLabel : children}
+      </button>
+      {confirm ? (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="Please confirm this action"
+          description={confirm}
+          confirmLabel="Yes, continue"
+          onConfirm={() => {
+            setConfirmOpen(false);
+            buttonRef.current?.form?.requestSubmit();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

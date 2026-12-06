@@ -96,7 +96,7 @@ const fail = (message: string): ToolResult => ({ ok: false, data: { error: messa
 
 export const TOOLS = {
   search_products: tool({
-    description: "Search the live AUREX catalogue. Use device_id (from check_product_compatibility) whenever the customer names a phone model, so only parts that truly fit are returned.",
+    description: "Search the live AVALON catalogue. Use device_id (from check_product_compatibility) whenever the customer names a phone model, so only parts that truly fit are returned.",
     schema: z.object({ query: z.string().trim().max(120).optional().describe("Free text, e.g. 'battery' or 'A15 4G screen'"), device_id: uuid.optional(), category: z.string().trim().max(60).optional().describe("Category slug"), in_stock_only: z.boolean().optional() }),
     async run(a, ctx) {
       const pctx = pricingContextFor(ctx.user);
@@ -122,11 +122,11 @@ export const TOOLS = {
   }),
 
   check_product_compatibility: tool({
-    description: "Resolve a phone model the customer mentioned to AUREX device records, and optionally check whether a specific product fits it. Compatibility comes only from structured records — never guess from product names.",
+    description: "Resolve a phone model the customer mentioned to AVALON device records, and optionally check whether a specific product fits it. Compatibility comes only from structured records — never guess from product names.",
     schema: z.object({ device: z.string().trim().min(1).max(80).describe("What the customer said, e.g. 'Samsung A15'"), product_id: uuid.optional() }),
     async run(a, ctx) {
       const res = resolveDevice(a.device, await listDeviceRecords());
-      if (res.status === "none") return ok({ status: "unknown_device", message: "This device is not in the AUREX compatibility database. Do not recommend parts for it; offer human support." });
+      if (res.status === "none") return ok({ status: "unknown_device", message: "This device is not in the AVALON compatibility database. Do not recommend parts for it; offer human support." });
       if (res.status === "ambiguous") return ok({ status: "ambiguous", message: "Ask the customer which exact model they have.", candidates: res.candidates.map((d) => ({ device_id: d.id, name: deviceLabel(d), model_numbers: d.modelNumbers })) }, [{ type: "options", options: res.candidates.map((d) => ({ label: deviceLabel(d), value: deviceLabel(d) })) }]);
       const out: Record<string, unknown> = { status: "resolved", device_id: res.device.id, name: deviceLabel(res.device), model_numbers: res.device.modelNumbers };
       if (a.product_id) {
@@ -345,7 +345,7 @@ export const TOOLS = {
   }),
 
   request_human_support: tool({
-    description: "Escalate the conversation to a human AUREX support agent. Use when the customer asks for a person, is unhappy, or you cannot answer from live data.",
+    description: "Escalate the conversation to a human AVALON support agent. Use when the customer asks for a person, is unhappy, or you cannot answer from live data.",
     schema: z.object({ reason: z.string().trim().min(3).max(500), contact_email: z.string().trim().email().optional(), contact_phone: z.string().trim().max(30).optional() }),
     async run(a, ctx) {
       const [existing] = await db.select().from(supportTickets).where(and(eq(supportTickets.conversationId, ctx.conversationId), eq(supportTickets.status, "OPEN"))).limit(1);

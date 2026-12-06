@@ -15,7 +15,7 @@ export default async function CartPage() {
       <div className="container-x py-12">
         <h1 className="mb-6 text-3xl font-semibold">Your cart</h1>
         <EmptyState icon={<ShoppingBag className="size-5" />} title="Your cart is empty" action={<Link href="/products" className="btn btn-gold">Shop parts</Link>}>
-          Find the right part for your phone by model, or ask the AUREX assistant to help.
+          Find the right part for your phone by model, or ask the AVALON assistant to help.
         </EmptyState>
       </div>
     );

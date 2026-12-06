@@ -164,7 +164,7 @@ describe("category and brand management", () => {
 
     await expect(deleteBrand(brand!.id, null)).rejects.toMatchObject({ code: "BRAND_IN_USE" });
 
-    const [replacement] = await db.select().from(brands).where(eq(brands.slug, "aurex"));
+    const [replacement] = await db.select().from(brands).where(eq(brands.slug, "avalon"));
     await deleteBrand(brand!.id, null, replacement!.id);
     const [moved] = await db.select().from(products).where(eq(products.id, saved.id));
     expect(moved?.brandId).toBe(replacement!.id);

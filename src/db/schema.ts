@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * AUREX database schema (PostgreSQL).
+ * AVALON database schema (PostgreSQL).
  * Money is stored as integer minor units (kobo for NGN).
  */
 

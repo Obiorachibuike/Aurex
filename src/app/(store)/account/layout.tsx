@@ -5,7 +5,7 @@ import { NavLinks } from "@/components/store/account-nav";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: { default: "My account", template: "%s | AUREX" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "My account", template: "%s | AVALON" }, robots: { index: false } };
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/account");

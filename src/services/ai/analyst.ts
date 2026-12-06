@@ -47,7 +47,7 @@ import { resolveAiProvider, type AiProvider, type ProviderMessage } from "./prov
  *  - returns numbers produced by the shared analytics/accounting services, so an answer can always
  *    be traced back to a real query over real records.
  * The model never receives raw SQL, table names, or another tenant's data. There is no multi-tenant
- * table in AUREX — one deployment is one business — so tenant isolation is enforced by the session:
+ * table in AVALON — one deployment is one business — so tenant isolation is enforced by the session:
  * an unauthenticated caller cannot reach any of this.
  *
  * When no AI provider is configured, or the provider fails, the deterministic intent engine below
@@ -623,7 +623,7 @@ export async function builtinAnalystTurn(text: string, ctx: AnalystContext, conv
   if (!intent) {
     return {
       text:
-        "I can answer questions about your actual AUREX data — revenue, profit, products, stock, branches, employees, suppliers, payables, receivables, tax, forecasts and unusual activity. " +
+        "I can answer questions about your actual AVALON data — revenue, profit, products, stock, branches, employees, suppliers, payables, receivables, tax, forecasts and unusual activity. " +
         "Try: \"How much revenue did I make this month?\", \"Which products sold the most?\", \"What should I reorder?\", \"How much do customers owe?\", \"Compare this month with last month\".",
       unresolved: true,
     };
@@ -647,7 +647,7 @@ const MAX_TOOL_ROUNDS = 5;
 const HISTORY_LIMIT = 20;
 
 function systemPrompt(user: SessionUser, scope: BranchScope) {
-  return `You are the AUREX business analyst for ${user.name} (${user.roleName}).
+  return `You are the AVALON business analyst for ${user.name} (${user.roleName}).
 
 You answer ONLY from the tools provided. Every number you state must come from a tool result in this conversation. Never invent, estimate from memory, or extrapolate a figure that a tool did not return. If a tool says there is not enough data, say exactly that.
 

@@ -45,7 +45,7 @@ export async function GET(req: Request) {
       return new NextResponse(CSV_TEMPLATE, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="aurex-product-import-template.csv"',
+          "Content-Disposition": 'attachment; filename="avalon-product-import-template.csv"',
           "X-Reference-Id": referenceId,
         },
       });
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       return new NextResponse(JSON_TEMPLATE, {
         headers: {
           "Content-Type": "application/json; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="aurex-product-import-template.json"',
+          "Content-Disposition": 'attachment; filename="avalon-product-import-template.json"',
           "X-Reference-Id": referenceId,
         },
       });

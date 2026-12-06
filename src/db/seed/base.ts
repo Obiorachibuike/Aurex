@@ -24,7 +24,7 @@ export const CATEGORY_SEED: { name: string; slug: string; description: string; k
   { name: "Tools & Spare Parts", slug: "tools", description: "Repair tools, adhesives and other spares.", keywords: ["tool", "tools", "screwdriver", "adhesive", "glue", "opening tool", "repair kit"] },
 ];
 
-export const BRAND_SEED = ["Samsung", "Apple", "Tecno", "Infinix", "Xiaomi", "itel", "AUREX"];
+export const BRAND_SEED = ["Samsung", "Apple", "Tecno", "Infinix", "Xiaomi", "itel", "AVALON"];
 
 export const DEVICE_SEED: { brand: string; name: string; modelNumbers: string[]; aliases: string[] }[] = [
   { brand: "Samsung", name: "Galaxy A15 4G", modelNumbers: ["SM-A155F"], aliases: ["A15 4G", "A15", "Galaxy A15", "A15 LTE"] },
@@ -66,10 +66,10 @@ const ZONES: { name: string; states: string[]; methods: { name: string; descript
 export const KNOWLEDGE_SEED: { slug: string; title: string; type: "FAQ" | "POLICY" | "BUSINESS" | "WHOLESALE"; content: string }[] = [
   {
     slug: "about",
-    title: "About AUREX",
+    title: "About AVALON",
     type: "BUSINESS",
     content:
-      "AUREX is a mobile technologies and electronics components brand owned by KodexTeck. We supply smartphone replacement parts — screens, batteries, charging ports, flex cables, camera modules, speakers, housings — plus screen protectors, accessories and board-level components to repair technicians, retailers and individual customers across Nigeria.\n\nEvery part is listed against the exact phone models it fits, so you can order with confidence. Our tagline is Built for Performance.",
+      "AVALON is the Premium Commerce & Retail Management Platform from KodexTeck. We unify online storefront, point of sale, inventory, orders, payments, customers and reporting for modern retail teams.\n\nOur catalogue supplies smartphone replacement parts — screens, batteries, charging ports, flex cables, camera modules, speakers, housings — plus screen protectors, accessories and board-level components to repair technicians, retailers and individual customers across Nigeria. Every part is listed against the exact phone models it fits, so you can order with confidence. Our tagline is Built for Performance.",
   },
   {
     slug: "shipping",
@@ -97,28 +97,28 @@ export const KNOWLEDGE_SEED: { slug: string; title: string; type: "FAQ" | "POLIC
     title: "Privacy Policy",
     type: "POLICY",
     content:
-      "We collect the information needed to run your account and deliver your orders: your name, email address, phone number, delivery addresses, order history and messages you send to our support team or shopping assistant.\n\nPayments are processed by our payment partners (Paystack and Flutterwave). AUREX never sees or stores your full card details.\n\nWe use your information to process orders, provide customer support, prevent fraud and — only if you opt in — send you offers. We do not sell your personal information. We share it only with service providers who help us operate (payments, delivery, email) and when the law requires.\n\nYou may request a copy, correction or deletion of your personal data by contacting support. We handle personal data in line with the Nigeria Data Protection Act.",
+      "We collect the information needed to run your account and deliver your orders: your name, email address, phone number, delivery addresses, order history and messages you send to our support team or shopping assistant.\n\nPayments are processed by our payment partners (Paystack and Flutterwave). AVALON never sees or stores your full card details.\n\nWe use your information to process orders, provide customer support, prevent fraud and — only if you opt in — send you offers. We do not sell your personal information. We share it only with service providers who help us operate (payments, delivery, email) and when the law requires.\n\nYou may request a copy, correction or deletion of your personal data by contacting support. We handle personal data in line with the Nigeria Data Protection Act.",
   },
   {
     slug: "terms",
     title: "Terms & Conditions",
     type: "POLICY",
     content:
-      "By using the AUREX website and placing an order you agree to these terms.\n\nPrices are shown in Nigerian Naira and may change without notice; the price confirmed at checkout applies to your order. An order is accepted once payment has been verified. If an item becomes unavailable after payment we will offer a replacement or a full refund.\n\nIt is your responsibility to confirm that a part matches your exact phone model before ordering; compatibility is listed on each product page and our team is glad to help. Installation of replacement parts should be carried out by a qualified technician.\n\nWholesale pricing is available only to approved wholesale accounts and may not be shared. AUREX is a KodexTeck company. These terms are governed by the laws of the Federal Republic of Nigeria.",
+      "By using the AVALON website and placing an order you agree to these terms.\n\nPrices are shown in Nigerian Naira and may change without notice; the price confirmed at checkout applies to your order. An order is accepted once payment has been verified. If an item becomes unavailable after payment we will offer a replacement or a full refund.\n\nIt is your responsibility to confirm that a part matches your exact phone model before ordering; compatibility is listed on each product page and our team is glad to help. Installation of replacement parts should be carried out by a qualified technician.\n\nWholesale pricing is available only to approved wholesale accounts and may not be shared. AVALON is a KodexTeck company. These terms are governed by the laws of the Federal Republic of Nigeria.",
   },
   {
     slug: "wholesale-policy",
     title: "Wholesale Purchasing",
     type: "WHOLESALE",
     content:
-      "AUREX offers wholesale pricing to repair shops, retailers and distributors.\n\nHow it works: create an account, submit a wholesale application with your business details, and our team will review it. Once approved, wholesale prices appear automatically when you are signed in.\n\nEach product has a minimum wholesale quantity; the wholesale price applies when you order at least that quantity of the item. Larger quantities can unlock additional bulk discounts, shown on the product page for approved accounts.\n\nWholesale prices are not visible to retail customers or guests, and the assistant can only quote them to signed-in, approved wholesale accounts.",
+      "AVALON offers wholesale pricing to repair shops, retailers and distributors.\n\nHow it works: create an account, submit a wholesale application with your business details, and our team will review it. Once approved, wholesale prices appear automatically when you are signed in.\n\nEach product has a minimum wholesale quantity; the wholesale price applies when you order at least that quantity of the item. Larger quantities can unlock additional bulk discounts, shown on the product page for approved accounts.\n\nWholesale prices are not visible to retail customers or guests, and the assistant can only quote them to signed-in, approved wholesale accounts.",
   },
   { slug: "faq-payment-methods", title: "What payment methods do you accept?", type: "FAQ", content: "We accept debit and credit cards, bank transfer and other local payment options through our secure payment partners, Paystack and Flutterwave. All prices are in Nigerian Naira (NGN). Your order is confirmed only after the payment provider has verified your payment." },
   { slug: "faq-compatibility", title: "How do I know a part fits my phone?", type: "FAQ", content: "Every product lists the exact phone models it is compatible with. Search by your phone model (for example \"Samsung Galaxy A15 4G\") or ask our shopping assistant. Some models have 4G and 5G versions that use different parts — check your model number in Settings > About phone if you are not sure." },
   { slug: "faq-quality-grades", title: "What do the quality grades mean?", type: "FAQ", content: "Original / Service Pack parts are made by or for the phone manufacturer. OLED (aftermarket) screens use OLED panels from third-party factories with colours close to original. Incell and TFT screens are budget LCD alternatives: reliable, but with lower brightness and contrast than OLED. High Capacity and Standard describe battery grades. The grade is shown on each product." },
   { slug: "faq-order-tracking", title: "How can I track my order?", type: "FAQ", content: "Use the Track Order page with your order number (it starts with AUR-) and the email address you used at checkout. If you have an account, all your orders are under My Account > Orders. Our assistant can also check an order's status when you are signed in or provide the order number and email." },
   { slug: "faq-cancel-order", title: "Can I cancel or change my order?", type: "FAQ", content: "You can cancel an order yourself from the order page any time before it is paid. Once an order has been paid, contact support as soon as possible; if it has not been dispatched we can cancel and refund it. Otherwise our return policy applies." },
-  { slug: "faq-installation", title: "Do you install the parts?", type: "FAQ", content: "AUREX supplies parts; we do not currently offer an installation service. We recommend installation by a qualified phone technician, and testing each part before final assembly." },
+  { slug: "faq-installation", title: "Do you install the parts?", type: "FAQ", content: "AVALON supplies parts; we do not currently offer an installation service. We recommend installation by a qualified phone technician, and testing each part before final assembly." },
   { slug: "faq-contact", title: "How do I contact support?", type: "FAQ", content: "You can reach our support team through the Contact page, by replying to any order email, or by asking the shopping assistant to connect you to a human agent. Support hours are Monday to Saturday, 9am to 6pm (WAT)." },
 ];
 

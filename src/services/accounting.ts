@@ -28,7 +28,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 
 /**
- * Double-entry accounting for AUREX.
+ * Double-entry accounting for AVALON.
  *
  * Every financial event produced by the platform — a sale, a refund, an expense, a supplier
  * invoice, a supplier payment, a customer payment — posts exactly one balanced journal entry.
@@ -1159,7 +1159,7 @@ export async function getSupplierStatement(supplierId: string, range: DateRange)
 export type ProviderTransaction = { reference: string; amount: number; status: string; paidAt: string | null };
 
 /**
- * Matches provider transactions against AUREX payment records.
+ * Matches provider transactions against AVALON payment records.
  * A frontend "success" is never trusted: only records the provider itself reports are matched,
  * and every difference is written to `payment_reconciliation_items` for a human to resolve.
  */
@@ -1198,12 +1198,12 @@ export async function reconcileProviderTransactions(
       seenProvider.add(ref);
       const candidates = localByRef.get(ref);
       if (!candidates || candidates.length === 0) {
-        items.push({ kind: "UNMATCHED_PROVIDER", reference: ref, providerAmount: pt.amount, note: "The provider has this transaction but AUREX has no matching payment record." });
+        items.push({ kind: "UNMATCHED_PROVIDER", reference: ref, providerAmount: pt.amount, note: "The provider has this transaction but AVALON has no matching payment record." });
         continue;
       }
       if (candidates.length > 1) {
         duplicates++;
-        items.push({ kind: "DUPLICATE_REFERENCE", reference: ref, paymentId: candidates[0]!.id, providerAmount: pt.amount, localAmount: candidates.reduce((s, c) => s + c.amount, 0), note: `${candidates.length} AUREX payments share this reference.` });
+        items.push({ kind: "DUPLICATE_REFERENCE", reference: ref, paymentId: candidates[0]!.id, providerAmount: pt.amount, localAmount: candidates.reduce((s, c) => s + c.amount, 0), note: `${candidates.length} AVALON payments share this reference.` });
         continue;
       }
       const record = candidates[0]!;
@@ -1214,7 +1214,7 @@ export async function reconcileProviderTransactions(
       }
       if (pt.status.toLowerCase() !== "success" && record.status === "SUCCESS") {
         discrepancies++;
-        items.push({ kind: "DISCREPANCY", reference: ref, paymentId: record.id, providerAmount: pt.amount, localAmount: record.amount, note: `AUREX marked this SUCCESS but the provider reports "${pt.status}".` });
+        items.push({ kind: "DISCREPANCY", reference: ref, paymentId: record.id, providerAmount: pt.amount, localAmount: record.amount, note: `AVALON marked this SUCCESS but the provider reports "${pt.status}".` });
         continue;
       }
       matched++;
@@ -1223,7 +1223,7 @@ export async function reconcileProviderTransactions(
 
     for (const p of local) {
       if (!seenProvider.has(p.reference) && p.status === "SUCCESS") {
-        items.push({ kind: "UNMATCHED_LOCAL", reference: p.reference, paymentId: p.id, localAmount: p.amount, note: "AUREX recorded this as successful but the provider export does not contain it." });
+        items.push({ kind: "UNMATCHED_LOCAL", reference: p.reference, paymentId: p.id, localAmount: p.amount, note: "AVALON recorded this as successful but the provider export does not contain it." });
       }
     }
 
@@ -1239,7 +1239,7 @@ export async function reconcileProviderTransactions(
         unmatchedLocalCount: items.filter((i) => i.kind === "UNMATCHED_LOCAL").length,
         duplicateReferenceCount: duplicates,
         discrepancyCount: discrepancies,
-        note: `${providerTransactions.length} provider transaction(s) compared with ${local.length} AUREX payment(s).`,
+        note: `${providerTransactions.length} provider transaction(s) compared with ${local.length} AVALON payment(s).`,
         runBy: actorId,
       })
       .returning();

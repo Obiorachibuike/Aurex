@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorAlert, extractApiError, type StructuredUiError } from "@/components/ui/error-alert";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn, formatDate } from "@/lib/utils";
 import { IMPORT_TARGET_FIELDS, type DuplicateMode, type ExecutionMode, type ImportTargetField } from "@/lib/import-fields";
 
@@ -142,6 +143,7 @@ export function ImportWorkspace({
     skippedCount: number;
     errorCount: number;
   } | null>(null);
+  const [rollbackTarget, setRollbackTarget] = useState<{ id: string; fileName: string } | null>(null);
 
   async function runPreview(customMapping?: Record<string, string>) {
     if (!categoryId) {
@@ -221,9 +223,6 @@ export function ImportWorkspace({
   }
 
   async function runRollback(batchId: string, fileName: string) {
-    if (!window.confirm(`Roll back import batch "${fileName}"? Created items without orders will be removed and stock adjustments reversed.`)) {
-      return;
-    }
     setBusy("rollback");
     setError(null);
     try {
@@ -269,7 +268,7 @@ export function ImportWorkspace({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `aurex-import-errors-${preview.batchId.slice(0, 8)}.csv`;
+    a.download = `avalon-import-errors-${preview.batchId.slice(0, 8)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -748,7 +747,7 @@ export function ImportWorkspace({
                       <button
                         type="button"
                         disabled={busy !== null}
-                        onClick={() => runRollback(b.id, b.fileName)}
+                        onClick={() => setRollbackTarget({ id: b.id, fileName: b.fileName })}
                         className="btn btn-outline btn-sm text-danger"
                       >
                         <RotateCcw className="size-3.5" aria-hidden /> Roll back
@@ -768,6 +767,23 @@ export function ImportWorkspace({
           </table>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={rollbackTarget !== null}
+        onOpenChange={(open) => (!open ? setRollbackTarget(null) : undefined)}
+        title="Roll back this import batch?"
+        description={
+          rollbackTarget
+            ? `Batch "${rollbackTarget.fileName}" will be reversed. Created products without orders will be removed and stock adjustments restored.`
+            : ""
+        }
+        confirmLabel="Roll back batch"
+        busy={busy === "rollback"}
+        onConfirm={() => {
+          if (rollbackTarget) void runRollback(rollbackTarget.id, rollbackTarget.fileName);
+          setRollbackTarget(null);
+        }}
+      />
     </div>
   );
 }

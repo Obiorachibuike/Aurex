@@ -25,7 +25,7 @@ export async function handleAuthRoute<T extends Record<string, unknown>>(
     if (req.method !== "GET" && req.method !== "HEAD" && !isSameOrigin(req)) {
       throw new ForbiddenError("Cross-site authentication request rejected.", "AUTH_CSRF_REJECTED", {
         description: "The request Origin header did not match the application Host.",
-        action: "Submit the form directly from the AUREX site and ensure browser privacy extensions are not stripping Origin.",
+        action: "Submit the form directly from the AVALON site and ensure browser privacy extensions are not stripping Origin.",
         referenceId,
       });
     }

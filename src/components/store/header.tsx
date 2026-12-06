@@ -17,7 +17,7 @@ export async function Header() {
       </a>
       <div className="container-x flex h-16 items-center gap-2 sm:gap-4">
         <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} />
-        <Link href="/" aria-label="AUREX home" className="mr-auto shrink-0 lg:mr-2">
+        <Link href="/" aria-label="AVALON home" className="mr-auto shrink-0 lg:mr-2">
           <Logo />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 md:block lg:mx-4" />
