@@ -35,6 +35,8 @@
 
 **AI assistant** — a chat widget that finds parts, checks compatibility, stock and prices from the live database, answers policy questions from an editable knowledge base, builds a cart, takes delivery details, creates the order only after the customer confirms, and hands back a secure payment link.
 
+**Executive intelligence & international selling** — Admin › Business intelligence now combines a deterministic business-health score, branch-scoped cash-flow outlook, and transparent recommendations with the existing forecasts and anomaly review. It uses verified payments, approved expenses, current stock and historical order snapshots; projections are labelled with confidence and limitations rather than presented as guarantees. Storefront prices can be shown in the shopper's selected currency with an explicit rate date, while orders retain their charged currency and immutable base-currency totals, costs, tax, shipping and discount snapshots for accurate historical reporting. Delivery zones can be restricted by country so domestic zones never leak into international checkout.
+
 **Built with** Next.js (App Router) · React · TypeScript · Tailwind CSS · PostgreSQL · Drizzle ORM · Zod · React Hook Form · Vitest · Playwright.
 
 ---

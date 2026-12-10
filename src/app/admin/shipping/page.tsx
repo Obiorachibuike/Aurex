@@ -28,17 +28,26 @@ function MethodFields({ zoneId, m }: { zoneId: string; m?: Method }) {
 }
 function ZoneFields({ z }: { z?: Zone }) {
   const all = z?.states.includes("*");
+  const countries = z?.countries?.length ? z.countries : ["NG"];
   return (
     <div className="space-y-3">
       {z ? <input type="hidden" name="id" value={z.id} /> : null}
       <div className="flex flex-wrap items-end gap-4">
         <div className="min-w-56 flex-1"><label className="label" htmlFor={`zn-${z?.id ?? "new"}`}>Zone name</label><input id={`zn-${z?.id ?? "new"}`} name="name" required defaultValue={z?.name} placeholder="e.g. South East" className="input" /></div>
+        <div className="w-44"><label className="label" htmlFor={`zc-${z?.id ?? "new"}`}>Countries</label><input id={`zc-${z?.id ?? "new"}`} name="countries" defaultValue={countries.join(", ")} placeholder="NG or US, CA" className="input" /><p className="hint">ISO codes, comma-separated. * = worldwide.</p></div>
         <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="isActive" defaultChecked={z?.isActive ?? true} className="check" /> Active</label>
-        <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="allOther" defaultChecked={all} className="check" /> Fallback: every state not in another zone</label>
+        <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="allOther" defaultChecked={all} className="check" /> Fallback: every state/region in these countries</label>
       </div>
-      <fieldset><legend className="label">States in this zone</legend>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 lg:grid-cols-6">{NIGERIAN_STATES.map((s) => (<label key={s} className="flex items-center gap-2 text-sm"><input type="checkbox" name="states" value={s} defaultChecked={z?.states.includes(s)} className="check" /> {s}</label>))}</div>
-      </fieldset>
+      {countries.length === 1 && countries[0] === "NG" ? (
+        <fieldset><legend className="label">Nigerian states in this zone</legend>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 lg:grid-cols-6">{NIGERIAN_STATES.map((s) => (<label key={s} className="flex items-center gap-2 text-sm"><input type="checkbox" name="states" value={s} defaultChecked={z?.states.includes(s)} className="check" /> {s}</label>))}</div>
+        </fieldset>
+      ) : null}
+      <div>
+        <label className="label" htmlFor={`zs-${z?.id ?? "new"}`}>International states / regions</label>
+        <input id={`zs-${z?.id ?? "new"}`} name="internationalStates" defaultValue={z?.states.filter((s) => s !== "*" && !(NIGERIAN_STATES as readonly string[]).includes(s)).join(", ") ?? ""} placeholder="California, Texas, Ontario" className="input" />
+        <p className="hint">Comma-separated. Use this for non-Nigerian countries or custom regions. The fallback checkbox covers every other region.</p>
+      </div>
     </div>
   );
 }
@@ -48,11 +57,11 @@ export default async function ShippingAdmin() {
   const zones = await listShipping();
   return (
     <>
-      <AdminHeader title="Delivery zones & fees" description="A customer's state decides the zone; the fee is the base fee plus the per-item fee for each item after the first. If a state has no active zone, checkout tells the customer delivery is unavailable there." />
+      <AdminHeader title="Delivery zones & fees" description="A customer's destination country and state/region decide the zone; the fee is the base fee plus the per-item fee for each item after the first. Nigerian zones are never used for a foreign address unless that country is listed. If no active zone matches, checkout says delivery is unavailable." />
       <div className="space-y-6">
         {zones.map((z) => (
           <Section key={z.id} title={`${z.name}${z.isActive ? "" : " (inactive)"}`}>
-            <p className="px-5 pt-4 text-sm text-muted">{z.states.includes("*") ? "All states not covered by another zone" : z.states.join(", ")}</p>
+            <p className="px-5 pt-4 text-sm text-muted"><span className="font-medium text-ink">{z.countries?.length ? z.countries.join(", ") : "NG"}</span> · {z.states.includes("*") ? "All states/regions not covered by another zone in these countries" : z.states.join(", ")}</p>
             <ul className="divide-y divide-line">
               {z.methods.map((m) => (
                 <li key={m.id} className="px-5 py-3 text-sm">

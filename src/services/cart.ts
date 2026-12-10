@@ -21,6 +21,11 @@ export type CartLine = {
   warrantyMonths: number;
   unitPrice: number;
   listPrice: number;
+  /**
+   * Internal only: server order creation may request the current cost for its immutable snapshot.
+   * Public cart views deliberately never include it.
+   */
+  costPrice?: number | null;
   quantity: number;
   lineTotal: number;
   available: number;
@@ -143,7 +148,7 @@ export async function setCartCoupon(cartId: string, code: string | null): Promis
 }
 
 /** Loads and prices every cart line on the server. Used by the cart UI, the AI tools and order creation. */
-export async function loadCartLines(cartId: string, ctx: PricingContext, conn: DbOrTx = db, preloadedRules?: PriceRule[]): Promise<CartLine[]> {
+export async function loadCartLines(cartId: string, ctx: PricingContext, conn: DbOrTx = db, preloadedRules?: PriceRule[], includeCosts = false): Promise<CartLine[]> {
   const rows = await conn
     .select({ item: cartItems, variant: productVariants, product: products, onHand: inventory.onHand, reserved: inventory.reserved })
     .from(cartItems)
@@ -174,6 +179,7 @@ export async function loadCartLines(cartId: string, ctx: PricingContext, conn: D
       warrantyMonths: product.warrantyMonths,
       unitPrice: price.unitPrice,
       listPrice: price.listPrice,
+      ...(includeCosts ? { costPrice: variant.costPrice } : {}),
       quantity: item.quantity,
       lineTotal: price.unitPrice * item.quantity,
       available,

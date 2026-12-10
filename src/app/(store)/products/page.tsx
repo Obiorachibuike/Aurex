@@ -8,6 +8,8 @@ import { parseMoney } from "@/lib/utils";
 import { getViewer } from "@/lib/viewer";
 import { getFacets, searchProducts, type ProductSearchInput } from "@/services/catalog";
 import { deviceLabel } from "@/services/compatibility";
+import { getStorefrontMoney } from "@/services/display-money";
+import { convertDisplayToBaseMinor, formatDisplayAmount } from "@/lib/money";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
@@ -58,9 +60,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const f = read(await searchParams);
   const { pricing } = await getViewer();
+  const display = await getStorefrontMoney();
   const [facets, result] = await Promise.all([
     getFacets(),
-    searchProducts({ q: f.q, categorySlug: f.category, brandSlug: f.brand, deviceId: f.device, minPrice: parseMoney(f.min) ?? undefined, maxPrice: parseMoney(f.max) ?? undefined, inStockOnly: f.stock, onSale: f.sale, featured: f.featured, sort: f.sort ?? (f.q ? "relevance" : "popular"), page: f.page, pageSize: 24 }, pricing),
+    // Filters are interpreted in the currency shown, then converted back to the NGN price book.
+    searchProducts({ q: f.q, categorySlug: f.category, brandSlug: f.brand, deviceId: f.device, minPrice: f.min ? convertDisplayToBaseMinor(parseMoney(f.min) ?? 0, display) : undefined, maxPrice: f.max ? convertDisplayToBaseMinor(parseMoney(f.max) ?? 0, display) : undefined, inStockOnly: f.stock, onSale: f.sale, featured: f.featured, sort: f.sort ?? (f.q ? "relevance" : "popular"), page: f.page, pageSize: 24 }, pricing),
   ]);
 
   const selectedDevice = facets.devices.find((d) => d.id === f.device);
@@ -72,7 +76,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   if (f.category && category) chips.push([category.name, href(f, { category: undefined })]);
   if (f.brand) chips.push([facets.brands.find((b) => b.slug === f.brand)?.name ?? f.brand, href(f, { brand: undefined })]);
   if (selectedDevice) chips.push([selectedDevice.label, href(f, { device: undefined })]);
-  if (f.min || f.max) chips.push([`₦${f.min ?? "0"} – ${f.max ? `₦${f.max}` : "any"}`, href(f, { min: undefined, max: undefined })]);
+  if (f.min || f.max) chips.push([`${formatDisplayAmount(parseMoney(f.min) ?? 0, display)} – ${f.max ? formatDisplayAmount(parseMoney(f.max) ?? 0, display) : "any"}`, href(f, { min: undefined, max: undefined })]);
   if (f.stock) chips.push(["In stock", href(f, { stock: undefined })]);
   if (f.sale) chips.push(["On offer", href(f, { sale: undefined })]);
   if (f.featured) chips.push(["Featured", href(f, { featured: undefined })]);
@@ -126,11 +130,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </select>
       </div>
       <fieldset>
-        <legend className="label">Price (₦)</legend>
+        <legend className="label">Price ({display.currency})</legend>
         <div className="flex items-center gap-2">
-          <input name="min" inputMode="numeric" pattern="[0-9,]*" defaultValue={f.min ?? ""} placeholder="Min" aria-label="Minimum price in naira" className="input" />
+          <input name="min" inputMode="numeric" pattern="[0-9,]*" defaultValue={f.min ?? ""} placeholder="Min" aria-label={`Minimum price in ${display.currency}`} className="input" />
           <span className="text-faint">–</span>
-          <input name="max" inputMode="numeric" pattern="[0-9,]*" defaultValue={f.max ?? ""} placeholder="Max" aria-label="Maximum price in naira" className="input" />
+          <input name="max" inputMode="numeric" pattern="[0-9,]*" defaultValue={f.max ?? ""} placeholder="Max" aria-label={`Maximum price in ${display.currency}`} className="input" />
         </div>
       </fieldset>
       <fieldset className="space-y-2.5">
@@ -245,7 +249,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <div>
           {result.items.length ? (
             <>
-              <ProductGrid products={result.items} fitsDevice={matchedDevice} priorityCount={4} />
+              <ProductGrid products={result.items} fitsDevice={matchedDevice} priorityCount={4} display={display} />
               <Pagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => href(f, { page: p })} />
             </>
           ) : (

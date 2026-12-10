@@ -27,7 +27,7 @@ export default async function OrdersPage() {
               <span className="block truncate text-xs text-muted">{o.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ")}</span>
               <span className="block text-xs text-faint">{formatDate(o.createdAt, true)}{o.pricingTier === "WHOLESALE" ? " · Wholesale" : ""}</span>
             </span>
-            <span className="flex items-center gap-3"><StatusBadge status={o.status} /><span className="font-medium tabular-nums">{formatMoney(o.total)}</span></span>
+            <span className="flex items-center gap-3"><StatusBadge status={o.status} /><span className="font-medium tabular-nums">{formatMoney(o.total, o.currency)}</span></span>
           </Link>
         </li>
       ))}

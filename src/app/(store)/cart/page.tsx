@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CartLineControls, CouponBox } from "@/components/store/cart-buttons";
 import { EmptyState, ProductImage } from "@/components/ui/bits";
-import { formatMoney } from "@/lib/utils";
 import { getCurrentCart } from "@/lib/viewer";
+import { getStorefrontMoney } from "@/services/display-money";
+import { displayRateNote, formatDisplayMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Your cart", robots: { index: false } };
 
 export default async function CartPage() {
-  const cart = await getCurrentCart();
+  const [cart, display] = await Promise.all([getCurrentCart(), getStorefrontMoney()]);
+  const money = (minor: number) => formatDisplayMoney(minor, display);
+  const rateNote = displayRateNote(display);
   if (!cart.lines.length) {
     return (
       <div className="container-x py-12">
@@ -43,11 +46,11 @@ export default async function CartPage() {
                       {l.qualityGrade ? ` · ${l.qualityGrade}` : ""}
                     </p>
                   </div>
-                  <p className="shrink-0 text-right font-semibold tabular-nums" data-testid="line-total">{formatMoney(l.lineTotal)}</p>
+                  <p className="shrink-0 text-right font-semibold tabular-nums" data-testid="line-total">{money(l.lineTotal)}</p>
                 </div>
                 <p className="text-xs text-muted">
-                  {formatMoney(l.unitPrice)} each
-                  {l.unitPrice < l.listPrice ? <span className="ml-1.5 text-gold">wholesale · retail {formatMoney(l.listPrice)}</span> : null}
+                  {money(l.unitPrice)} each
+                  {l.unitPrice < l.listPrice ? <span className="ml-1.5 text-gold">wholesale · retail {money(l.listPrice)}</span> : null}
                 </p>
                 {l.issue ? (
                   <p className="flex items-center gap-1.5 text-xs text-danger" role="alert">
@@ -64,13 +67,14 @@ export default async function CartPage() {
 
         <aside className="panel h-fit p-5 lg:sticky lg:top-36" aria-label="Order summary">
           <h2 className="text-lg font-semibold">Summary</h2>
+          {rateNote ? <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">{rateNote}</p> : null}
           <dl className="mt-4 space-y-2.5 text-sm">
-            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums" data-testid="cart-subtotal">{formatMoney(cart.totals.subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums" data-testid="cart-subtotal">{money(cart.totals.subtotal)}</dd></div>
             {cart.totals.discountTotal > 0 ? (
-              <div className="flex justify-between text-success"><dt>Discount</dt><dd className="tabular-nums">− {formatMoney(cart.totals.discountTotal)}</dd></div>
+              <div className="flex justify-between text-success"><dt>Discount</dt><dd className="tabular-nums">− {money(cart.totals.discountTotal)}</dd></div>
             ) : null}
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-muted">{cart.coupon?.valid && cart.coupon.freeShipping ? "Free with coupon" : "Calculated at checkout"}</dd></div>
-            <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total</dt><dd className="text-gold-bright tabular-nums">{formatMoney(cart.totals.subtotal - cart.totals.discountTotal)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total</dt><dd className="text-gold-bright tabular-nums">{money(cart.totals.subtotal - cart.totals.discountTotal)}</dd></div>
           </dl>
           <div className="mt-5">
             <CouponBox applied={cart.coupon?.valid ? cart.coupon.code : null} />

@@ -17,6 +17,8 @@ import { wishlistProductIds } from "@/services/account";
 import { getProductDetail, getProductReviews, getRelatedProducts } from "@/services/catalog";
 import { RETAIL_CONTEXT } from "@/services/pricing";
 import { getSetting } from "@/services/settings";
+import { getStorefrontMoney } from "@/services/display-money";
+import { displayRateNote } from "@/lib/money";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
 
@@ -39,10 +41,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
   // as customers will see them once published. Everyone else gets a 404, and
   // the cart/checkout services independently refuse non-active products.
   const staffPreview = preview === "1" && !!user && hasPermission(user, "products.manage");
-  const [product, pub, store] = await Promise.all([
+  const [product, pub, store, display] = await Promise.all([
     getProductDetail({ slug }, pricing, staffPreview ? { includeInactive: true } : {}),
     publicProduct(slug),
     getSetting("store"),
+    getStorefrontMoney(),
   ]);
   if (!product || (!pub && !staffPreview)) notFound();
   const isPreview = staffPreview && product.status !== "ACTIVE";
@@ -50,6 +53,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const waNumber = (store.whatsapp || store.supportPhone || "").replace(/[^\d]/g, "").replace(/^0/, "234");
   const waText = encodeURIComponent(`Hi AVALON, I'm interested in "${product.name}" (${env.appUrl}/products/${product.slug}). Is it available and compatible with my device?`);
   const waUrl = waNumber ? `https://wa.me/${waNumber}?text=${waText}` : null;
+  const rateNote = displayRateNote(display);
 
   const url = `${env.appUrl}/products/${product.slug}`;
   const abs = (u: string) => (u.startsWith("/") ? `${env.appUrl}${u}` : u);
@@ -117,7 +121,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </div>
 
           <div className="mt-6">
-            <PurchasePanel productId={product.id} variants={product.variants} defaultVariantId={product.defaultVariantId} saved={wishlist.includes(product.id)} signedIn={!!user} />
+            <PurchasePanel productId={product.id} variants={product.variants} defaultVariantId={product.defaultVariantId} saved={wishlist.includes(product.id)} signedIn={!!user} display={display} />
+            {rateNote ? <p className="mt-2 text-xs text-faint">{rateNote}</p> : null}
           </div>
 
           {/* Compatibility */}
@@ -256,7 +261,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {related.length ? (
         <section className="mt-14" aria-labelledby="rel-h">
           <h2 id="rel-h" className="mb-5 text-xl font-semibold">Related products</h2>
-          <ProductGrid products={related} />
+          <ProductGrid products={related} display={display} />
         </section>
       ) : null}
     </div>

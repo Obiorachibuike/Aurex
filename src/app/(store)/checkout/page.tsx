@@ -3,13 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/store/checkout-form";
 import { ProductImage } from "@/components/ui/bits";
-import { formatMoney } from "@/lib/utils";
 import { getCurrentCart, getViewer } from "@/lib/viewer";
 import { listAddresses } from "@/services/account";
 import { getAvailableProviders } from "@/services/payments";
 import { getSetting } from "@/services/settings";
 import { getRegionalContext, listCountries } from "@/services/regional";
 import { convertMoney, listAvailablePaymentCurrencies } from "@/services/currency";
+import { getStorefrontMoney } from "@/services/display-money";
+import { formatDisplayMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -17,8 +18,9 @@ export default async function CheckoutPage() {
   const { user } = await getViewer();
   const cart = await getCurrentCart();
   if (!cart.lines.length || cart.hasIssues) redirect("/cart");
-  const [addresses, providers, tax, regional, countries] = await Promise.all([user ? listAddresses(user.id) : Promise.resolve([]), getAvailableProviders(), getSetting("tax"), getRegionalContext(), listCountries(true)]);
+  const [addresses, providers, tax, regional, countries, display] = await Promise.all([user ? listAddresses(user.id) : Promise.resolve([]), getAvailableProviders(), getSetting("tax"), getRegionalContext(), listCountries(true), getStorefrontMoney()]);
   const fx = await convertMoney(100, "NGN", regional.currency);
+  const money = (minor: number) => formatDisplayMoney(minor, display);
   const [paystackCurrencies, flutterwaveCurrencies] = await Promise.all([listAvailablePaymentCurrencies("PAYSTACK"), listAvailablePaymentCurrencies("FLUTTERWAVE")]);
   const supportedByGateway: Record<string, string[]> = { PAYSTACK: paystackCurrencies, FLUTTERWAVE: flutterwaveCurrencies };
   const supportedProviders = providers.filter((p) => supportedByGateway[p.provider]?.includes(regional.currency));
@@ -35,7 +37,7 @@ export default async function CheckoutPage() {
       <details className="panel mt-6 group" open>
         <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <span>Items in this order ({cart.itemCount})</span>
-          <span className="text-gold-bright tabular-nums">{formatMoney(cart.totals.subtotal)}</span>
+          <span className="text-gold-bright tabular-nums">{money(cart.totals.subtotal)}</span>
         </summary>
         <ul className="divide-y divide-line border-t border-line px-5">
           {cart.lines.map((l) => (
@@ -43,9 +45,9 @@ export default async function CheckoutPage() {
               <span className="relative size-12 shrink-0 overflow-hidden rounded-md bg-card"><ProductImage src={l.imageUrl} alt="" sizes="48px" /></span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-1">{l.name}</span>
-                <span className="text-xs text-faint">{l.quantity} × {formatMoney(l.unitPrice)}</span>
+                <span className="text-xs text-faint">{l.quantity} × {money(l.unitPrice)}</span>
               </span>
-              <span className="tabular-nums">{formatMoney(l.lineTotal)}</span>
+              <span className="tabular-nums">{money(l.lineTotal)}</span>
             </li>
           ))}
         </ul>

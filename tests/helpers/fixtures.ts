@@ -15,11 +15,11 @@ export async function makeUser(opts: { role?: RoleKey; wholesale?: boolean; grou
   return (await getUserContext(u.id))!;
 }
 
-export async function makeProduct(opts: { stock?: number; retail?: number; wholesale?: number | null; minQty?: number; category?: string; deviceLabels?: string[]; name?: string; status?: "ACTIVE" | "DRAFT" } = {}) {
+export async function makeProduct(opts: { stock?: number; retail?: number; cost?: number; wholesale?: number | null; minQty?: number; category?: string; deviceLabels?: string[]; name?: string; status?: "ACTIVE" | "DRAFT" } = {}) {
   const [cat] = await db.select().from(categories).where(eq(categories.slug, opts.category ?? "tools"));
   const name = opts.name ?? `Test Part ${uniq()}`;
   const [product] = await db.insert(products).values({ name, slug: uniq("prod"), categoryId: cat!.id, status: opts.status ?? "ACTIVE", warrantyMonths: 3, qualityGrade: "Original" }).returning();
-  const [variant] = await db.insert(productVariants).values({ productId: product!.id, sku: uniq("SKU").toUpperCase(), retailPrice: opts.retail ?? 1_000_000, wholesalePrice: opts.wholesale === undefined ? 800_000 : opts.wholesale, minWholesaleQty: opts.minQty ?? 5, isDefault: true }).returning();
+  const [variant] = await db.insert(productVariants).values({ productId: product!.id, sku: uniq("SKU").toUpperCase(), retailPrice: opts.retail ?? 1_000_000, costPrice: opts.cost, wholesalePrice: opts.wholesale === undefined ? 800_000 : opts.wholesale, minWholesaleQty: opts.minQty ?? 5, isDefault: true }).returning();
   await db.insert(inventory).values({ variantId: variant!.id, onHand: opts.stock ?? 10 });
   if (opts.deviceLabels?.length) {
     const devs = await db.select({ id: deviceModels.id, name: deviceModels.name, brand: brands.name }).from(deviceModels).innerJoin(brands, eq(brands.id, deviceModels.brandId));

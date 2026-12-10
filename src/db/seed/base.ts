@@ -164,7 +164,7 @@ export async function seedBase(db: Db): Promise<void> {
   const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(shippingZones);
   if (n === 0) {
     for (const z of ZONES) {
-      const [zone] = await db.insert(shippingZones).values({ name: z.name, states: z.states }).returning();
+      const [zone] = await db.insert(shippingZones).values({ name: z.name, countries: ["NG"], states: z.states }).returning();
       await db.insert(shippingMethods).values(z.methods.map((m) => ({ zoneId: zone!.id, name: m.name, description: m.description, baseFee: m.baseFee, perItemFee: m.perItemFee, freeAbove: m.freeAbove, etaMinDays: m.eta[0], etaMaxDays: m.eta[1] })));
     }
   }

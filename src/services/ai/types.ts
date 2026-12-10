@@ -5,8 +5,8 @@ export type ChatAttachment =
   | { type: "options"; options: { label: string; value: string }[] }
   | { type: "cart"; lines: LineAttachment[]; subtotal: number; itemCount: number }
   | { type: "order_summary"; lines: LineAttachment[]; subtotal: number; discount: number; shipping: number; tax: number; total: number; deliverTo: string; shippingMethod: string; eta: string; contact: string }
-  | { type: "payment"; orderNumber: string; total: number; paymentUrl: string | null; orderUrl: string }
-  | { type: "order_status"; orderNumber: string; status: string; statusLabel: string; total: number; orderUrl: string | null }
+  | { type: "payment"; orderNumber: string; total: number; currency?: string; paymentUrl: string | null; orderUrl: string }
+  | { type: "order_status"; orderNumber: string; status: string; statusLabel: string; total: number; currency?: string; orderUrl: string | null }
   | { type: "handoff"; ticketNumber: string };
 
 export type ProductAttachment = {

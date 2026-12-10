@@ -16,6 +16,15 @@ export type Exec = (name: string, args: Record<string, unknown>) => Promise<Tool
 export type EngineReply = { text: string; unresolved?: boolean };
 
 const naira = (n: number) => `₦${Number(n).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+const money = (amount: number, currency?: string) => {
+  const code = currency ?? "NGN";
+  if (code === "NGN") return naira(amount);
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency: code, maximumFractionDigits: 2 }).format(amount);
+  } catch {
+    return `${code} ${amount.toLocaleString("en", { maximumFractionDigits: 2 })}`;
+  }
+};
 const NUMBER_WORDS: Record<string, number> = { one: 1, a: 1, an: 1, single: 1, two: 2, couple: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100 };
 const ORDINALS: Record<string, number> = { first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2, fourth: 3, "4th": 3, fifth: 4, "5th": 4, sixth: 5, "6th": 5 };
 const AFFIRM = /^(yes|yeah|yep|yup|ok|okay|sure|please do|go ahead|alright|correct|that'?s right|confirm|i confirm|proceed)\b/i;
@@ -258,7 +267,7 @@ export async function builtinTurn(text: string, ctx: ToolContext, exec: Exec): P
     }
     const o = d(res);
     const tracking = o.tracking as { carrier?: string; tracking_number?: string } | null;
-    return { text: `Order ${o.order_number} is currently: ${o.status}. ${o.payment_verified ? "Payment has been verified." : "Payment has not been verified yet."} Total: ${naira(Number(o.total_ngn))}. Delivery: ${o.delivery_method}.${tracking?.tracking_number ? ` Tracking: ${tracking.carrier ?? ""} ${tracking.tracking_number}.` : ""}` };
+    return { text: `Order ${o.order_number} is currently: ${o.status}. ${o.payment_verified ? "Payment has been verified." : "Payment has not been verified yet."} Total: ${money(Number(o.total_amount ?? o.total_ngn), typeof o.currency === "string" ? o.currency : "NGN")}. Delivery: ${o.delivery_method}.${tracking?.tracking_number ? ` Tracking: ${tracking.carrier ?? ""} ${tracking.tracking_number}.` : ""}` };
   }
 
   const [devices, cats] = await Promise.all([listDeviceRecords(), listCategoryRecords()]);

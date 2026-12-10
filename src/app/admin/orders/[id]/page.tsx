@@ -27,6 +27,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   const refundableBalance = Math.max(0, o.total - refundedSoFar);
   const canIssueStaffRefund = canPay && !!o.paidAt && o.status !== "REFUNDED" && o.status !== "CANCELLED" && refundableBalance > 0;
   const a = o.shippingAddress;
+  const money = (minor: number) => formatMoney(minor, o.currency);
 
   return (
     <>
@@ -70,9 +71,9 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                           {i.variantName && i.variantName !== "Standard" ? ` · ${i.variantName}` : ""}
                         </div>
                       </td>
-                      <td className="text-right tabular-nums">{formatMoney(i.unitPrice)}</td>
+                      <td className="text-right tabular-nums">{money(i.unitPrice)}</td>
                       <td className="text-right tabular-nums">{i.quantity}</td>
-                      <td className="text-right tabular-nums">{formatMoney(i.lineTotal)}</td>
+                      <td className="text-right tabular-nums">{money(i.lineTotal)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -81,32 +82,32 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
             <dl className="space-y-1.5 border-t border-line p-5 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">Subtotal</dt>
-                <dd className="tabular-nums">{formatMoney(o.subtotal)}</dd>
+                <dd className="tabular-nums">{money(o.subtotal)}</dd>
               </div>
               {o.discountTotal ? (
                 <div className="flex justify-between">
                   <dt className="text-muted">Discount{o.couponCode ? ` (${o.couponCode})` : ""}</dt>
-                  <dd className="tabular-nums">−{formatMoney(o.discountTotal)}</dd>
+                  <dd className="tabular-nums">−{money(o.discountTotal)}</dd>
                 </div>
               ) : null}
               <div className="flex justify-between">
                 <dt className="text-muted">Delivery — {o.shippingMethod.name}</dt>
-                <dd className="tabular-nums">{formatMoney(o.shippingTotal)}</dd>
+                <dd className="tabular-nums">{money(o.shippingTotal)}</dd>
               </div>
               {o.taxTotal ? (
                 <div className="flex justify-between">
                   <dt className="text-muted">Tax</dt>
-                  <dd className="tabular-nums">{formatMoney(o.taxTotal)}</dd>
+                  <dd className="tabular-nums">{money(o.taxTotal)}</dd>
                 </div>
               ) : null}
               <div className="flex justify-between border-t border-line pt-2 text-base font-semibold">
                 <dt>Total</dt>
-                <dd className="text-gold-bright tabular-nums">{formatMoney(o.total)}</dd>
+                <dd className="text-gold-bright tabular-nums">{money(o.total)}</dd>
               </div>
               {refundedSoFar > 0 ? (
                 <div className="flex justify-between text-xs text-warning">
                   <dt>Refunded so far</dt>
-                  <dd className="tabular-nums">{formatMoney(refundedSoFar)}</dd>
+                  <dd className="tabular-nums">{money(refundedSoFar)}</dd>
                 </div>
               ) : null}
             </dl>
@@ -127,7 +128,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                     </div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={p.status} />
-                      <span className="tabular-nums">{formatMoney(p.amount)}</span>
+                      <span className="tabular-nums">{formatMoney(p.amount, p.currency)}</span>
                       {canPay && p.paymentMethod === "GATEWAY" ? (
                         <ActionForm action={verifyPaymentAction}>
                           <input type="hidden" name="reference" value={p.reference} />
@@ -153,7 +154,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                   <li key={r.id} className="px-5 py-4 text-sm">
                     <div className="flex items-center justify-between gap-3">
                       <span>
-                        <StatusBadge status={r.status} /> <span className="ml-2 tabular-nums">{formatMoney(r.amount)}</span>
+                        <StatusBadge status={r.status} /> <span className="ml-2 tabular-nums">{money(r.amount)}</span>
                         {r.providerReference ? <span className="ml-2 font-mono text-xs text-faint">{r.providerReference}</span> : null}
                       </span>
                       <span className="text-xs text-faint">{formatDate(r.createdAt, true)}</span>
@@ -171,7 +172,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                           name="decision"
                           value="approve"
                           className="btn-sm"
-                          confirm={`Approve refund of ${formatMoney(r.amount)}?`}
+                          confirm={`Approve refund of ${money(r.amount)}?`}
                         >
                           Approve &amp; refund
                         </SubmitButton>

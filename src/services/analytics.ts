@@ -20,10 +20,12 @@ import {
   users,
 } from "@/db/schema";
 import { AppError } from "@/lib/errors";
+import { formatMoney } from "@/lib/utils";
 import { audit } from "./audit";
 import { getReorderSuggestions } from "./procurement";
 import type { BranchScope } from "./locations";
 import { scopeAllowsBranch, UNRESTRICTED_SCOPE } from "./locations";
+import { getBaseCurrency } from "./currency";
 
 /**
  * Business analytics — the single source of truth for every number the finance dashboards and the
@@ -40,6 +42,16 @@ export type AnalyticsRange = { from: Date; to: Date; branchId?: string | null };
 export const TZ = "Africa/Lagos";
 
 const PAID = sql`${orders.paidAt} is not null and ${orders.status} not in ('CANCELLED', 'REFUNDED')`;
+/**
+ * Reporting is always in the installation base currency. `base_total` is captured at checkout,
+ * so a USD/GBP order keeps its charged amount and its historical reporting value. Legacy orders
+ * without a snapshot are already in the base currency.
+ */
+const BASE_TOTAL = sql`coalesce(${orders.baseTotal}, ${orders.total})`;
+const BASE_SUBTOTAL = sql`coalesce(${orders.baseSubtotal}, ${orders.subtotal})`;
+const BASE_SHIPPING = sql`coalesce(${orders.baseShippingTotal}, ${orders.shippingTotal})`;
+const BASE_TAX = sql`coalesce(${orders.baseTaxTotal}, ${orders.taxTotal})`;
+const BASE_DISCOUNT = sql`coalesce(${orders.baseDiscountTotal}, ${orders.discountTotal})`;
 
 function periodFilter(range: AnalyticsRange) {
   return and(PAID, gte(orders.paidAt, range.from), lte(orders.paidAt, range.to), range.branchId ? eq(orders.branchId, range.branchId) : undefined);
@@ -56,45 +68,74 @@ export function describeRange(range: AnalyticsRange) {
 export async function getRevenueSummary(range: AnalyticsRange) {
   const [row] = await db
     .select({
-      revenue: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`,
-      netSales: sql<number>`coalesce(sum(${orders.total} - ${orders.shippingTotal}), 0)::bigint`,
-      tax: sql<number>`coalesce(sum(${orders.taxTotal}), 0)::bigint`,
-      discounts: sql<number>`coalesce(sum(${orders.discountTotal}), 0)::bigint`,
+      revenue: sql<number>`coalesce(sum(${BASE_TOTAL}), 0)::bigint`,
+      netSales: sql<number>`coalesce(sum(${BASE_TOTAL} - ${BASE_SHIPPING}), 0)::bigint`,
+      tax: sql<number>`coalesce(sum(${BASE_TAX}), 0)::bigint`,
+      discounts: sql<number>`coalesce(sum(${BASE_DISCOUNT}), 0)::bigint`,
+      subtotal: sql<number>`coalesce(sum(${BASE_SUBTOTAL}), 0)::bigint`,
       orderCount: sql<number>`count(*)::int`,
       units: sql<number>`coalesce((select sum(oi.quantity)::int from ${orderItems} oi join ${orders} o2 on o2.id = oi.order_id where ${periodFilterFor("o2", range)}), 0)`,
-      posRevenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.source} = 'POS'), 0)::bigint`,
-      webRevenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.source} <> 'POS'), 0)::bigint`,
+      posRevenue: sql<number>`coalesce(sum(${BASE_TOTAL}) filter (where ${orders.source} = 'POS'), 0)::bigint`,
+      webRevenue: sql<number>`coalesce(sum(${BASE_TOTAL}) filter (where ${orders.source} <> 'POS'), 0)::bigint`,
     })
     .from(orders)
     .where(periodFilter(range));
 
   const refundsRow = await db
-    .select({ total: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint`, count: sql<number>`count(*)::int` })
+    .select({
+      total: sql<number>`coalesce(sum(
+        case when ${orders.total} > 0
+          then round(${refunds.amount}::numeric * coalesce(${orders.baseTotal}, ${orders.total})::numeric / ${orders.total})
+          else ${refunds.amount}
+        end
+      ), 0)::bigint`,
+      count: sql<number>`count(*)::int`,
+    })
     .from(refunds)
     .innerJoin(orders, eq(orders.id, refunds.orderId))
-    .where(and(eq(refunds.status, "PROCESSED"), gte(refunds.processedAt, range.from), lte(refunds.processedAt, range.to)));
+    .where(and(eq(refunds.status, "PROCESSED"), gte(refunds.processedAt, range.from), lte(refunds.processedAt, range.to), range.branchId ? eq(orders.branchId, range.branchId) : undefined));
 
+  // Product costs are maintained in the NGN price book. Convert them at each order's captured
+  // base-currency ratio so a non-NGN reporting currency does not mix units.
   const cogsRow = await db
-    .select({ cogs: sql<number>`coalesce(sum(oi.quantity * coalesce(pv.cost_price, 0)), 0)::bigint` })
+    .select({
+      cogs: sql<number>`coalesce(sum(
+        ${orderItems.quantity} * coalesce(
+          ${orderItems.baseUnitCost},
+          round(
+            coalesce(${productVariants.costPrice}, 0) *
+            case when ${orders.subtotal} > 0
+              then coalesce(${orders.baseSubtotal}, ${orders.baseTotal}, ${orders.subtotal})::numeric / ${orders.subtotal}
+              else 1
+            end
+          )
+        )
+      ), 0)::bigint`,
+    })
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .leftJoin(productVariants, eq(productVariants.id, orderItems.variantId))
     .where(periodFilter(range));
 
-  const revenue = Number(row?.revenue ?? 0);
-  const refundsTotal = Number(refundsRow[0]?.total ?? 0);
+  const [revenue, refundsTotal, baseCurrency] = await Promise.all([
+    Promise.resolve(Number(row?.revenue ?? 0)),
+    Promise.resolve(Number(refundsRow[0]?.total ?? 0)),
+    getBaseCurrency(),
+  ]);
   const cogs = Number(cogsRow[0]?.cogs ?? 0);
   const netSales = Number(row?.netSales ?? 0) - refundsTotal;
   const grossProfit = netSales - cogs;
 
   return {
     period: describeRange(range),
+    baseCurrency: baseCurrency.code,
     revenue,
     netSales,
     refunds: refundsTotal,
     refundCount: Number(refundsRow[0]?.count ?? 0),
     taxCollected: Number(row?.tax ?? 0),
     discounts: Number(row?.discounts ?? 0),
+    subtotal: Number(row?.subtotal ?? 0),
     orderCount: Number(row?.orderCount ?? 0),
     units: Number(row?.units ?? 0),
     averageOrderValue: Number(row?.orderCount ?? 0) > 0 ? Math.round(revenue / Number(row!.orderCount)) : 0,
@@ -138,8 +179,30 @@ export async function getTopProducts(range: AnalyticsRange, opts: { limit?: numb
       productName: orderItems.productName,
       sku: orderItems.sku,
       units: sql<number>`sum(${orderItems.quantity})::int`,
-      revenue: sql<number>`sum(${orderItems.lineTotal})::bigint`,
-      cost: sql<number>`sum(${orderItems.quantity} * coalesce(pv.cost_price, 0))::bigint`,
+      revenue: sql<number>`sum(${orderItems.quantity} * coalesce(
+        ${orderItems.baseUnitPrice},
+        case when ${orders.currency} = ${orders.baseCurrency} then ${orderItems.unitPrice}
+          else round(
+            ${orderItems.unitPrice} *
+            case when ${orders.subtotal} > 0
+              then coalesce(${orders.baseSubtotal}, ${orders.baseTotal}, ${orders.subtotal})::numeric / ${orders.subtotal}
+              else 1
+            end
+          )
+        end
+      ))::bigint`,
+      cost: sql<number>`sum(
+        ${orderItems.quantity} * coalesce(
+          ${orderItems.baseUnitCost},
+          round(
+            coalesce(${productVariants.costPrice}, 0) *
+            case when ${orders.subtotal} > 0
+              then coalesce(${orders.baseSubtotal}, ${orders.baseTotal}, ${orders.subtotal})::numeric / ${orders.subtotal}
+              else 1
+            end
+          )
+        )
+      )::bigint`,
       orders: sql<number>`count(distinct ${orderItems.orderId})::int`,
     })
     .from(orderItems)
@@ -147,7 +210,18 @@ export async function getTopProducts(range: AnalyticsRange, opts: { limit?: numb
     .leftJoin(productVariants, eq(productVariants.id, orderItems.variantId))
     .where(periodFilter(range))
     .groupBy(orderItems.variantId, orderItems.productName, orderItems.sku)
-    .orderBy(desc(sql`sum(${orderItems.lineTotal})`))
+    .orderBy(desc(sql`sum(${orderItems.quantity} * coalesce(
+      ${orderItems.baseUnitPrice},
+      case when ${orders.currency} = ${orders.baseCurrency} then ${orderItems.unitPrice}
+        else round(
+          ${orderItems.unitPrice} *
+          case when ${orders.subtotal} > 0
+            then coalesce(${orders.baseSubtotal}, ${orders.baseTotal}, ${orders.subtotal})::numeric / ${orders.subtotal}
+            else 1
+          end
+        )
+      end
+    ))`))
     .limit(500);
 
   const enriched = rows.map((r) => {
@@ -167,7 +241,8 @@ export async function getTopProducts(range: AnalyticsRange, opts: { limit?: numb
 
   const sortBy = opts.sortBy ?? "revenue";
   enriched.sort((a, b) => (sortBy === "units" ? b.units - a.units : sortBy === "profit" ? b.profit - a.profit : b.revenue - a.revenue));
-  return { period: describeRange(range), sortBy, products: enriched.slice(0, limit) };
+  const baseCurrency = await getBaseCurrency();
+  return { period: describeRange(range), baseCurrency: baseCurrency.code, sortBy, products: enriched.slice(0, limit) };
 }
 
 /** Products with the thinnest margins — the pricing assistant's starting point. */
@@ -180,65 +255,110 @@ export async function getLowMarginProducts(range: AnalyticsRange, limit = 10) {
 /* ─────────────────────────── Branch & employee performance ─────────────────────────── */
 
 export async function getBranchPerformance(range: AnalyticsRange, scope: BranchScope = UNRESTRICTED_SCOPE) {
-  const rows = await db
+  const branchNameRows = await db.select({ id: branches.id, name: branches.name }).from(branches);
+  const branchNames = new Map(branchNameRows.map((b) => [b.id, b.name]));
+  const revenueRows = await db
     .select({
-      branchId: branches.id,
-      branchName: branches.name,
-      revenue: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`,
+      branchId: orders.branchId,
+      revenue: sql<number>`coalesce(sum(${BASE_TOTAL}), 0)::bigint`,
       orderCount: sql<number>`count(*)::int`,
-      units: sql<number>`coalesce(sum(oi.quantity), 0)::int`,
-      refunds: sql<number>`coalesce((select sum(r.amount) from ${refunds} r join ${orders} o3 on o3.id = r.order_id where r.status = 'PROCESSED' and o3.branch_id = ${branches.id} and r.processed_at >= ${range.from} and r.processed_at <= ${range.to}), 0)::bigint`,
     })
     .from(orders)
-    .innerJoin(branches, eq(branches.id, orders.branchId))
-    .leftJoin(sql`order_items oi`, sql`oi.order_id = ${orders.id}`)
-    .where(periodFilter(range))
-    .groupBy(branches.id)
-    .orderBy(desc(sql`coalesce(sum(${orders.total}), 0)`));
+    .where(and(periodFilter(range), isNotNull(orders.branchId)))
+    .groupBy(orders.branchId);
+  const unitRows = await db
+    .select({ branchId: orders.branchId, units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int` })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(periodFilter(range), isNotNull(orders.branchId)))
+    .groupBy(orders.branchId);
+  const refundRows = await db
+    .select({
+      branchId: orders.branchId,
+      refunds: sql<number>`coalesce(sum(
+        case when ${orders.total} > 0
+          then round(${refunds.amount}::numeric * coalesce(${orders.baseTotal}, ${orders.total})::numeric / ${orders.total})
+          else ${refunds.amount}
+        end
+      ), 0)::bigint`,
+    })
+    .from(refunds)
+    .innerJoin(orders, eq(orders.id, refunds.orderId))
+    .where(and(eq(refunds.status, "PROCESSED"), gte(refunds.processedAt, range.from), lte(refunds.processedAt, range.to), isNotNull(orders.branchId)))
+    .groupBy(orders.branchId);
 
-  const visible = rows.filter((r) => scopeAllowsBranch(scope, r.branchId));
-  const unassigned = await db
-    .select({ revenue: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`, orderCount: sql<number>`count(*)::int` })
-    .from(orders)
-    .where(and(periodFilter(range), isNull(orders.branchId)));
+  const unitMap = new Map(unitRows.map((r) => [r.branchId, Number(r.units)]));
+  const refundMap = new Map(refundRows.map((r) => [r.branchId, Number(r.refunds)]));
+  const visible = revenueRows
+    .filter((r): r is typeof r & { branchId: string } => !!r.branchId && scopeAllowsBranch(scope, r.branchId))
+    .map((r) => ({
+      branchId: r.branchId,
+      name: branchNames.get(r.branchId) ?? "Unknown branch",
+      revenue: Number(r.revenue),
+      orderCount: Number(r.orderCount),
+      units: unitMap.get(r.branchId) ?? 0,
+      refunds: refundMap.get(r.branchId) ?? 0,
+    }))
+    .sort((a, b) => b.revenue - a.revenue);
 
-  const best = visible[0] ?? null;
+  const [unassignedRevenue, unassignedUnits] = await Promise.all([
+    db
+      .select({ revenue: sql<number>`coalesce(sum(${BASE_TOTAL}), 0)::bigint`, orderCount: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(and(periodFilter(range), isNull(orders.branchId))),
+    db
+      .select({ units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int` })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(and(periodFilter(range), isNull(orders.branchId))),
+  ]);
+
+  const baseCurrency = await getBaseCurrency();
   return {
     period: describeRange(range),
-    branches: visible.map((r) => ({ branchId: r.branchId, name: r.branchName, revenue: Number(r.revenue), orderCount: Number(r.orderCount), units: Number(r.units), refunds: Number(r.refunds) })),
-    unassigned: { revenue: Number(unassigned[0]?.revenue ?? 0), orderCount: Number(unassigned[0]?.orderCount ?? 0) },
-    bestBranch: best ? { name: best.branchName, revenue: Number(best.revenue) } : null,
+    baseCurrency: baseCurrency.code,
+    branches: visible,
+    unassigned: {
+      revenue: Number(unassignedRevenue[0]?.revenue ?? 0),
+      orderCount: Number(unassignedRevenue[0]?.orderCount ?? 0),
+      units: Number(unassignedUnits[0]?.units ?? 0),
+    },
+    bestBranch: visible[0] ? { name: visible[0].name, revenue: visible[0].revenue } : null,
   };
 }
 
 export async function getEmployeeSales(range: AnalyticsRange, scope: BranchScope = UNRESTRICTED_SCOPE) {
-  const rows = await db
+  const revenueRows = await db
     .select({
       userId: users.id,
       name: users.name,
       branchId: orders.branchId,
-      revenue: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`,
+      revenue: sql<number>`coalesce(sum(${BASE_TOTAL}), 0)::bigint`,
       orderCount: sql<number>`count(*)::int`,
-      units: sql<number>`coalesce(sum(oi.quantity), 0)::int`,
     })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.cashierId))
-    .leftJoin(sql`order_items oi`, sql`oi.order_id = ${orders.id}`)
     .where(and(periodFilter(range), isNotNull(orders.cashierId)))
-    .groupBy(users.id, orders.branchId)
-    .orderBy(desc(sql`coalesce(sum(${orders.total}), 0)`))
-    .limit(100);
-
-  const visible = rows.filter((r) => scopeAllowsBranch(scope, r.branchId));
+    .groupBy(users.id, orders.branchId);
+  const unitRows = await db
+    .select({ userId: orders.cashierId, branchId: orders.branchId, units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int` })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(periodFilter(range), isNotNull(orders.cashierId)))
+    .groupBy(orders.cashierId, orders.branchId);
+  const unitMap = new Map(unitRows.map((r) => [`${r.userId}:${r.branchId ?? ""}`, Number(r.units)]));
+  const visible = revenueRows.filter((r) => scopeAllowsBranch(scope, r.branchId));
   const byUser = new Map<string, { userId: string; name: string; revenue: number; orderCount: number; units: number }>();
   for (const r of visible) {
+    if (!r.userId) continue;
     const entry = byUser.get(r.userId) ?? { userId: r.userId, name: r.name, revenue: 0, orderCount: 0, units: 0 };
     entry.revenue += Number(r.revenue);
     entry.orderCount += Number(r.orderCount);
-    entry.units += Number(r.units);
+    entry.units += unitMap.get(`${r.userId}:${r.branchId ?? ""}`) ?? 0;
     byUser.set(r.userId, entry);
   }
-  return { period: describeRange(range), employees: [...byUser.values()].sort((a, b) => b.revenue - a.revenue) };
+  const baseCurrency = await getBaseCurrency();
+  return { period: describeRange(range), baseCurrency: baseCurrency.code, employees: [...byUser.values()].sort((a, b) => b.revenue - a.revenue) };
 }
 
 /* ─────────────────────────── Inventory health ─────────────────────────── */
@@ -249,10 +369,10 @@ export async function getInventoryHealth(scope: BranchScope = UNRESTRICTED_SCOPE
       variantId: productVariants.id,
       sku: productVariants.sku,
       productName: sql<string>`p.name`,
-      onHand: sql<number>`coalesce(i.on_hand, 0)::int`,
-      reserved: sql<number>`coalesce(i.reserved, 0)::int`,
-      lowStockThreshold: sql<number>`coalesce(i.low_stock_threshold, 0)::int`,
-      overstockThreshold: sql<number | null>`i.overstock_threshold`,
+      onHand: sql<number>`coalesce(${inventory.onHand}, 0)::int`,
+      reserved: sql<number>`coalesce(${inventory.reserved}, 0)::int`,
+      lowStockThreshold: sql<number>`coalesce(${inventory.lowStockThreshold}, 0)::int`,
+      overstockThreshold: sql<number | null>`${inventory.overstockThreshold}`,
     })
     .from(productVariants)
     .innerJoin(sql`products p`, sql`p.id = ${productVariants.productId}`)
@@ -293,21 +413,32 @@ export async function getRestockRecommendations(days = 30) {
 /* ─────────────────────────── Outstanding balances ─────────────────────────── */
 
 export async function getOutstandingBalances() {
-  const receivable = await db
-    .select({
-      billed: sql<number>`coalesce(sum(o.total), 0)::bigint`,
-      paid: sql<number>`coalesce(sum(case when p.status = 'SUCCESS' then p.amount else 0 end), 0)::bigint`,
-    })
-    .from(orders)
-    .leftJoin(payments, eq(payments.orderId, orders.id))
-    .where(sql`${orders.status} not in ('CANCELLED') and ${orders.userId} is not null`);
-  const payable = await db
+  // Aggregate each customer independently. Joining orders to payments and receivable payments in
+  // one query would both multiply balances and let one customer's credit offset another's debt.
+  const result = await db.execute(sql`
+    select
+      coalesce(sum(greatest(per_user.billed - per_user.paid - per_user.received, 0)), 0)::bigint as "customersOwe"
+    from (
+      select
+        u.id,
+        coalesce((select sum(coalesce(o.base_total, o.total)) from orders o where o.user_id = u.id and o.status <> 'CANCELLED'), 0) as billed,
+        coalesce((select sum(coalesce(p.base_amount, case when o.total > 0 then round(p.amount::numeric * coalesce(o.base_total, o.total)::numeric / o.total) else p.amount end))
+          from payments p join orders o on o.id = p.order_id where o.user_id = u.id and p.status = 'SUCCESS'), 0) as paid,
+        coalesce((select sum(rp.amount) from receivable_payments rp where rp.customer_id = u.id), 0) as received
+      from users u
+      where exists (select 1 from orders o where o.user_id = u.id and o.status <> 'CANCELLED')
+    ) per_user
+  `);
+  const [payable] = await db
     .select({ outstanding: sql<number>`coalesce(sum(${sql`supplier_invoices`}.total - ${sql`supplier_invoices`}.paid_total), 0)::bigint` })
     .from(sql`supplier_invoices`)
     .where(sql`supplier_invoices.status in ('OPEN', 'PARTIAL')`);
+  const row = ((result as unknown as { rows?: { customersOwe: string | number }[] }).rows ?? (result as unknown as { customersOwe: string | number }[]))[0];
+  const baseCurrency = await getBaseCurrency();
   return {
-    customersOwe: Math.max(0, Number(receivable[0]?.billed ?? 0) - Number(receivable[0]?.paid ?? 0)),
-    owedToSuppliers: Number(payable[0]?.outstanding ?? 0),
+    baseCurrency: baseCurrency.code,
+    customersOwe: Number(row?.customersOwe ?? 0),
+    owedToSuppliers: Number(payable?.outstanding ?? 0),
   };
 }
 
@@ -328,10 +459,10 @@ export async function generateInventoryForecasts(raw: unknown, actorId: string |
       variantId: productVariants.id,
       sku: productVariants.sku,
       productName: sql<string>`p.name`,
-      onHand: sql<number>`coalesce(i.on_hand, 0)::int`,
-      reserved: sql<number>`coalesce(i.reserved, 0)::int`,
-      lowStockThreshold: sql<number>`coalesce(i.low_stock_threshold, 0)::int`,
-      reorderQuantity: sql<number>`coalesce(i.reorder_quantity, 0)::int`,
+      onHand: sql<number>`coalesce(${inventory.onHand}, 0)::int`,
+      reserved: sql<number>`coalesce(${inventory.reserved}, 0)::int`,
+      lowStockThreshold: sql<number>`coalesce(${inventory.lowStockThreshold}, 0)::int`,
+      reorderQuantity: sql<number>`coalesce(${inventory.reorderQuantity}, 0)::int`,
       sold: sql<number>`coalesce((select sum(oi.quantity)::int from ${orderItems} oi join ${orders} o2 on o2.id = oi.order_id where oi.variant_id = ${productVariants.id} and ${sql`o2.paid_at >= ${since} and o2.status not in ('CANCELLED','REFUNDED')`}), 0)`,
       activeDays: sql<number>`coalesce((select count(distinct (o3.paid_at at time zone 'Africa/Lagos')::date)::int from ${orderItems} oi join ${orders} o3 on o3.id = oi.order_id where oi.variant_id = ${productVariants.id} and ${sql`o3.paid_at >= ${since} and o3.status not in ('CANCELLED','REFUNDED')`}), 0)`,
       leadTimeDays: sql<number | null>`(select coalesce(sp.lead_time_days, s.lead_time_days) from ${supplierProducts} sp join ${suppliers} s on s.id = sp.supplier_id where sp.variant_id = ${productVariants.id} order by sp.is_preferred desc limit 1)`,
@@ -421,28 +552,45 @@ export async function generateInventoryForecasts(raw: unknown, actorId: string |
 
 export async function generateSalesForecast(raw: unknown, actorId: string | null, scope: BranchScope = UNRESTRICTED_SCOPE) {
   const input = z.object({ horizonDays: z.number().int().min(7).max(180).default(30), sampleDays: z.number().int().min(14).max(365).default(90) }).parse(raw ?? {});
-  const since = new Date(Date.now() - input.sampleDays * 86_400_000);
+  const now = new Date();
+  const since = new Date(now.getTime() - (input.sampleDays - 1) * 86_400_000);
+  const baseCurrency = await getBaseCurrency();
   // A scoped user's projection is built from their branches only; unattributed (online) orders
   // stay visible to everyone, matching the rest of the branch-scoping rule.
   const scopeFilter = scope.unrestricted
     ? undefined
     : sql`(${orders.branchId} is null or ${orders.branchId} = any(${scope.branchIds}::uuid[]))`;
-  const daily = await db
-    .select({
-      day: sql<string>`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`,
-      revenue: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`,
-      units: sql<number>`coalesce(sum(oi.quantity), 0)::int`,
-    })
-    .from(orders)
-    .leftJoin(sql`order_items oi`, sql`oi.order_id = ${orders.id}`)
-    .where(and(PAID, gte(orders.paidAt, since), scopeFilter))
-    .groupBy(sql`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`)
-    .orderBy(asc(sql`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`));
+  const dayExpression = sql`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`;
 
-  const days = daily.map((d) => ({ day: d.day, revenue: Number(d.revenue), units: Number(d.units) }));
-  if (days.length < 3) {
+  // Revenue is read from orders (one row per order) and units from order_items separately.
+  // Joining items to orders before summing revenue multiplies a multi-item order by its line count.
+  const [orderRows, unitRows] = await Promise.all([
+    db
+      .select({ day: sql<string>`${dayExpression}`, revenue: sql<number>`coalesce(sum(${BASE_TOTAL}), 0)::bigint` })
+      .from(orders)
+      .where(and(PAID, gte(orders.paidAt, since), scopeFilter))
+      .groupBy(dayExpression)
+      .orderBy(asc(dayExpression)),
+    db
+      .select({ day: sql<string>`${dayExpression}`, units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int` })
+      .from(orders)
+      .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+      .where(and(PAID, gte(orders.paidAt, since), scopeFilter))
+      .groupBy(dayExpression),
+  ]);
+
+  const revenueByDay = new Map(orderRows.map((d) => [d.day, Number(d.revenue)]));
+  const unitsByDay = new Map(unitRows.map((d) => [d.day, Number(d.units)]));
+  const calendarDays: { day: string; revenue: number; units: number }[] = [];
+  for (let i = 0; i < input.sampleDays; i++) {
+    const key = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(since.getTime() + i * 86_400_000));
+    calendarDays.push({ day: key, revenue: revenueByDay.get(key) ?? 0, units: unitsByDay.get(key) ?? 0 });
+  }
+  const activeDays = calendarDays.filter((d) => d.revenue > 0 || d.units > 0).length;
+  if (activeDays < 3) {
     return {
-      generatedAt: new Date(),
+      generatedAt: now,
+      baseCurrency: baseCurrency.code,
       horizonDays: input.horizonDays,
       sampleDays: input.sampleDays,
       confidence: "LOW" as const,
@@ -451,65 +599,73 @@ export async function generateSalesForecast(raw: unknown, actorId: string | null
       expectedUnits: null,
       assumptions: "Not enough sales history to forecast. At least three days of recorded sales are required.",
       limitations: "No projection was produced.",
-      daily: days,
+      daily: calendarDays,
+      historyDays: activeDays,
     };
   }
 
-  // Weekday-aware moving average: uses the same weekday's history when there are enough samples.
-  const byWeekday = new Map<number, number[]>();
-  for (const d of days) {
+  const weekdayRevenue = new Map<number, number[]>();
+  const weekdayUnits = new Map<number, number[]>();
+  for (const d of calendarDays) {
     const wd = new Date(`${d.day}T12:00:00Z`).getUTCDay();
-    byWeekday.set(wd, [...(byWeekday.get(wd) ?? []), d.revenue]);
+    weekdayRevenue.set(wd, [...(weekdayRevenue.get(wd) ?? []), d.revenue]);
+    weekdayUnits.set(wd, [...(weekdayUnits.get(wd) ?? []), d.units]);
   }
-  const avg = (arr: number[]) => arr.reduce((s, x) => s + x, 0) / Math.max(1, arr.length);
-  const overallAvg = avg(days.map((d) => d.revenue));
-  const start = Date.now();
+  const avg = (arr: number[]) => arr.reduce((sum, value) => sum + value, 0) / Math.max(1, arr.length);
+  const overallRevenue = avg(calendarDays.map((d) => d.revenue));
+  const overallUnits = avg(calendarDays.map((d) => d.units));
   let expectedRevenue = 0;
-  const projection: { day: string; revenue: number }[] = [];
+  let expectedUnits = 0;
+  const projection: { day: string; revenue: number; units: number }[] = [];
   for (let i = 1; i <= input.horizonDays; i++) {
-    const date = new Date(start + i * 86_400_000);
+    const date = new Date(now.getTime() + i * 86_400_000);
     const wd = date.getUTCDay();
-    const samples = byWeekday.get(wd) ?? [];
-    const value = samples.length >= 3 ? avg(samples) : overallAvg;
-    expectedRevenue += value;
-    projection.push({ day: date.toISOString().slice(0, 10), revenue: Math.round(value) });
+    const revenueSamples = weekdayRevenue.get(wd) ?? [];
+    const unitSamples = weekdayUnits.get(wd) ?? [];
+    // Weekday weighting is used only after enough observations; quiet calendar days stay in the
+    // overall average instead of being silently discarded.
+    const revenue = revenueSamples.length >= 3 ? avg(revenueSamples) : overallRevenue;
+    const units = unitSamples.length >= 3 ? avg(unitSamples) : overallUnits;
+    expectedRevenue += revenue;
+    expectedUnits += units;
+    projection.push({ day: date.toISOString().slice(0, 10), revenue: Math.round(revenue), units: Math.round(units) });
   }
-  const avgUnits = avg(days.map((d) => d.units));
-  const expectedUnits = Math.round(avgUnits * input.horizonDays);
-  const confidence: "LOW" | "MEDIUM" | "HIGH" = days.length < 14 ? "LOW" : days.length < 45 ? "MEDIUM" : "HIGH";
-  const assumptions = `Average of the last ${days.length} selling day(s) (${input.sampleDays}-day window), weighted by weekday when at least 3 samples exist for that weekday.`;
-  const limitations = `This is a statistical projection, not a commitment. Promotions, stockouts, holidays and new product launches are not modelled. Confidence is ${confidence}.`;
-
+  const confidence: "LOW" | "MEDIUM" | "HIGH" = activeDays < 14 ? "LOW" : activeDays < 45 ? "MEDIUM" : "HIGH";
+  const roundedUnits = Math.round(expectedUnits);
+  const assumptions = `Base-currency revenue across ${activeDays} selling day(s) in a complete ${input.sampleDays}-day calendar (zero-sales days included), weighted by weekday once at least 3 samples exist.`;
+  const limitations = `This is a statistical projection, not a commitment. Promotions, stockouts, holidays, foreign-exchange movements and new product launches are not modelled. Confidence is ${confidence}.`;
+  const generatedAt = new Date();
   const [row] = await db
     .insert(salesForecasts)
     .values({
       scopeType: scope.unrestricted ? "GLOBAL" : "BRANCH",
       /** Only a single-branch scope can be named precisely; wider scopes keep their ids in the payload. */
       scopeId: !scope.unrestricted && scope.branchIds.length === 1 ? (scope.branchIds[0] ?? null) : null,
-      periodStart: new Date(start + 86_400_000),
-      periodEnd: new Date(start + input.horizonDays * 86_400_000),
+      periodStart: new Date(now.getTime() + 86_400_000),
+      periodEnd: new Date(now.getTime() + input.horizonDays * 86_400_000),
       expectedRevenue: Math.round(expectedRevenue),
-      expectedUnits,
+      expectedUnits: roundedUnits,
       confidence,
-      method: "WEEKDAY_MOVING_AVERAGE",
+      method: "WEEKDAY_MOVING_AVERAGE_COMPLETE_CALENDAR",
       assumptions,
-      payload: { sampleDays: input.sampleDays, historyDays: days.length, branchIds: scope.branchIds, projection },
+      payload: { baseCurrency: baseCurrency.code, sampleDays: input.sampleDays, historyDays: activeDays, branchIds: scope.branchIds, projection },
       generatedBy: actorId,
     })
     .returning();
 
   return {
-    generatedAt: new Date(),
+    generatedAt,
     forecastId: row!.id,
+    baseCurrency: baseCurrency.code,
     horizonDays: input.horizonDays,
     sampleDays: input.sampleDays,
     confidence,
-    method: "WEEKDAY_MOVING_AVERAGE",
+    method: "WEEKDAY_MOVING_AVERAGE_COMPLETE_CALENDAR",
     expectedRevenue: Math.round(expectedRevenue),
-    expectedUnits,
+    expectedUnits: roundedUnits,
     assumptions,
     limitations,
-    historyDays: days.length,
+    historyDays: activeDays,
     projection: projection.slice(0, 60),
   };
 }
@@ -756,14 +912,16 @@ export async function generateBusinessReport(kind: ReportKind, range: AnalyticsR
 
   const trend = comparison.deltas.revenue.changePercent;
   const trendText = trend === null ? "no comparable previous period" : trend > 0 ? `up ${trend}% on the previous period` : trend < 0 ? `down ${Math.abs(trend)}% on the previous period` : "flat on the previous period";
+  const baseCurrency = await getBaseCurrency();
+  const money = (minor: number) => formatMoney(minor, baseCurrency.code);
 
   const summaryParts = [
-    `Revenue for ${revenue.period.from} – ${revenue.period.to} was ₦${(revenue.revenue / 100).toLocaleString("en-NG")} across ${revenue.orderCount} order(s), ${trendText}.`,
-    `Net sales after refunds and delivery were ₦${(revenue.netSales / 100).toLocaleString("en-NG")}; cost of goods sold was ₦${(revenue.costOfGoodsSold / 100).toLocaleString("en-NG")}, giving a gross profit of ₦${(revenue.grossProfit / 100).toLocaleString("en-NG")} (${(revenue.grossMarginBps / 100).toFixed(1)}% margin).`,
+    `Revenue for ${revenue.period.from} – ${revenue.period.to} was ${money(revenue.revenue)} across ${revenue.orderCount} order(s), ${trendText}.`,
+    `Net sales after refunds and delivery were ${money(revenue.netSales)}; cost of goods sold was ${money(revenue.costOfGoodsSold)}, giving a gross profit of ${money(revenue.grossProfit)} (${(revenue.grossMarginBps / 100).toFixed(1)}% margin).`,
     top.products.length ? `Best sellers: ${top.products.map((p) => `${p.productName} (${p.units} units)`).join(", ")}.` : "No product sales were recorded in this period.",
     `Inventory: ${health.outOfStock} product(s) out of stock and ${health.lowStock} below their reorder point${health.overstock ? `, ${health.overstock} overstocked` : ""}.`,
-    `Customers owe ₦${(balances.customersOwe / 100).toLocaleString("en-NG")}; ₦${(balances.owedToSuppliers / 100).toLocaleString("en-NG")} is owed to suppliers.`,
-    branchPerformance.bestBranch ? `Best performing branch: ${branchPerformance.bestBranch.name} with ₦${(branchPerformance.bestBranch.revenue / 100).toLocaleString("en-NG")}.` : "No branch-attributed sales were recorded in this period.",
+    `Customers owe ${money(balances.customersOwe)}; ${money(balances.owedToSuppliers)} is owed to suppliers.`,
+    branchPerformance.bestBranch ? `Best performing branch: ${branchPerformance.bestBranch.name} with ${money(branchPerformance.bestBranch.revenue)}.` : "No branch-attributed sales were recorded in this period.",
   ];
 
   const title = {
@@ -781,7 +939,7 @@ export async function generateBusinessReport(kind: ReportKind, range: AnalyticsR
       kind: kind === "DAILY_SUMMARY" ? "DAILY_SUMMARY" : kind === "WEEKLY_REPORT" ? "WEEKLY_REPORT" : kind === "MONTHLY_SUMMARY" ? "MONTHLY_SUMMARY" : kind === "INVENTORY" ? "INVENTORY" : kind === "PROCUREMENT" ? "PROCUREMENT" : "BRANCH_COMPARISON",
       title,
       summary: summaryParts.join(" "),
-      payload: { revenue, comparison: comparison.deltas, topProducts: top.products, inventoryHealth: health, balances, branchPerformance },
+      payload: { baseCurrency: baseCurrency.code, revenue, comparison: comparison.deltas, topProducts: top.products, inventoryHealth: health, balances, branchPerformance },
       periodStart: range.from,
       periodEnd: range.to,
       branchId: range.branchId ?? null,
@@ -797,7 +955,7 @@ export async function generateBusinessReport(kind: ReportKind, range: AnalyticsR
     generatedAt: new Date(),
     summary: summaryParts.join(" "),
     sections: summaryParts,
-    data: { revenue, comparison: comparison.deltas, topProducts: top.products, inventoryHealth: health, balances, branchPerformance },
+    data: { baseCurrency: baseCurrency.code, revenue, comparison: comparison.deltas, topProducts: top.products, inventoryHealth: health, balances, branchPerformance },
   };
 }
 

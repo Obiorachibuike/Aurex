@@ -320,8 +320,8 @@ export const TOOLS = {
       delete ctx.state.focus;
       const url = orderUrl(created.order);
       return ok(
-        { status: "ORDER_CREATED_AWAITING_PAYMENT", order_number: created.order.number, total_ngn: created.order.total / 100, payment_status: "NOT PAID — the customer must complete payment on the secure payment page. Never say payment succeeded; use get_order_status to check.", payment_link_shown_to_customer: !!created.authorizationUrl, payment_error: created.paymentError },
-        [{ type: "payment", orderNumber: created.order.number, total: created.order.total, paymentUrl: created.authorizationUrl, orderUrl: url }],
+        { status: "ORDER_CREATED_AWAITING_PAYMENT", order_number: created.order.number, total_ngn: created.order.total / 100, total_amount: created.order.total / 100, currency: created.order.currency, payment_status: "NOT PAID — the customer must complete payment on the secure payment page. Never say payment succeeded; use get_order_status to check.", payment_link_shown_to_customer: !!created.authorizationUrl, payment_error: created.paymentError },
+        [{ type: "payment", orderNumber: created.order.number, total: created.order.total, currency: created.order.currency, paymentUrl: created.authorizationUrl, orderUrl: url }],
       );
     },
   }),
@@ -338,8 +338,8 @@ export const TOOLS = {
       const paid = order.payments.some((p) => p.status === "SUCCESS");
       const shipment = order.shipments[0];
       return ok(
-        { order_number: order.number, status: ORDER_STATUS_LABELS[order.status], payment_verified: paid, total_ngn: order.total / 100, placed_at: order.createdAt.toISOString(), delivery_method: order.shippingMethod.name, items: order.items.map((i) => `${i.quantity} × ${i.productName}`), tracking: shipment ? { carrier: shipment.carrier, tracking_number: shipment.trackingNumber } : null },
-        [{ type: "order_status", orderNumber: order.number, status: order.status, statusLabel: ORDER_STATUS_LABELS[order.status], total: order.total, orderUrl: orderUrl(order) }],
+        { order_number: order.number, status: ORDER_STATUS_LABELS[order.status], payment_verified: paid, total_ngn: order.total / 100, total_amount: order.total / 100, currency: order.currency, placed_at: order.createdAt.toISOString(), delivery_method: order.shippingMethod.name, items: order.items.map((i) => `${i.quantity} × ${i.productName}`), tracking: shipment ? { carrier: shipment.carrier, tracking_number: shipment.trackingNumber } : null },
+        [{ type: "order_status", orderNumber: order.number, status: order.status, statusLabel: ORDER_STATUS_LABELS[order.status], total: order.total, currency: order.currency, orderUrl: orderUrl(order) }],
       );
     },
   }),

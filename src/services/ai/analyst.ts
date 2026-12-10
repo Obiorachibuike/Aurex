@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { aiConversations, aiMessages, aiToolExecutions } from "@/db/schema";
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { reportError } from "@/lib/monitoring";
+import { formatMoney } from "@/lib/utils";
 import { hasPermission, type SessionUser } from "../auth";
 import { getSetting } from "../settings";
 import { getBranchScope, type BranchScope } from "../locations";
@@ -36,6 +37,7 @@ import {
   trialBalance,
 } from "../accounting";
 import { getProcurementReport } from "../procurement";
+import { forecastCashFlow, getBusinessHealth } from "./business-health";
 import { resolveAiProvider, type AiProvider, type ProviderMessage } from "./provider";
 
 /**
@@ -98,6 +100,47 @@ const denied = (message: string): AnalystToolResult => ({ ok: false, data: { err
 const invalid = (message: string): AnalystToolResult => ({ ok: false, data: { error: message }, status: "INVALID" });
 
 export const ANALYST_TOOLS = {
+  get_business_health: tool({
+    description: "Deterministic executive business health score across revenue, margin, stock, receivables, payables and anomaly signals. Includes actionable recommendations and data-sufficiency caveats.",
+    permission: "ai.analyst",
+    schema: rangeSchema,
+    async run(a, ctx) {
+      const range = resolveRange(a, ctx);
+      return getBusinessHealth(range, ctx.scope);
+    },
+    narrate: (d) => {
+      const r = d as Awaited<ReturnType<typeof getBusinessHealth>>;
+      const money = (minor: number) => formatMoney(minor, r.baseCurrency);
+      const headline = r.grade === "INSUFFICIENT_DATA"
+        ? `There are not enough paid orders in ${r.period.from}–${r.period.to} for a trading-health verdict.`
+        : `Business health is ${r.grade} (${r.score}/100) for ${r.period.from}–${r.period.to}.`;
+      return `${headline} Revenue ${money(r.metrics.revenue)}, gross margin ${(r.metrics.grossMarginBps / 100).toFixed(1)}%, ${r.metrics.outOfStock} variant(s) out of stock, ${money(r.metrics.receivablesOverdue)} overdue from customers. ${r.recommendations.slice(0, 3).map((rec) => `${rec.priority}: ${rec.title}`).join("; ")}. ${r.scoreNote}`;
+    },
+  }),
+
+  forecast_cash_flow: tool({
+    description: "Statistical cash-flow outlook from verified receipts and approved expenses, with a closing-cash projection, uncertainty band, confidence and outstanding-balance context.",
+    permission: "finance.view",
+    schema: z.object({
+      horizonDays: z.number().int().min(7).max(180).default(30),
+      sampleDays: z.number().int().min(14).max(365).default(90),
+      branchId: z.string().uuid().optional(),
+    }),
+    async run(a, ctx) {
+      let scope = ctx.scope;
+      if (a.branchId) {
+        if (!ctx.scope.unrestricted && !ctx.scope.branchIds.includes(a.branchId)) throw new ForbiddenError("You do not have access to that branch.", "BRANCH_ACCESS_DENIED");
+        scope = { ...ctx.scope, unrestricted: false, branchIds: [a.branchId] };
+      }
+      return forecastCashFlow({ horizonDays: a.horizonDays, sampleDays: a.sampleDays }, scope);
+    },
+    narrate: (d) => {
+      const r = d as Awaited<ReturnType<typeof forecastCashFlow>>;
+      const money = (minor: number) => formatMoney(minor, r.baseCurrency);
+      return `Cash-flow outlook for the next ${r.horizonDays} days (${r.confidence} confidence): expected in ${money(r.expectedInflow)}, out ${money(r.expectedOutflow)}, net ${money(r.projectedNet)}. Projected closing cash ${money(r.projectedClosingCash)}, indicative range ${money(r.uncertaintyBand.low)}–${money(r.uncertaintyBand.high)}. ${r.limitations}`;
+    },
+  }),
+
   get_revenue_summary: tool({
     description: "Actual revenue, net sales, refunds, tax collected, order count, cost of goods sold and gross profit for a period. Use this for any 'how much did I make/earn/sell' question.",
     permission: "finance.view",
@@ -555,6 +598,8 @@ async function logTool(conversationId: string | null, name: string, input: unkno
 type Intent = { tool: AnalystToolName; args?: Record<string, unknown>; test: RegExp };
 
 const INTENTS: Intent[] = [
+  { tool: "get_business_health", test: /\b(business health|health score|business score|how healthy|business overview)\b/i },
+  { tool: "forecast_cash_flow", test: /\b(cash flow|cashflow|cash)\b.*\b(forecast|projection|predict|outlook|next month)\b|\bcash runway\b/i },
   { tool: "get_revenue_summary", test: /\b(revenue|sales|sold|earned|made|turnover|income)\b.*\b(today|yesterday|this week|this month|last month|week|month|day)\b|\bhow much\b.*\b(revenue|sales|money)\b/i },
   { tool: "compare_periods", test: /\b(compare|versus|vs\.?|up or down|increase|decrease|dropped|declined|why did)\b/i },
   { tool: "get_top_products", test: /\b(best sell|top sell|most sold|sells the most|best seller|popular)\b/i },
@@ -623,8 +668,8 @@ export async function builtinAnalystTurn(text: string, ctx: AnalystContext, conv
   if (!intent) {
     return {
       text:
-        "I can answer questions about your actual AVALON data — revenue, profit, products, stock, branches, employees, suppliers, payables, receivables, tax, forecasts and unusual activity. " +
-        "Try: \"How much revenue did I make this month?\", \"Which products sold the most?\", \"What should I reorder?\", \"How much do customers owe?\", \"Compare this month with last month\".",
+        "I can answer questions about your actual AVALON data — business health, revenue, profit, cash-flow outlook, products, stock, branches, employees, suppliers, payables, receivables, tax, forecasts and unusual activity. " +
+        "Try: \"How healthy is the business?\", \"What is our cash-flow outlook?\", \"How much revenue did I make this month?\", \"Which products sold the most?\", \"What should I reorder?\".",
       unresolved: true,
     };
   }
@@ -652,7 +697,7 @@ function systemPrompt(user: SessionUser, scope: BranchScope) {
 You answer ONLY from the tools provided. Every number you state must come from a tool result in this conversation. Never invent, estimate from memory, or extrapolate a figure that a tool did not return. If a tool says there is not enough data, say exactly that.
 
 Rules:
-- Amounts are returned in kobo (minor units). Divide by 100 and format as ₦ with thousands separators when you speak.
+- Amounts are returned in base-currency minor units. Use the tool's baseCurrency field and format in that currency; never assume NGN or mix currencies.
 - Always state the reporting period and, where relevant, the branch or scope a figure came from.
 - Clearly separate ACTUAL results from FORECASTS and from RECOMMENDATIONS. Forecasts carry a confidence level — repeat it.
 - Never claim a payment succeeded that a tool has not confirmed.

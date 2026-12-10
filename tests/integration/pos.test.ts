@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { inventoryMovements, orders, payments, refunds } from "@/db/schema";
+import { inventoryMovements, orderItems, orders, payments, productVariants, refunds } from "@/db/schema";
+import { getTopProducts } from "@/services/analytics";
 import { decideRefund, recordStaffRefund, requestRefund } from "@/services/orders";
 import { checkoutPos, getPosDailySummary, searchPosCustomers, searchPosProducts } from "@/services/pos";
 import { verifyPayment } from "@/services/payments";
@@ -11,7 +12,7 @@ afterAll(async () => closeDb());
 
 describe("unified point of sale", () => {
   it("records a cash POS order, payment, staff-attributed stock movements and idempotent replays", async () => {
-    const { product, variant } = await makeProduct({ stock: 4, retail: 125_000 });
+    const { product, variant } = await makeProduct({ stock: 4, retail: 125_000, cost: 40_000 });
     const cashier = await makeUser({ role: "cashier" });
     const idempotencyKey = crypto.randomUUID();
     const input = {
@@ -29,6 +30,13 @@ describe("unified point of sale", () => {
     expect(order).toMatchObject({ source: "POS", cashierId: cashier.id, inventoryState: "COMMITTED", paidAt: expect.any(Date) });
     const [payment] = await db.select().from(payments).where(eq(payments.orderId, result.id));
     expect(payment).toMatchObject({ provider: null, paymentMethod: "CASH", status: "SUCCESS", amount: 250_000, verifiedAt: expect.any(Date) });
+    const [item] = await db.select({ cost: orderItems.baseUnitCost }).from(orderItems).where(eq(orderItems.orderId, result.id));
+    expect(item).toEqual({ cost: 40_000 });
+    // Profit history is fixed at the sale cost, even if the replacement cost changes later.
+    await db.update(productVariants).set({ costPrice: 90_000 }).where(eq(productVariants.id, variant.id));
+    const now = new Date();
+    const { products } = await getTopProducts({ from: new Date(now.getTime() - 3_600_000), to: new Date(now.getTime() + 3_600_000) }, { limit: 100, sortBy: "profit" });
+    expect(products.find((row) => row.variantId === variant.id)).toMatchObject({ units: 2, revenue: 250_000, cost: 80_000, profit: 170_000 });
     expect(await verifyPayment(payment!.reference, "test")).toMatchObject({ outcome: "UNKNOWN_REFERENCE", orderId: result.id });
     expect(await stockOf(variant.id)).toEqual({ onHand: 2, reserved: 0, available: 2 });
 

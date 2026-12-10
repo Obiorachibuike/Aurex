@@ -17,7 +17,7 @@ export type ShippingOption = {
 };
 
 type MethodRow = typeof shippingMethods.$inferSelect;
-type QuoteContext = { itemCount: number; subtotal: number; freeShipping?: boolean; state: string };
+export type QuoteContext = { itemCount: number; subtotal: number; freeShipping?: boolean; state: string; country?: string; countryCode?: string };
 
 /**
  * Logistics provider abstraction. "manual" uses the admin-configured zone tables.
@@ -50,7 +50,8 @@ export function etaText(min: number, max: number): string {
 
 export async function getShippingOptions(ctx: QuoteContext, conn: DbOrTx = db): Promise<ShippingOption[]> {
   const zones = await conn.select().from(shippingZones);
-  const zone = matchZone(zones, ctx.state);
+  const country = (ctx.country ?? ctx.countryCode ?? "NG").trim().toUpperCase() || "NG";
+  const zone = matchZone(zones, ctx.state, country);
   if (!zone) return [];
   const methods = await conn.select().from(shippingMethods).where(eq(shippingMethods.zoneId, zone.id)).orderBy(asc(shippingMethods.baseFee));
   const out: ShippingOption[] = [];
@@ -62,9 +63,9 @@ export async function getShippingOptions(ctx: QuoteContext, conn: DbOrTx = db): 
   return out;
 }
 
-/** Validates that the chosen method really serves the destination state and returns its server-side quote. */
+/** Validates that the chosen method really serves the destination country/state and returns its server-side quote. */
 export async function quoteShipping(methodId: string, ctx: QuoteContext, conn: DbOrTx = db): Promise<ShippingOption> {
   const option = (await getShippingOptions(ctx, conn)).find((o) => o.id === methodId);
-  if (!option) throw new AppError("That delivery method is not available for the selected state.", "SHIPPING_UNAVAILABLE");
+  if (!option) throw new AppError("That delivery method is not available for the selected destination.", "SHIPPING_UNAVAILABLE");
   return option;
 }

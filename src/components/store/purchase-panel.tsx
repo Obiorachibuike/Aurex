@@ -4,6 +4,7 @@ import { Check, PackageX, Tag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Price } from "@/components/ui/bits";
 import { cn, formatMoney } from "@/lib/utils";
+import { formatDisplayMoney, type MoneyDisplay } from "@/lib/money";
 import type { VariantView } from "@/services/catalog";
 import { AddToCartButton, QuantityStepper, WishlistButton } from "./cart-buttons";
 
@@ -16,7 +17,8 @@ function unitPriceFor(v: VariantView, qty: number): number {
   return price;
 }
 
-export function PurchasePanel({ productId, variants, defaultVariantId, saved, signedIn }: { productId: string; variants: VariantView[]; defaultVariantId: string | null; saved: boolean; signedIn: boolean }) {
+export function PurchasePanel({ productId, variants, defaultVariantId, saved, signedIn, display }: { productId: string; variants: VariantView[]; defaultVariantId: string | null; saved: boolean; signedIn: boolean; display?: MoneyDisplay }) {
+  const money = (minor: number) => (display ? formatDisplayMoney(minor, display) : formatMoney(minor));
   const initial = variants.find((v) => v.id === defaultVariantId && v.inStock) ?? variants.find((v) => v.inStock) ?? variants[0];
   const [variantId, setVariantId] = useState(initial?.id ?? null);
   const [qty, setQty] = useState(1);
@@ -37,17 +39,17 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
   return (
     <div className="space-y-5">
       <div>
-        <Price amount={unit} compareAt={variant.compareAtPrice} size="lg" />
+        <Price amount={unit} compareAt={variant.compareAtPrice} size="lg" display={display} />
         {variant.wholesale ? (
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted" data-testid="wholesale-note">
             <Tag className="size-3.5 text-gold" aria-hidden />
             {unit < variant.price ? (
               <span>
-                Wholesale price applied · retail <span className="line-through">{formatMoney(variant.price)}</span>
+                Wholesale price applied · retail <span className="line-through">{money(variant.price)}</span>
               </span>
             ) : (
               <span>
-                Wholesale {formatMoney(variant.wholesale.price)} from {variant.wholesale.minQuantity} units
+                Wholesale {money(variant.wholesale.price)} from {variant.wholesale.minQuantity} units
               </span>
             )}
           </p>
@@ -62,7 +64,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
               <label key={v.id} className={cn("cursor-pointer rounded-lg border px-3.5 py-2.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold-bright", v.id === variant.id ? "border-gold bg-gold/10 text-gold-bright" : "border-line hover:border-[#444]", !v.inStock && "opacity-55")}>
                 <input type="radio" name="variant" value={v.id} checked={v.id === variant.id} onChange={() => { setVariantId(v.id); setQty(1); }} className="sr-only" />
                 <span className="block font-medium">{v.name}</span>
-                <span className="block text-xs text-muted">{v.inStock ? formatMoney(v.price) : "Out of stock"}</span>
+                <span className="block text-xs text-muted">{v.inStock ? money(v.price) : "Out of stock"}</span>
               </label>
             ))}
           </div>
@@ -83,7 +85,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
               {tiers.map((t) => (
                 <tr key={t.minQuantity} className={cn("border-b border-line/60 last:border-0", qty >= t.minQuantity && unit === t.unitPrice && "bg-gold/10")}>
                   <td className="px-4 py-2 text-muted">{t.minQuantity}+ units</td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">{formatMoney(t.unitPrice)} each</td>
+                  <td className="px-4 py-2 text-right font-medium tabular-nums">{money(t.unitPrice)} each</td>
                 </tr>
               ))}
             </tbody>
@@ -98,7 +100,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
       </div>
       {variant.inStock && qty > 1 ? (
         <p className="text-sm text-muted">
-          Subtotal: <strong className="text-ink tabular-nums">{formatMoney(unit * qty)}</strong>
+          Subtotal: <strong className="text-ink tabular-nums">{money(unit * qty)}</strong>
         </p>
       ) : null}
     </div>

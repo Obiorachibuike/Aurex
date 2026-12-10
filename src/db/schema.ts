@@ -804,7 +804,13 @@ export const coupons = pgTable("coupons", {
 export const shippingZones = pgTable("shipping_zones", {
   id: id(),
   name: text("name").notNull().unique(),
-  /** Nigerian states covered. A zone with ["*"] is the fallback for all other states. */
+  /**
+   * Destination countries served by this zone (ISO 3166-1 alpha-2). Defaults to Nigeria so
+   * existing installations keep their domestic delivery rules when international selling is
+   * enabled. A country of "*" is an explicit worldwide fallback.
+   */
+  countries: text("countries").array().notNull().default(sql`'{NG}'::text[]`),
+  /** States/regions covered. A zone with ["*"] is the fallback for all other regions in its countries. */
   states: text("states").array().notNull().default(sql`'{}'::text[]`),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: createdAt(),
@@ -874,6 +880,9 @@ export const orders = pgTable(
     exchangeRatePpm: bigint("exchange_rate_ppm", { mode: "number" }).notNull().default(1_000_000),
     exchangeRateAt: ts("exchange_rate_at"),
     baseSubtotal: integer("base_subtotal"),
+    baseDiscountTotal: integer("base_discount_total"),
+    baseShippingTotal: integer("base_shipping_total"),
+    baseTaxTotal: integer("base_tax_total"),
     baseTotal: integer("base_total"),
     locale: text("locale").notNull().default("en-NG"),
     countryCode: text("country_code").notNull().default("NG"),
@@ -931,6 +940,8 @@ export const orderItems = pgTable(
     unitPrice: integer("unit_price").notNull(),
     /** Base-currency equivalent at the order's captured FX rate; immutable after placement. */
     baseUnitPrice: integer("base_unit_price"),
+    /** Base-currency unit cost captured at sale, so later cost edits never rewrite profit history. */
+    baseUnitCost: integer("base_unit_cost"),
     /** Retail list price at purchase time, kept for reporting on wholesale savings. */
     listPrice: integer("list_price").notNull(),
     quantity: integer("quantity").notNull(),

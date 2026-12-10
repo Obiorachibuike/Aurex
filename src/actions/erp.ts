@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { bool, optStr, runAction, str, type ActionState } from "@/lib/action";
-import { requirePermission } from "@/lib/auth/session";
+import { requireAnyPermission, requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import {
   approveFinancialTransaction,
@@ -47,6 +47,8 @@ import {
 import { closeShift, openShift, recordCashMovement } from "@/services/pos-shifts";
 import { detectAnomalies, generateBusinessReport, generateInventoryForecasts, generateSalesForecast, resolveAnomalyFlag, type ReportKind } from "@/services/analytics";
 import { getBranchScope } from "@/services/locations";
+import { generateBusinessHealthReport, generateCashFlowForecast } from "@/services/ai/business-health";
+import { formatMoney } from "@/lib/utils";
 
 /**
  * Server actions for the ERP modules (branches, warehouses, transfers, procurement, finance, POS
@@ -553,8 +555,8 @@ export async function generateSalesForecastAction(_p: S, fd: FormData): Promise<
       const result = await generateSalesForecast(json(fd), actor.id, scope);
       revalidateAll("/admin/insights");
       return {
-        message: `Projected ₦${(Number(result.expectedRevenue ?? 0) / 100).toLocaleString("en-NG")} over the next ${result.horizonDays} days (${result.confidence} confidence). This is a projection, not a commitment.`,
-        data: { confidence: result.confidence },
+        message: `Projected ${formatMoney(Number(result.expectedRevenue ?? 0), result.baseCurrency)} over the next ${result.horizonDays} days (${result.confidence} confidence). This is a projection, not a commitment.`,
+        data: { confidence: result.confidence, baseCurrency: result.baseCurrency },
       };
     },
     { scope: "analytics.sales_forecast", audience: "admin" },
@@ -606,5 +608,40 @@ export async function resolveAnomalyAction(_p: S, fd: FormData): Promise<S> {
       return { message: status === "DISMISSED" ? "Flag dismissed." : "Flag marked as reviewed." };
     },
     { scope: "analytics.anomaly_resolve", audience: "admin" },
+  );
+}
+
+/* ─────────────────────────── Executive intelligence ─────────────────────────── */
+
+export async function generateBusinessHealthAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requireAnyPermission("ai.manage", "ai.analyst", "ai.view", "finance.view");
+      const input = json(fd);
+      const days = Number(input.days);
+      const result = await generateBusinessHealthReport({ days: Number.isFinite(days) ? days : 30 }, actor);
+      revalidateAll("/admin/insights", "/admin/advisory", "/admin/analyst");
+      return {
+        message: `Business health ${result.report.grade === "INSUFFICIENT_DATA" ? "has insufficient sales data" : `is ${result.report.grade} (${result.report.score}/100)`}. ${result.recommendationsCreated} new recommendation(s), ${result.recommendationsUpdated} updated.`,
+        data: { insightId: result.insight.id, score: result.report.score, grade: result.report.grade },
+      };
+    },
+    { scope: "analytics.business_health", audience: "admin" },
+  );
+}
+
+export async function generateCashFlowForecastAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requireAnyPermission("ai.manage", "ai.analyst", "finance.view", "finance.manage");
+      const input = json(fd);
+      const result = await generateCashFlowForecast({ horizonDays: input.horizonDays, sampleDays: input.sampleDays }, actor);
+      revalidateAll("/admin/insights", "/admin/finance", "/admin/analyst");
+      return {
+        message: `Projected ${result.forecast.baseCurrency} net cash movement ${(result.forecast.projectedNet / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })} over ${result.forecast.horizonDays} days (${result.forecast.confidence} confidence). This is not a liquidity guarantee.`,
+        data: { insightId: result.insight.id, confidence: result.forecast.confidence },
+      };
+    },
+    { scope: "analytics.cash_flow_forecast", audience: "admin" },
   );
 }

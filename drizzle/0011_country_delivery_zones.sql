@@ -1,0 +1,1 @@
+ALTER TABLE "shipping_zones" ADD COLUMN "countries" text[] DEFAULT '{NG}'::text[] NOT NULL;

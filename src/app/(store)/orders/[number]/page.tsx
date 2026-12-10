@@ -23,6 +23,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!order) notFound();
 
   const unpaid = order.status === "PENDING" || order.status === "AWAITING_PAYMENT";
+  const money = (minor: number) => formatMoney(minor, order.currency);
   const paid = !!order.paidAt;
   const pendingPayment = order.payments.find((p) => p.status === "PENDING");
   const lastFailed = order.payments[0]?.status === "FAILED" || order.payments[0]?.status === "ABANDONED" ? order.payments[0] : null;
@@ -97,7 +98,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <section className="mt-6 rounded-xl border border-gold/40 bg-card p-5" aria-labelledby="pay-h">
           <h2 id="pay-h" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold" aria-hidden /> Complete your payment</h2>
           <p className="mt-1.5 text-sm text-muted">
-            Amount due: <strong className="text-gold-bright tabular-nums">{formatMoney(order.total)}</strong>.{" "}
+            Amount due: <strong className="text-gold-bright tabular-nums">{money(order.total)}</strong>.{" "}
             {expired ? "The reservation window has passed — pay now if stock is still available." : order.reservationExpiresAt ? `Your items are reserved until ${formatDate(order.reservationExpiresAt, true)}.` : ""}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -140,18 +141,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <span className="min-w-0 flex-1">
                   {it.productSlug ? <Link href={`/products/${it.productSlug}`} className="line-clamp-2 font-medium hover:text-gold-bright">{it.productName}</Link> : <span className="font-medium">{it.productName}</span>}
                   <span className="block text-xs text-faint">SKU {it.sku}{it.qualityGrade ? ` · ${it.qualityGrade}` : ""}{it.warrantyMonths ? ` · ${it.warrantyMonths}-mo warranty` : ""}</span>
-                  <span className="block text-xs text-muted">{it.quantity} × {formatMoney(it.unitPrice)}</span>
+                  <span className="block text-xs text-muted">{it.quantity} × {money(it.unitPrice)}</span>
                 </span>
-                <span className="font-medium tabular-nums">{formatMoney(it.lineTotal)}</span>
+                <span className="font-medium tabular-nums">{money(it.lineTotal)}</span>
               </li>
             ))}
           </ul>
           <dl className="space-y-2 border-t border-line px-5 py-4 text-sm">
-            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums">{formatMoney(order.subtotal)}</dd></div>
-            {order.discountTotal > 0 ? <div className="flex justify-between text-success"><dt>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt><dd className="tabular-nums">− {formatMoney(order.discountTotal)}</dd></div> : null}
-            <div className="flex justify-between"><dt className="text-muted">Delivery · {order.shippingMethod.name}</dt><dd className="tabular-nums">{order.shippingTotal === 0 ? "Free" : formatMoney(order.shippingTotal)}</dd></div>
-            {order.taxTotal > 0 ? <div className="flex justify-between"><dt className="text-muted">Tax</dt><dd className="tabular-nums">{formatMoney(order.taxTotal)}</dd></div> : null}
-            <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total</dt><dd className="text-gold-bright tabular-nums" data-testid="order-total">{formatMoney(order.total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums">{money(order.subtotal)}</dd></div>
+            {order.discountTotal > 0 ? <div className="flex justify-between text-success"><dt>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt><dd className="tabular-nums">− {money(order.discountTotal)}</dd></div> : null}
+            <div className="flex justify-between"><dt className="text-muted">Delivery · {order.shippingMethod.name}</dt><dd className="tabular-nums">{order.shippingTotal === 0 ? "Free" : money(order.shippingTotal)}</dd></div>
+            {order.taxTotal > 0 ? <div className="flex justify-between"><dt className="text-muted">Tax</dt><dd className="tabular-nums">{money(order.taxTotal)}</dd></div> : null}
+            <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total</dt><dd className="text-gold-bright tabular-nums" data-testid="order-total">{money(order.total)}</dd></div>
           </dl>
         </section>
 
@@ -187,7 +188,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {refund ? (
             <section className="panel p-5">
               <h2 className="font-semibold">Refund</h2>
-              <p className="mt-2 flex items-center gap-2 text-sm text-muted"><StatusBadge status={refund.status} /> {formatMoney(refund.amount)}</p>
+              <p className="mt-2 flex items-center gap-2 text-sm text-muted"><StatusBadge status={refund.status} /> {money(refund.amount)}</p>
               {refund.adminNote ? <p className="mt-2 text-sm text-muted">{refund.adminNote}</p> : null}
             </section>
           ) : canRefund ? (

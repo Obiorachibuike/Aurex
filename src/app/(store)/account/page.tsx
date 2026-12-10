@@ -27,7 +27,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <Link href={`/orders/${o.number}`} className="font-mono font-medium hover:text-gold-bright">{o.number}</Link>
                   <p className="text-xs text-faint">{formatDate(o.createdAt)} · {o.items.reduce((n, i) => n + i.quantity, 0)} item(s)</p>
                 </div>
-                <div className="flex items-center gap-3"><StatusBadge status={o.status} /><span className="tabular-nums">{formatMoney(o.total)}</span></div>
+                <div className="flex items-center gap-3"><StatusBadge status={o.status} /><span className="tabular-nums">{formatMoney(o.total, o.currency)}</span></div>
               </li>
             ))}
           </ul>

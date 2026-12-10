@@ -502,14 +502,28 @@ export const listCoupons = () => db.select().from(coupons).orderBy(desc(coupons.
 
 /* ───────────────────────────── Shipping ───────────────────────────── */
 
-export const zoneSchema = z.object({ name: z.string().trim().min(2).max(80), states: z.array(z.string()).min(1, "Select at least one state"), isActive: z.boolean().default(true) }).refine((v) => v.states.every((s) => s === "*" || (NIGERIAN_STATES as readonly string[]).includes(s)), "Unknown state in list");
+const countryCodeSchema = z.string().trim().regex(/^(?:[A-Za-z]{2}|\*)$/, "Use a two-letter ISO country code or *").transform((v) => v.toUpperCase());
+export const zoneSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    countries: z.array(countryCodeSchema).min(1, "Select at least one country").default(["NG"]),
+    states: z.array(z.string().trim().min(1).max(120)).min(1, "Select at least one state or region"),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((v, ctx) => {
+    // Nigerian state names are strict; international regions are free-form because formats differ.
+    if (v.countries.length === 1 && v.countries[0] === "NG") {
+      const invalid = v.states.find((s) => s !== "*" && !(NIGERIAN_STATES as readonly string[]).includes(s));
+      if (invalid) ctx.addIssue({ code: "custom", path: ["states"], message: `Unknown Nigerian state: ${invalid}` });
+    }
+  });
 export async function saveZone(raw: z.input<typeof zoneSchema>, actorId: string | null, id?: string) {
   const v = zoneSchema.parse(raw);
   try {
     if (id) await db.update(shippingZones).set(v).where(eq(shippingZones.id, id));
     else await db.insert(shippingZones).values(v);
   } catch (e) { translateUnique(e); }
-  await audit({ actorId, action: id ? "shipping_zone.update" : "shipping_zone.create", entityType: "shipping_zone", entityId: id ?? null, metadata: { name: v.name } });
+  await audit({ actorId, action: id ? "shipping_zone.update" : "shipping_zone.create", entityType: "shipping_zone", entityId: id ?? null, metadata: { name: v.name, countries: v.countries } });
 }
 export const methodSchema = z
   .object({ zoneId: z.string().uuid(), name: z.string().trim().min(2).max(80), description: z.string().trim().max(200).optional(), baseFee: z.number().int().min(0).max(100_000_000), perItemFee: z.number().int().min(0).max(10_000_000).default(0), freeAbove: z.number().int().positive().nullable().optional(), etaMinDays: z.number().int().min(0).max(60), etaMaxDays: z.number().int().min(0).max(90), isActive: z.boolean().default(true) })

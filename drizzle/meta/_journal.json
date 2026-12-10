@@ -78,6 +78,27 @@
       "when": 1796593075194,
       "tag": "0010_warehouse_bin_and_customer_birthday",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796887671433,
+      "tag": "0011_country_delivery_zones",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796887687087,
+      "tag": "0012_order_base_total_components",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796888589220,
+      "tag": "0013_order_item_cost_snapshots",
+      "breakpoints": true
     }
   ]
 }

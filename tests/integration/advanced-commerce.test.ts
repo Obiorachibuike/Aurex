@@ -62,6 +62,8 @@ import { addCartItem, getOrCreateCart } from "@/services/cart";
 import { createOrder } from "@/services/orders";
 import { updateSetting } from "@/services/settings";
 import { generateInventoryAdvice, generatePricingAdvice, generateSalesAdvice } from "@/services/ai/advisory";
+import { generateBusinessHealthReport, generateCashFlowForecast, getBusinessHealth } from "@/services/ai/business-health";
+import { assignStaffToBranch, getBranchScope } from "@/services/locations";
 import { assertWarehouseAccess, assignWarehouseToUser, createCustomRole, getAccessScope, listRolesWithPermissions } from "@/services/rbac";
 import { listWhatsAppConversations } from "@/services/whatsapp/service";
 import { LAGOS_ADDRESS, makeBranch, makeProduct, makeUser, seedWarehouseStock, uniq, warehouseStockOf } from "../helpers/fixtures";
@@ -89,7 +91,7 @@ describe("international currency snapshots", () => {
   it("captures charged and base currency snapshots on an international checkout", async () => {
     await updateSetting("international", { baseCurrency: "NGN", enabledCurrencies: ["NGN", "USD"], internationalCheckoutEnabled: true });
     await recordManualRate({ baseCurrency: "NGN", quoteCurrency: "USD", rate: 0.001 }, null);
-    const { variant } = await makeProduct({ stock: 5, retail: 1_000_000 });
+    const { variant } = await makeProduct({ stock: 5, retail: 1_000_000, cost: 400_000 });
     const { cart } = await getOrCreateCart({ guestToken: null });
     await addCartItem(cart.id, variant.id, 1);
     const [method] = await db.select().from(shippingMethods).where(eq(shippingMethods.name, "Lagos Standard Delivery"));
@@ -115,6 +117,8 @@ describe("international currency snapshots", () => {
       locale: "en-US",
       countryCode: "NG",
     });
+    const [item] = await db.select({ charged: orderItems.unitPrice, base: orderItems.baseUnitPrice, cost: orderItems.baseUnitCost }).from(orderItems).where(eq(orderItems.orderId, result.order.id));
+    expect(item).toEqual({ charged: 1_000, base: 1_000_000, cost: 400_000 });
   });
 
   it("resolves inverse rates when a direct pair has not been entered", async () => {
@@ -322,9 +326,41 @@ describe("operator analytics and granular permissions", () => {
     expect(Array.isArray(pricingAdvice.recommendations)).toBe(true);
     const salesAdvice = await generateSalesAdvice({}, admin);
     expect(salesAdvice).toBeTruthy();
+    const health = await generateBusinessHealthReport({ days: 30 }, admin);
+    expect(health.insight.id).toBeTruthy();
+    expect(health.report.baseCurrency).toBe("NGN");
+    const cashFlow = await generateCashFlowForecast({ horizonDays: 30, sampleDays: 90 }, admin);
+    expect(cashFlow.insight.id).toBeTruthy();
+    expect(cashFlow.forecast.baseCurrency).toBe("NGN");
 
     const roles = await listRolesWithPermissions();
     expect(roles.find((role) => role.key === "super_admin")?.userCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it("limits branch-scoped executive health to the assigned branch", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const manager = await makeUser({ role: "branch_manager" });
+    const first = await makeBranch();
+    const second = await makeBranch();
+    await assignStaffToBranch(first.branch.id, manager.id, "MANAGER", admin.id);
+    const now = new Date();
+    await db.insert(orders).values([
+      {
+        number: uniq("BHA").toUpperCase(), accessTokenHash: "bh-a", email: "bh-a@example.com", phone: "+2348030000001", customerName: "Branch A",
+        status: "PAID", paidAt: now, branchId: first.branch.id, subtotal: 1_000_000, total: 1_000_000, baseSubtotal: 1_000_000, baseTotal: 1_000_000,
+        shippingAddress: { fullName: "Branch A", phone: "08030000001", line1: "1 A Street", city: "Lagos", state: "Lagos", country: "NG" },
+        shippingMethod: { id: "manual", name: "Pickup", zone: "Lagos", provider: "manual", etaMinDays: 0, etaMaxDays: 0 },
+      },
+      {
+        number: uniq("BHB").toUpperCase(), accessTokenHash: "bh-b", email: "bh-b@example.com", phone: "+2348030000002", customerName: "Branch B",
+        status: "PAID", paidAt: now, branchId: second.branch.id, subtotal: 9_000_000, total: 9_000_000, baseSubtotal: 9_000_000, baseTotal: 9_000_000,
+        shippingAddress: { fullName: "Branch B", phone: "08030000002", line1: "2 B Street", city: "Lagos", state: "Lagos", country: "NG" },
+        shippingMethod: { id: "manual", name: "Pickup", zone: "Lagos", provider: "manual", etaMinDays: 0, etaMaxDays: 0 },
+      },
+    ]);
+    const report = await getBusinessHealth({ from: new Date(now.getTime() - 60_000), to: new Date(now.getTime() + 60_000) }, await getBranchScope(manager));
+    expect(report.metrics.revenue).toBe(1_000_000);
+    expect(report.metrics.orderCount).toBe(1);
   });
 
   it("enforces custom-role administration and explicit warehouse scope", async () => {
