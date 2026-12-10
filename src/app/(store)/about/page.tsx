@@ -10,7 +10,7 @@ export default async function AboutPage() {
   const [doc, store] = await Promise.all([getKnowledgeDoc("about"), getSetting("store")]);
   return (
     <>
-      <PageHeader eyebrow="A KodexTeck Company" title="About AVALON">{store.tagline}</PageHeader>
+      <PageHeader eyebrow="A KodexTeck Company" title="About AVALON" titleVariant="metallic-3d">{store.tagline}</PageHeader>
       <div className="container-x grid gap-10 py-10 lg:grid-cols-[1.5fr_1fr]">
         <div className="prose-policy whitespace-pre-line">{doc?.content ?? "AVALON supplies tested replacement parts and electronic components for mobile phones."}</div>
         <aside className="panel h-fit space-y-4 p-6 text-sm">

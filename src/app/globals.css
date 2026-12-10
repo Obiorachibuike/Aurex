@@ -12,6 +12,8 @@
   /* AVALON brand palette — exact reference colours */
   --color-brand-gold: #D4AF37;
   --color-brand-bright-gold: #FFD700;
+  --color-brand-light-gold: #FFE680;
+  --color-brand-champagne: #FFF2B2;
   --color-brand-amber: #FFA500;
   --color-brand-orange: #C65A0A;
   --color-brand-bronze: #B45309;
@@ -46,6 +48,25 @@
   @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: none; } }
 }
 
+/* Metallic typography palette. The exact AVALON brand colours are the source of
+ * every stop; light-theme overrides below darken the text-facing stops only. */
+:root {
+  --metallic-gold: #D4AF37;
+  --metallic-amber: #FFA500;
+  --metallic-orange: #C65A0A;
+  --metallic-bronze: #B45309;
+  --metallic-light-gold: #FFE680;
+  --metallic-champagne: #FFF2B2;
+  --metallic-black: #000000;
+  --metallic-stop-shadow: #A15C12;
+  --metallic-stop-bronze: #B45309;
+  --metallic-stop-orange: #C65A0A;
+  --metallic-stop-gold: #D4AF37;
+  --metallic-stop-amber: #FFA500;
+  --metallic-stop-light: #FFE680;
+  --metallic-stop-champagne: #FFF2B2;
+}
+
 /* ── Light theme (declared after @theme so it wins the cascade) ──
  * Semantic gold text steps are darkened to maintain WCAG AA contrast on white.
  * The fixed --color-brand-* tokens above always retain the exact brand values. */
@@ -66,6 +87,13 @@
   --color-success: #1E7D4F;
   --color-danger: #C93A2E;
   --color-warning: #8A5200;
+  --metallic-stop-shadow: #4F2E04;
+  --metallic-stop-bronze: #6F4508;
+  --metallic-stop-orange: #833C07;
+  --metallic-stop-gold: #8A6413;
+  --metallic-stop-amber: #875000;
+  --metallic-stop-light: #8A6413;
+  --metallic-stop-champagne: #755708;
 }
 
 @media (prefers-color-scheme: light) {
@@ -86,6 +114,13 @@
     --color-success: #1E7D4F;
     --color-danger: #C93A2E;
     --color-warning: #8A5200;
+    --metallic-stop-shadow: #4F2E04;
+    --metallic-stop-bronze: #6F4508;
+    --metallic-stop-orange: #833C07;
+    --metallic-stop-gold: #8A6413;
+    --metallic-stop-amber: #875000;
+    --metallic-stop-light: #8A6413;
+    --metallic-stop-champagne: #755708;
   }
 }
 
@@ -162,6 +197,229 @@
   .badge-amber { color: #FFC069; border-color: rgb(232 163 61 / 0.35); background: rgb(232 163 61 / 0.1); }
   .eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-gold); }
   .text-gold-gradient { color: var(--color-gold-bright); }
+
+  /* ── Metallic typography ───────────────────────────────────────────────
+   * Pure-CSS, server-renderable text effects. Text is never replaced with an
+   * image: background clipping preserves selection, translation and screen
+   * readers. Every variant is usable as a standalone class without React.
+   * Configure with --metallic-duration, --metallic-glow, --metallic-angle,
+   * --metallic-radial-position and --metallic-radial-size.
+   */
+  .metallic-text {
+    --metallic-duration: 9s;
+    --metallic-glow: 0.35;
+    --metallic-angle: 108deg;
+    --metallic-radial-position: 50% 42%;
+    --metallic-radial-size: 160% 160%;
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    color: var(--metallic-stop-gold);
+    line-height: inherit;
+    text-wrap: balance;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .metallic-gold,
+  .metallic-linear,
+  .metallic-radial,
+  .metallic-shimmer,
+  .metallic-liquid,
+  .metallic-glow,
+  .metallic-pulse,
+  .metallic-sweep,
+  .metallic-3d,
+  .metallic-aurora {
+    background-repeat: no-repeat;
+    background-position: 50% 50%;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .metallic-text {
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  /* Quiet, static polished gold. */
+  .metallic-gold {
+    background-image: linear-gradient(var(--metallic-angle),
+      var(--metallic-stop-gold) 0%,
+      var(--metallic-stop-amber) 18%,
+      var(--metallic-stop-light) 42%,
+      var(--metallic-stop-champagne) 51%,
+      var(--metallic-stop-gold) 63%,
+      var(--metallic-stop-amber) 82%,
+      var(--metallic-stop-gold) 100%);
+    background-size: 180% 180%;
+  }
+
+  /* Brushed-metal reflections with alternating warm and dark bands. */
+  .metallic-linear {
+    background-image: linear-gradient(var(--metallic-angle),
+      var(--metallic-stop-shadow) 0%,
+      var(--metallic-stop-bronze) 11%,
+      var(--metallic-stop-orange) 22%,
+      var(--metallic-stop-gold) 36%,
+      var(--metallic-stop-amber) 45%,
+      var(--metallic-stop-light) 51%,
+      var(--metallic-stop-champagne) 54%,
+      var(--metallic-stop-gold) 61%,
+      var(--metallic-stop-bronze) 73%,
+      var(--metallic-stop-orange) 84%,
+      var(--metallic-stop-shadow) 100%);
+    background-size: 210% 210%;
+  }
+
+  /* A concentrated specular highlight with bronze edges. */
+  .metallic-radial {
+    background-image: radial-gradient(circle at var(--metallic-radial-position),
+      var(--metallic-stop-champagne) 0%,
+      var(--metallic-stop-light) 10%,
+      var(--metallic-stop-gold) 27%,
+      var(--metallic-stop-amber) 43%,
+      var(--metallic-stop-orange) 61%,
+      var(--metallic-stop-bronze) 80%,
+      var(--metallic-stop-shadow) 100%);
+    background-size: var(--metallic-radial-size);
+    background-position: center;
+  }
+
+  /* A travelling reflective band, not a blink. */
+  .metallic-shimmer {
+    background-image: linear-gradient(108deg,
+      var(--metallic-stop-shadow) 0%,
+      var(--metallic-stop-bronze) 19%,
+      var(--metallic-stop-gold) 36%,
+      var(--metallic-stop-amber) 44%,
+      var(--metallic-stop-champagne) 51%,
+      var(--metallic-stop-light) 54%,
+      var(--metallic-stop-gold) 63%,
+      var(--metallic-stop-bronze) 81%,
+      var(--metallic-stop-shadow) 100%);
+    background-size: 260% 100%;
+    animation: metallic-shimmer var(--metallic-duration) linear infinite;
+  }
+
+  /* Two slowly flowing gold fields give the metal a liquid appearance. */
+  .metallic-liquid {
+    background-image:
+      radial-gradient(ellipse at 25% 30%, rgb(255 242 178 / 0.82), transparent 43%),
+      linear-gradient(115deg,
+        var(--metallic-stop-shadow),
+        var(--metallic-stop-bronze) 20%,
+        var(--metallic-stop-gold) 38%,
+        var(--metallic-stop-amber) 50%,
+        var(--metallic-stop-champagne) 56%,
+        var(--metallic-stop-gold) 67%,
+        var(--metallic-stop-orange) 83%,
+        var(--metallic-stop-bronze));
+    background-size: 220% 220%, 300% 300%;
+    animation: metallic-liquid calc(var(--metallic-duration) * 1.6) ease-in-out infinite alternate;
+  }
+
+  /* Expanding and contracting radial illumination. */
+  .metallic-glow {
+    background-image: radial-gradient(circle at var(--metallic-radial-position),
+      var(--metallic-stop-champagne) 0%,
+      var(--metallic-stop-light) 13%,
+      var(--metallic-stop-gold) 32%,
+      var(--metallic-stop-amber) 49%,
+      var(--metallic-stop-orange) 67%,
+      var(--metallic-stop-bronze) 86%,
+      var(--metallic-stop-shadow) 100%);
+    background-size: var(--metallic-radial-size);
+    animation: metallic-glow calc(var(--metallic-duration) * 1.5) ease-in-out infinite;
+  }
+
+  /* Restrained highlight breathing via text shadow only. */
+  .metallic-pulse {
+    background-image: linear-gradient(var(--metallic-angle),
+      var(--metallic-stop-bronze),
+      var(--metallic-stop-gold) 32%,
+      var(--metallic-stop-champagne) 51%,
+      var(--metallic-stop-gold) 68%,
+      var(--metallic-stop-bronze));
+    background-size: 190% 190%;
+    animation: metallic-pulse calc(var(--metallic-duration) * 1.35) ease-in-out infinite;
+  }
+
+  /* A narrow diagonal reflection crosses, then rests before repeating. */
+  .metallic-sweep {
+    background-image:
+      linear-gradient(115deg,
+        transparent 31%,
+        rgb(255 242 178 / 0) 40%,
+        rgb(255 242 178 / 0.94) 49%,
+        rgb(255 255 255 / 0.72) 51%,
+        rgb(255 242 178 / 0) 60%,
+        transparent 69%),
+      linear-gradient(var(--metallic-angle),
+        var(--metallic-stop-shadow),
+        var(--metallic-stop-bronze) 18%,
+        var(--metallic-stop-gold) 39%,
+        var(--metallic-stop-amber) 52%,
+        var(--metallic-stop-gold) 66%,
+        var(--metallic-stop-bronze) 86%,
+        var(--metallic-stop-shadow));
+    background-size: 260% 100%, 100% 100%;
+    animation: metallic-sweep var(--metallic-duration) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  /* Dimensional bevel and deep bronze extrusion, without heavy blur. */
+  .metallic-3d {
+    background-image: linear-gradient(180deg,
+      var(--metallic-stop-champagne) 0%,
+      var(--metallic-stop-light) 16%,
+      var(--metallic-stop-gold) 37%,
+      var(--metallic-stop-amber) 49%,
+      var(--metallic-stop-bronze) 58%,
+      var(--metallic-stop-gold) 72%,
+      var(--metallic-stop-shadow) 100%);
+    background-size: 100% 190%;
+    text-shadow:
+      0 0.025em 0 rgb(255 230 128 / 0.55),
+      0 0.06em 0 rgb(145 84 8 / 0.72),
+      0 0.11em 0 rgb(80 41 3 / 0.6),
+      0 0.17em 0.14em rgb(0 0 0 / 0.38);
+    -webkit-text-stroke: 0.008em rgb(70 35 2 / 0.42);
+  }
+
+  /* Three gold-only atmospheric layers drift at different rates. */
+  .metallic-aurora {
+    background-image:
+      radial-gradient(circle at 18% 30%, rgb(255 242 178 / 0.86), transparent 34%),
+      radial-gradient(circle at 82% 24%, rgb(255 165 0 / 0.64), transparent 39%),
+      radial-gradient(circle at 60% 84%, rgb(198 90 10 / 0.68), transparent 42%),
+      linear-gradient(112deg,
+        var(--metallic-stop-shadow),
+        var(--metallic-stop-bronze) 20%,
+        var(--metallic-stop-gold) 39%,
+        var(--metallic-stop-amber) 55%,
+        var(--metallic-stop-bronze) 79%,
+        var(--metallic-stop-shadow));
+    background-size: 180% 180%, 210% 210%, 230% 230%, 100% 100%;
+    animation: metallic-aurora calc(var(--metallic-duration) * 2) ease-in-out infinite alternate;
+  }
+
+  .metallic-text.metallic-static,
+  .metallic-text[data-metallic-static="true"] { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .metallic-text { animation: none !important; }
+  }
+  @media (forced-colors: active) {
+    .metallic-text {
+      color: CanvasText;
+      background: none;
+      -webkit-text-fill-color: CanvasText;
+      text-shadow: none;
+      -webkit-text-stroke: 0;
+      filter: none;
+      animation: none;
+    }
+  }
+
   .gold-rule { height: 1px; background: linear-gradient(90deg, transparent, rgb(212 175 55 / 0.55), transparent); }
   .skeleton { border-radius: 0.6rem; background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-raised) 50%, var(--color-surface) 75%); background-size: 200% 100%; animation: var(--animate-shimmer); }
   .prose-policy { color: var(--color-muted); font-size: 0.95rem; line-height: 1.75; }
@@ -175,6 +433,49 @@
   .link:hover { text-decoration: underline; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* Motion is limited to composited background-position/filter/text-shadow
+ * updates on selected headlines; there are no JavaScript animation loops. */
+@keyframes metallic-shimmer {
+  from { background-position: 200% 50%; }
+  to { background-position: -100% 50%; }
+}
+@keyframes metallic-liquid {
+  0% { background-position: 0% 20%, 0% 50%; }
+  50% { background-position: 78% 68%, 100% 50%; }
+  100% { background-position: 20% 100%, 28% 78%; }
+}
+@keyframes metallic-glow {
+  0%, 100% {
+    background-position: center;
+    filter: drop-shadow(0 0 calc(0.07em * var(--metallic-glow)) rgb(255 220 110 / 0.28));
+  }
+  50% {
+    background-position: 54% 46%;
+    filter: drop-shadow(0 0 calc(0.24em * var(--metallic-glow)) rgb(255 195 65 / 0.58));
+  }
+}
+@keyframes metallic-pulse {
+  0%, 100% {
+    text-shadow:
+      0 0 calc(0.05em * var(--metallic-glow)) rgb(255 230 128 / 0.18),
+      0 0 calc(0.16em * var(--metallic-glow)) rgb(212 175 55 / 0.12);
+  }
+  50% {
+    text-shadow:
+      0 0 calc(0.12em * var(--metallic-glow)) rgb(255 238 170 / 0.55),
+      0 0 calc(0.34em * var(--metallic-glow)) rgb(255 165 0 / 0.28);
+  }
+}
+@keyframes metallic-sweep {
+  0% { background-position: 190% 0, 0 0; }
+  58%, 100% { background-position: -130% 0, 0 0; }
+}
+@keyframes metallic-aurora {
+  0% { background-position: 0% 15%, 100% 10%, 45% 100%, 0 0; }
+  50% { background-position: 70% 65%, 25% 75%, 80% 30%, 0 0; }
+  100% { background-position: 25% 100%, 75% 30%, 10% 55%, 0 0; }
 }
 
 @media print {

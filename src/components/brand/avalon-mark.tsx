@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { MetallicText } from "@/components/ui/metallic-text";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +29,7 @@ export function AvalonWordmark({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <AvalonMark className="size-8 sm:size-9" />
       <span className="flex flex-col leading-none">
-        <span className="text-[1.2rem] font-extrabold tracking-[0.25em] text-gold-bright sm:text-[1.35rem]">AVALON</span>
+        <MetallicText variant="metallic-gold" className="text-[1.2rem] font-extrabold tracking-[0.25em] sm:text-[1.35rem]">AVALON</MetallicText>
         <span className="mt-1 hidden text-[0.46rem] font-semibold tracking-[0.22em] text-muted uppercase sm:block">Premium Commerce · KodexTeck</span>
       </span>
     </span>

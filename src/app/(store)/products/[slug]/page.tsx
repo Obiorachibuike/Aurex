@@ -9,6 +9,7 @@ import { ProductGrid } from "@/components/store/product-card";
 import { Gallery, PurchasePanel } from "@/components/store/purchase-panel";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Stars } from "@/components/ui/bits";
+import { MetallicText } from "@/components/ui/metallic-text";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 import { getViewer } from "@/lib/viewer";
@@ -105,7 +106,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {product.category.name}
             {product.brand ? ` · ${product.brand}` : ""}
           </p>
-          <h1 className="text-2xl leading-tight font-semibold sm:text-[2rem]" data-testid="product-title">{product.name}</h1>
+          <h1 className="text-2xl leading-tight font-semibold sm:text-[2rem]" data-testid="product-title"><MetallicText variant="metallic-linear">{product.name}</MetallicText></h1>
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             {product.ratingCount > 0 ? (
               <a href="#reviews" className="inline-flex items-center gap-1.5">

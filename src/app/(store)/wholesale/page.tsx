@@ -12,7 +12,7 @@ export default async function WholesalePage() {
   const cta = !user ? { href: "/register?next=/account/wholesale", label: "Create an account to apply" } : user.wholesaleApproved ? { href: "/account/wholesale", label: "Open wholesale dashboard" } : { href: "/account/wholesale", label: user.wholesaleStatus === "PENDING" ? "View my application" : "Apply for wholesale" };
   return (
     <>
-      <PageHeader eyebrow="For the trade" title="Wholesale pricing for repair businesses">Lower unit prices, bulk tiers and priority support for technicians, repair shops and resellers.</PageHeader>
+      <PageHeader eyebrow="For the trade" title="Wholesale pricing for repair businesses" titleVariant="metallic-linear">Lower unit prices, bulk tiers and priority support for technicians, repair shops and resellers.</PageHeader>
       <div className="container-x py-10">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[[BadgePercent, "Trade prices", "Wholesale unit prices on eligible parts once your account is approved."], [Boxes, "Bulk discounts", "Extra savings at higher quantities, shown clearly on each product."], [ClipboardList, "Order history", "A dashboard of your wholesale orders and spend."], [Headset, "Priority support", "Help from people who understand repair work."]].map(([I, t, d]) => {

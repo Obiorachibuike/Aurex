@@ -1,11 +1,12 @@
 import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Price, ProductImage, Stars } from "@/components/ui/bits";
+import { MetallicText } from "@/components/ui/metallic-text";
 import type { ProductCardView } from "@/services/catalog";
 import type { MoneyDisplay } from "@/lib/money";
 import { AddToCartButton } from "./cart-buttons";
 
-export function ProductCard({ product, priority, fitsDevice, display }: { product: ProductCardView; priority?: boolean; fitsDevice?: string | null; display?: MoneyDisplay }) {
+export function ProductCard({ product, priority, fitsDevice, display, metallicName = false }: { product: ProductCardView; priority?: boolean; fitsDevice?: string | null; display?: MoneyDisplay; metallicName?: boolean }) {
   const href = `/products/${product.slug}`;
   const single = product.variants.length === 1;
   const variant = product.variants.find((v) => v.id === product.defaultVariantId) ?? product.variants[0];
@@ -27,7 +28,7 @@ export function ProductCard({ product, priority, fitsDevice, display }: { produc
         </p>
         <h3 className="line-clamp-2 text-sm leading-snug font-medium sm:text-[0.95rem]">
           <Link href={href} className="after:absolute after:inset-0 hover:text-gold-bright">
-            {product.name}
+            {metallicName ? <MetallicText variant="metallic-gold">{product.name}</MetallicText> : product.name}
           </Link>
         </h3>
         {fitsDevice ? (
@@ -66,11 +67,11 @@ export function ProductCard({ product, priority, fitsDevice, display }: { produc
   );
 }
 
-export function ProductGrid({ products, fitsDevice, priorityCount = 0, display }: { products: ProductCardView[]; fitsDevice?: string | null; priorityCount?: number; display?: MoneyDisplay }) {
+export function ProductGrid({ products, fitsDevice, priorityCount = 0, display, metallicNames = false }: { products: ProductCardView[]; fitsDevice?: string | null; priorityCount?: number; display?: MoneyDisplay; metallicNames?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} priority={i < priorityCount} fitsDevice={fitsDevice} display={display} />
+        <ProductCard key={p.id} product={p} priority={i < priorityCount} fitsDevice={fitsDevice} display={display} metallicName={metallicNames} />
       ))}
     </div>
   );
