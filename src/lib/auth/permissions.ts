@@ -1,5 +1,5 @@
 /** Permission catalogue. Roles are stored in the database and mapped to these keys. */
-export const PERMISSIONS = {
+const BASE_PERMISSIONS = {
   "admin.access": "Access the administration dashboard",
   "products.manage": "Create, edit and archive products, categories, brands and devices",
   "inventory.manage": "Adjust stock levels and view inventory reports",
@@ -28,8 +28,37 @@ export const PERMISSIONS = {
   "ai.analyst": "Ask the AI business analyst questions about business data",
 } as const;
 
+const ADVANCED_RESOURCES = [
+  "products", "categories", "brands", "orders", "pos", "inventory", "warehouses", "transfers",
+  "customers", "suppliers", "finance", "reports", "documents", "whatsapp", "marketing", "ai", "staff", "configuration",
+] as const;
+const ADVANCED_ACTIONS = ["view", "create", "edit", "delete", "approve", "export", "manage", "configure"] as const;
+const ADVANCED_KEYS = ADVANCED_RESOURCES.flatMap((resource) => ADVANCED_ACTIONS.map((action) => `${resource}.${action}`)) as readonly string[];
+type AdvancedPermissionKey = `${(typeof ADVANCED_RESOURCES)[number]}.${(typeof ADVANCED_ACTIONS)[number]}`;
+const ADVANCED_PERMISSIONS = Object.fromEntries(
+  ADVANCED_KEYS.map((key) => [key, `${key.split(".")[0]!.replace(/_/g, " ")} — ${key.split(".")[1]} access`]),
+) as Record<AdvancedPermissionKey, string>;
+
+export const PERMISSIONS = { ...BASE_PERMISSIONS, ...ADVANCED_PERMISSIONS } as const;
+
 export type PermissionKey = keyof typeof PERMISSIONS;
 const ALL = Object.keys(PERMISSIONS) as PermissionKey[];
+
+/**
+ * Resolves an exact permission grant. A resource-level `manage` grant implies the granular
+ * actions for that same resource (for example `inventory.manage` satisfies `inventory.edit`).
+ * The server and the admin navigation must use this same rule so a custom role can actually
+ * reach the screens its permissions describe.
+ */
+export function permissionGranted(granted: readonly string[], permission: string): boolean {
+  if (granted.includes(permission)) return true;
+  const separator = permission.lastIndexOf(".");
+  if (separator <= 0) return false;
+  const resource = permission.slice(0, separator);
+  const action = permission.slice(separator + 1);
+  if (action === "manage") return false;
+  return granted.includes(`${resource}.manage`);
+}
 
 export const ROLE_KEYS = [
   "customer",
@@ -45,6 +74,9 @@ export const ROLE_KEYS = [
   "accountant",
   "procurement_officer",
   "store_manager",
+  "warehouse_supervisor",
+  "sales_associate",
+  "finance_manager",
   "admin",
   "super_admin",
 ] as const;
@@ -57,7 +89,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     name: "Customer Support",
     description: "Handles customer service, orders and escalations",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "customers.view", "support.manage"],
+    permissions: ["admin.access", "orders.view", "customers.view", "support.manage", "whatsapp.view", "whatsapp.create", "whatsapp.edit"],
   },
   cashier: {
     name: "Cashier",
@@ -72,37 +104,39 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     permissions: [
       "admin.access", "orders.view", "orders.manage", "customers.view", "inventory.manage", "inventory.transfer",
       "procurement.manage", "goods.receive", "pos.access", "pos.checkout", "pos.shift", "finance.view", "audit.view", "ai.analyst",
+      "warehouses.view", "warehouses.create", "warehouses.edit", "inventory.view", "inventory.create", "inventory.edit", "inventory.export",
+      "transfers.view", "transfers.create", "transfers.edit", "documents.view", "documents.create", "marketing.view", "ai.view",
     ],
   },
   inventory_manager: {
     name: "Inventory manager",
     description: "Manages catalogue and stock",
     isStaff: true,
-    permissions: ["admin.access", "products.manage", "inventory.manage", "inventory.transfer", "procurement.manage", "goods.receive", "branches.manage", "orders.view"],
+    permissions: ["admin.access", "products.manage", "inventory.manage", "inventory.transfer", "procurement.manage", "goods.receive", "branches.manage", "orders.view", "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.manage", "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export", "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "documents.view", "documents.create"],
   },
   warehouse_staff: {
     name: "Warehouse staff",
     description: "Handles stock receiving, picking and warehouse operations",
     isStaff: true,
-    permissions: ["admin.access", "inventory.manage", "inventory.transfer", "goods.receive", "orders.view"],
+    permissions: ["admin.access", "inventory.manage", "inventory.transfer", "goods.receive", "orders.view", "warehouses.view", "inventory.view", "inventory.create", "inventory.edit", "transfers.view", "transfers.create", "transfers.edit", "documents.view"],
   },
   sales_manager: {
     name: "Sales manager",
     description: "Manages orders, customers and sales performance",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "pos.access", "pos.checkout", "pos.shift", "branches.manage", "finance.view", "audit.view"],
+    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "pos.access", "pos.checkout", "pos.shift", "branches.manage", "finance.view", "audit.view", "documents.view", "documents.create", "documents.export", "whatsapp.view", "whatsapp.create", "marketing.view", "ai.view"],
   },
   marketing_manager: {
     name: "Marketing manager",
     description: "Manages campaigns, coupons and customer engagement",
     isStaff: true,
-    permissions: ["admin.access", "marketing.manage", "customers.view", "ai.manage"],
+    permissions: ["admin.access", "marketing.manage", "marketing.view", "marketing.create", "marketing.edit", "marketing.configure", "customers.view", "customers.manage", "ai.manage", "ai.view", "ai.analyst", "whatsapp.view", "whatsapp.create", "whatsapp.edit", "whatsapp.manage"],
   },
   finance_staff: {
     name: "Finance staff",
     description: "Views payments, refunds and financial reports",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "payments.manage", "finance.view", "audit.view"],
+    permissions: ["admin.access", "orders.view", "payments.manage", "finance.view", "audit.view", "finance.create", "finance.edit", "finance.export", "documents.view", "documents.create", "documents.export"],
   },
   accountant: {
     name: "Accountant",
@@ -111,13 +145,47 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     permissions: [
       "admin.access", "orders.view", "payments.manage", "finance.view", "finance.manage", "finance.reconcile",
       "procurement.manage", "customers.view", "audit.view", "ai.analyst",
+      "finance.create", "finance.edit", "finance.export", "documents.view", "documents.create", "documents.export",
     ],
   },
   procurement_officer: {
     name: "Procurement officer",
     description: "Buys stock: suppliers, purchase orders, receiving and reorder suggestions",
     isStaff: true,
-    permissions: ["admin.access", "procurement.manage", "procurement.approve", "goods.receive", "inventory.manage", "inventory.transfer", "orders.view", "finance.view"],
+    permissions: ["admin.access", "procurement.manage", "procurement.approve", "goods.receive", "inventory.manage", "inventory.transfer", "orders.view", "finance.view", "documents.view", "documents.create", "documents.export", "warehouses.view", "inventory.view"],
+  },
+  warehouse_supervisor: {
+    name: "Warehouse supervisor",
+    description: "Approves cycle counts, oversees receiving, picking and warehouse operations",
+    isStaff: true,
+    permissions: [
+      "admin.access", "inventory.manage", "inventory.transfer", "goods.receive", "orders.view", "procurement.manage",
+      "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.approve", "warehouses.manage",
+      "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "transfers.manage",
+      "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export",
+      "products.view", "documents.view", "documents.create", "reports.view",
+    ],
+  },
+  sales_associate: {
+    name: "Sales associate",
+    description: "Handles customers, orders and point-of-sale selling",
+    isStaff: true,
+    permissions: [
+      "admin.access", "pos.access", "pos.checkout", "orders.view", "orders.create", "orders.edit",
+      "customers.view", "customers.create", "customers.edit", "products.view", "inventory.view",
+      "documents.view", "documents.create", "reports.view",
+    ],
+  },
+  finance_manager: {
+    name: "Finance manager",
+    description: "Approves refunds, limits and financial reporting",
+    isStaff: true,
+    permissions: [
+      "admin.access", "orders.view", "payments.manage", "finance.view", "finance.manage", "finance.reconcile",
+      "procurement.manage", "customers.view", "audit.view", "ai.analyst",
+      "finance.view", "finance.create", "finance.edit", "finance.approve", "finance.export", "finance.manage", "finance.configure",
+      "reports.view", "reports.export", "documents.view", "documents.create", "documents.approve", "documents.export",
+    ],
   },
   store_manager: {
     name: "Store manager",
@@ -128,6 +196,9 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "customers.view", "customers.manage", "marketing.manage", "support.manage", "ai.manage", "ai.analyst",
       "pos.access", "pos.checkout", "pos.shift", "procurement.manage", "procurement.approve", "goods.receive",
       "finance.view", "finance.manage", "audit.view",
+      "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.manage", "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export",
+      "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "documents.view", "documents.create", "documents.approve", "documents.export",
+      "marketing.view", "marketing.create", "marketing.edit", "whatsapp.view", "whatsapp.create", "whatsapp.edit", "whatsapp.manage", "ai.view", "configuration.view",
     ],
   },
   admin: {

@@ -33,7 +33,7 @@ export async function queueNotification(input: QueueInput, conn: DbOrTx = db): P
 }
 
 export interface MessageChannel {
-  send(msg: { to: string; subject: string; html: string; text: string }): Promise<{ delivered: boolean; detail?: string }>;
+  send(msg: { to: string; subject: string; html: string; text: string; templateKey?: string; userId?: string | null }): Promise<{ delivered: boolean; detail?: string }>;
 }
 
 /** Resend transactional email. Without RESEND_API_KEY messages are logged and marked SKIPPED. */
@@ -66,26 +66,32 @@ function normalizeWhatsAppNumber(to: string): string {
  */
 export const whatsappChannel: MessageChannel = {
   async send(msg) {
-    if (!env.whatsapp.accessToken || !env.whatsapp.phoneNumberId) {
-      logInfo("whatsapp.skipped (not configured)", { to: msg.to, subject: msg.subject });
-      return { delivered: false, detail: "WhatsApp Cloud API not configured" };
-    }
-    const to = normalizeWhatsAppNumber(msg.to);
-    if (!to) return { delivered: false, detail: "Invalid WhatsApp recipient" };
-    const body = `${msg.subject}\n\n${msg.text}`.slice(0, 4096);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const res = await fetch(`https://graph.facebook.com/${env.whatsapp.apiVersion}/${env.whatsapp.phoneNumberId}/messages`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${env.whatsapp.accessToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body } }),
-        signal: controller.signal,
+      const { resolveWhatsAppAccount } = await import("../whatsapp/config");
+      const account = await resolveWhatsAppAccount();
+      if (!account?.accessToken || !account.phoneNumberId) {
+        logInfo("whatsapp.skipped (not configured)", { to: msg.to, subject: msg.subject });
+        return { delivered: false, detail: "WhatsApp Cloud API not configured" };
+      }
+      const to = normalizeWhatsAppNumber(msg.to);
+      if (!to) return { delivered: false, detail: "Invalid WhatsApp recipient" };
+      const { ensureWhatsAppConversationForPhone, sendConversationMessage } = await import("../whatsapp/service");
+      const conversation = await ensureWhatsAppConversationForPhone({ accountId: account.id, phone: `+${to}`, contactName: null, customerId: msg.userId });
+      const settings = await getSetting("whatsappCommerce");
+      const mapped = msg.templateKey ? settings.templateMap[msg.templateKey] : undefined;
+      const body = `${msg.subject}\n\n${msg.text}`.slice(0, 4000);
+      const result = await sendConversationMessage({
+        conversationId: conversation.id,
+        kind: "SERVICE",
+        body: mapped ? undefined : body,
+        template: mapped ? { name: mapped.name, language: mapped.language, bodyParameters: [msg.text.slice(0, 1000)] } : undefined,
+        allowOutsideWindow: false,
+        payload: { notification: msg.templateKey ?? null },
       });
-      if (!res.ok) throw new Error(`WhatsApp API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      return { delivered: true };
-    } finally {
-      clearTimeout(timeout);
+      return result.status === "FAILED" ? { delivered: false, detail: "WhatsApp delivery failed" } : { delivered: result.status === "SENT" || result.status === "DELIVERED" || result.status === "READ", detail: result.status };
+    } catch (e) {
+      logInfo("whatsapp.notification.skipped", { reason: e instanceof Error ? e.message.slice(0, 200) : "unknown" });
+      return { delivered: false, detail: e instanceof Error ? e.message.slice(0, 200) : "WhatsApp send failed" };
     }
   },
 };
@@ -115,7 +121,7 @@ export async function dispatchQueuedNotifications(limit = 25, channels: Partial<
     try {
       const rendered = renderTemplate(n.template as TemplateKey, n.payload, settings.templates[n.template]);
       const channelEnabled = n.channel === "EMAIL" ? settings.emailEnabled : n.channel === "WHATSAPP" ? settings.whatsappEnabled : n.channel === "IN_APP";
-      const result = channelEnabled ? await resolved[n.channel as keyof typeof resolved]!.send({ to: n.recipient, ...rendered }) : { delivered: false, detail: `${n.channel} disabled in settings` };
+      const result = channelEnabled ? await resolved[n.channel as keyof typeof resolved]!.send({ to: n.recipient, ...rendered, templateKey: n.template, userId: n.userId }) : { delivered: false, detail: `${n.channel} disabled in settings` };
       await db
         .update(notifications)
         .set(result.delivered ? { status: "SENT", sentAt: new Date(), error: null } : { status: "SKIPPED", error: result.detail ?? null })

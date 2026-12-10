@@ -22,6 +22,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 import { effectiveTaxConfig, postSupplierInvoiceJournal, postSupplierPaymentJournal } from "./accounting";
 import { addWarehouseStock, applyWeightedAverageCost } from "./stock-ops";
+import { recordReceiptTraceabilityTx } from "./warehouse-ops";
 import { createWarehouseDetailed, listWarehousesDetailed } from "./locations";
 
 /**
@@ -412,6 +413,8 @@ export const grnSchema = z.object({
         missing: z.number().int().min(0).max(1_000_000).default(0),
         batchNumber: z.string().trim().max(60).optional(),
         serialNumbers: z.array(z.string().trim().max(80)).max(2000).optional(),
+        expiresAt: z.string().datetime().optional(),
+        locationId: z.string().uuid().optional(),
       }),
     )
     .min(1)
@@ -447,7 +450,7 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
     let receivedUnits = 0;
     let damagedUnits = 0;
     let receivedValue = 0;
-    const stockLines: { variantId: string; quantity: number; damaged: number }[] = [];
+    const stockLines: { variantId: string; quantity: number; damaged: number; locationId?: string; batchId?: string | null }[] = [];
 
     for (const line of v.lines) {
       const item = byId.get(line.purchaseOrderItemId);
@@ -475,8 +478,22 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
         unitCost: item.unitCost,
         batchNumber: line.batchNumber || null,
         serialNumbers: line.serialNumbers ?? [],
+        expiresAt: line.expiresAt ? new Date(line.expiresAt) : null,
+        locationId: line.locationId ?? null,
       });
-      if (line.received + line.damaged > 0) stockLines.push({ variantId: item.variantId, quantity: line.received + line.damaged, damaged: line.damaged });
+      const traced = line.received + line.damaged > 0 ? await recordReceiptTraceabilityTx(tx, {
+        variantId: item.variantId,
+        warehouseId,
+        locationId: line.locationId ?? null,
+        batchNumber: line.batchNumber || null,
+        serialNumbers: line.serialNumbers ?? [],
+        expiresAt: line.expiresAt ? new Date(line.expiresAt) : null,
+        unitCost: item.unitCost,
+        goodQuantity: line.received,
+        damagedQuantity: line.damaged,
+        referenceId: grn!.id,
+      }, actorId) : { batchId: null };
+      if (line.received + line.damaged > 0) stockLines.push({ variantId: item.variantId, quantity: line.received + line.damaged, damaged: line.damaged, locationId: line.locationId, batchId: traced.batchId });
       receivedUnits += line.received;
       damagedUnits += line.damaged;
       receivedValue += line.received * item.unitCost;
@@ -486,7 +503,7 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
     if (stockLines.length === 0) throw new AppError("Record at least one received unit before posting the goods received note.", "GRN_EMPTY", 400);
 
     // Damaged units are stored as damaged stock: they are on hand but never available to sell.
-    await addWarehouseStock(tx, warehouseId, stockLines, { type: "RECEIVE", note: `Received on GRN ${grn!.number}`, actorId });
+    await addWarehouseStock(tx, warehouseId, stockLines, { type: "RECEIVE", note: `Received on GRN ${grn!.number}`, actorId, referenceType: "GOODS_RECEIVED", referenceId: grn!.id });
 
     // Damaged goods are written off the sellable pool immediately and expensed as shrinkage.
     if (damagedUnits > 0) {

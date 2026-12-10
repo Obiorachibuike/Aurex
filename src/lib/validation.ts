@@ -25,12 +25,29 @@ export const addressSchema = z.object({
 });
 export type AddressInput = z.infer<typeof addressSchema>;
 
-export const checkoutSchema = addressSchema.extend({
+export const checkoutSchema = z.object({
+  fullName: nameSchema,
   email: emailSchema,
+  phone: z.string().trim().min(5, "Enter your phone number").max(30),
+  line1: z.string().trim().min(5, "Enter the street address").max(200),
+  line2: z.string().trim().max(200).optional().or(z.literal("")),
+  city: z.string().trim().min(2, "Enter the city or town").max(80),
+  state: z.string().trim().min(1, "Enter your state / region").max(80),
+  country: z.string().trim().length(2).optional(),
+  postalCode: z.string().trim().max(20).optional().or(z.literal("")),
   shippingMethodId: z.string().uuid("Select a delivery method"),
   provider: z.enum(["PAYSTACK", "FLUTTERWAVE"]).optional(),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
   saveAddress: z.boolean().optional(),
+}).superRefine((value, ctx) => {
+  if ((value.country ?? "NG").toUpperCase() === "NG") {
+    if (!NIGERIAN_STATES.includes(value.state as (typeof NIGERIAN_STATES)[number])) {
+      ctx.addIssue({ code: "custom", path: ["state"], message: "Select a Nigerian state" });
+    }
+    if (normalizeNigerianPhone(value.phone) === null) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: "Enter a valid Nigerian mobile number, e.g. 0803 123 4567" });
+    }
+  }
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 

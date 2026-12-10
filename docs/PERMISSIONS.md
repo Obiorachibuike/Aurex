@@ -45,6 +45,17 @@ protected super-admin privileges.
 | `finance.view` | View financial dashboards, ledgers and reports |
 | `finance.manage` | Record income, expenses and post accounting journal entries |
 | `finance.reconcile` | Run payment provider reconciliation |
+| `warehouses.view` / `.create` / `.edit` / `.approve` / `.manage` | View and operate warehouse locations, pick lists and cycle counts |
+| `documents.view` / `.create` / `.approve` / `.export` | View, create, issue/void and export/share documents |
+| `whatsapp.view` / `.create` / `.edit` / `.manage` / `.configure` | Work conversations, send messages, manage consent/templates and configure accounts |
+| `transfers.view` / `.create` / `.edit` / `.approve` / `.manage` | Work stock transfers |
+| `reports.view` / `.export` | Read and export operational/financial reports |
+| `configuration.view` / `.manage` | Read or change advanced configuration |
+
+The resources `products`, `categories`, `brands`, `orders`, `pos`, `inventory`, `customers`, `suppliers`,
+`finance`, `marketing`, `ai` and `staff` use the same granular `view/create/edit/delete/approve/export/
+manage/configure` pattern where granted. `permissionGranted()` treats a resource's `manage` grant as
+implying its non-`manage` granular actions, so the server and navigation use the same rule.
 
 ## Roles
 
@@ -56,12 +67,15 @@ protected super-admin privileges.
 | `cashier` | yes | `admin.access`, `pos.access`, `pos.checkout`, `pos.shift` |
 | `branch_manager` | yes | `admin.access`, `orders.view`, `orders.manage`, `customers.view`, `inventory.manage`, `inventory.transfer`, `procurement.manage`, `goods.receive`, `pos.access`, `pos.checkout`, `pos.shift`, `finance.view`, `audit.view`, `ai.analyst` |
 | `inventory_manager` | yes | `admin.access`, `products.manage`, `inventory.manage`, `inventory.transfer`, `procurement.manage`, `goods.receive`, `branches.manage`, `orders.view` |
-| `warehouse_staff` | yes | `admin.access`, `inventory.manage`, `inventory.transfer`, `goods.receive`, `orders.view` |
+| `warehouse_staff` | yes | `admin.access`, `inventory.manage`, `inventory.transfer`, `goods.receive`, `orders.view`, `warehouses.view`, `inventory.view/create/edit`, `transfers.view/create/edit`, `documents.view` |
+| `warehouse_supervisor` | yes | Warehouse operations plus `warehouses.approve/manage`, `inventory.approve`, `transfers.approve`, `reports.view`, `documents.create` |
 | `sales_manager` | yes | `admin.access`, `orders.view`, `orders.manage`, `customers.view`, `customers.manage`, `payments.manage`, `pos.access`, `pos.checkout`, `pos.shift`, `branches.manage`, `finance.view`, `audit.view` |
 | `marketing_manager` | yes | `admin.access`, `marketing.manage`, `customers.view`, `ai.manage` |
 | `finance_staff` | yes | `admin.access`, `orders.view`, `payments.manage`, `finance.view`, `audit.view` |
 | `accountant` | yes | `admin.access`, `orders.view`, `payments.manage`, `finance.view`, `finance.manage`, `finance.reconcile`, `procurement.manage`, `customers.view`, `audit.view`, `ai.analyst` |
 | `procurement_officer` | yes | `admin.access`, `procurement.manage`, `procurement.approve`, `goods.receive`, `inventory.manage`, `inventory.transfer`, `orders.view`, `finance.view` |
+| `sales_associate` | yes | POS, orders and customers plus `products.view`, `inventory.view`, `documents.view/create`, `reports.view` |
+| `finance_manager` | yes | Finance approval/configuration, reports and document approval/export |
 | `store_manager` | yes | everything except `staff.manage`, `settings.manage`, `finance.reconcile` — see the role definition |
 | `admin` | yes | every permission except `staff.manage` |
 | `super_admin` | yes | every permission |
@@ -113,6 +127,10 @@ the session and rejects a request for another branch with `BRANCH_ACCESS_DENIED`
 | `/admin/customers`, `/admin/customers/[id]` | `customers.view` |
 | `/admin/finance`, `/admin/ledger`, `/admin/supplier-invoices` | `finance.view` |
 | `/admin/inventory` | `inventory.manage` |
+| `/admin/warehouse` | `warehouses.view` or `inventory.view` |
+| `/admin/documents` | `documents.view` |
+| `/admin/whatsapp` | `whatsapp.view` |
+| `/admin/global` | `settings.manage` (rate overrides also allow `finance.manage`) |
 | `/admin/insights` | `ai.analyst` |
 | `/admin/marketing` | `marketing.manage` |
 | `/admin/orders`, `/admin/orders/[id]` | `orders.view` |

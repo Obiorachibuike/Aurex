@@ -4,6 +4,7 @@ import { couponRedemptions, coupons, orders, paymentEvents, payments, refunds } 
 import { randomToken } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { AppError, NotFoundError } from "@/lib/errors";
+import { convertMoney } from "@/services/currency";
 import { logInfo, reportError } from "@/lib/monitoring";
 import { postSaleJournal } from "../accounting";
 import { audit } from "../audit";
@@ -40,10 +41,26 @@ export function newPaymentReference(orderNumber: string): string {
   return `${orderNumber}-${randomToken(6).replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}${Date.now().toString(36).slice(-3).toUpperCase()}`;
 }
 
-export async function createPaymentAttempt(tx: DbOrTx, order: Pick<OrderRow, "id" | "number" | "total" | "currency">, provider: ProviderKey, windowMinutes: number) {
+export async function createPaymentAttempt(
+  tx: DbOrTx,
+  order: Pick<OrderRow, "id" | "number" | "total" | "currency"> & Partial<Pick<OrderRow, "baseCurrency" | "baseTotal" | "exchangeRatePpm" | "exchangeRateAt">>,
+  provider: ProviderKey,
+  windowMinutes: number,
+) {
   const [p] = await tx
     .insert(payments)
-    .values({ orderId: order.id, provider, reference: newPaymentReference(order.number), amount: order.total, currency: order.currency, expiresAt: new Date(Date.now() + windowMinutes * 60_000) })
+    .values({
+      orderId: order.id,
+      provider,
+      reference: newPaymentReference(order.number),
+      amount: order.total,
+      currency: order.currency,
+      baseCurrency: order.baseCurrency ?? "NGN",
+      baseAmount: order.baseTotal ?? (order.currency === "NGN" ? order.total : null),
+      exchangeRatePpm: order.exchangeRatePpm ?? null,
+      exchangeRateAt: order.exchangeRateAt ?? null,
+      expiresAt: new Date(Date.now() + windowMinutes * 60_000),
+    })
     .returning();
   return p!;
 }
@@ -123,7 +140,16 @@ export async function applyVerification(reference: string, v: VerificationResult
       return "AMOUNT_MISMATCH";
     }
 
-    await tx.update(payments).set({ ...base, status: "SUCCESS", failureReason: null }).where(eq(payments.id, payment.id));
+    // FX gain/loss compares the checkout base snapshot with the rate available at settlement.
+    // Failure to obtain a new rate never blocks verified payment; the snapshot already stored is kept.
+    let fxGainLoss = 0;
+    try {
+      const settlement = await convertMoney(payment.amount, payment.currency, payment.baseCurrency || order.baseCurrency || "NGN");
+      if (payment.baseAmount != null) fxGainLoss = settlement.amount - payment.baseAmount;
+    } catch {
+      fxGainLoss = 0;
+    }
+    await tx.update(payments).set({ ...base, status: "SUCCESS", failureReason: null, fxGainLoss }).where(eq(payments.id, payment.id));
 
     if (order.status === "AWAITING_PAYMENT" || order.status === "PENDING") {
       await commitReservation(tx, order.id);

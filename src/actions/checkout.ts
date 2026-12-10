@@ -7,18 +7,19 @@ import { runAction, str, type ActionState } from "@/lib/action";
 import { getClientIp } from "@/lib/auth/session";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { checkoutSchema, emailSchema, stateSchema, type CheckoutInput } from "@/lib/validation";
+import { checkoutSchema, emailSchema , type CheckoutInput } from "@/lib/validation";
 import { currentCartId, getViewer } from "@/lib/viewer";
 import { getCartView } from "@/services/cart";
 import { orderUrl } from "@/services/order-shared";
 import { cancelOrder, getOrderForViewer, placeOrder, requestRefund, trackOrder } from "@/services/orders";
 import { retryPayment, verifyPayment } from "@/services/payments";
 import { getShippingOptions, type ShippingOption } from "@/services/shipping";
+import { getRegionalContext, getCountry, validatePostalCode } from "@/services/regional";
 
 /** Live delivery options for the cart and destination state — fees are always computed on the server. */
 export async function shippingOptionsAction(state: string): Promise<ActionState<{ options: ShippingOption[] }>> {
   return runAction(async () => {
-    const s = stateSchema.parse(state);
+    const s = z.string().trim().min(1).max(80).parse(state);
     const { user, pricing } = await getViewer();
     const cart = await getCartView(await currentCartId(false), pricing, { userId: user?.id, email: user?.email });
     const options = await getShippingOptions({ state: s, itemCount: cart.itemCount, subtotal: cart.totals.subtotal - cart.totals.discountTotal, freeShipping: !!cart.coupon?.valid && cart.coupon.freeShipping });
@@ -35,18 +36,26 @@ export async function placeOrderAction(input: CheckoutInput): Promise<ActionStat
     await enforceRateLimit(`checkout:${await getClientIp()}`, 12, 600, "Too many checkout attempts. Please wait a few minutes and try again.");
     const v = checkoutSchema.parse(input);
     const { user } = await getViewer();
+    const regional = await getRegionalContext();
+    const destinationCountry = await getCountry((v.country ?? "NG").toUpperCase());
+    if (!destinationCountry || !destinationCountry.isActive) throw new AppError("That delivery country is not supported.", "COUNTRY_UNSUPPORTED", 400);
+    if (!validatePostalCode(v.postalCode, destinationCountry)) throw new AppError(`Enter a valid ${destinationCountry.postalCodeLabel.toLowerCase()}.`, "INVALID_POSTAL_CODE", 400);
+    if (destinationCountry.code !== "NG" && v.postalCode && v.postalCode.length > 20) throw new AppError("That postal code is too long.", "INVALID_POSTAL_CODE", 400);
     const cartId = await currentCartId(false);
     if (!cartId) throw new AppError("Your cart is empty.", "CART_EMPTY");
     const result = await placeOrder({
       cartId,
       user,
       contact: { name: v.fullName, email: user?.email ?? v.email, phone: v.phone },
-      address: { fullName: v.fullName, phone: v.phone, line1: v.line1, line2: v.line2 || null, city: v.city, state: v.state },
+      address: { fullName: v.fullName, phone: v.phone, line1: v.line1, line2: v.line2 || null, city: v.city, state: v.state, country: (v.country ?? "NG").toUpperCase(), postalCode: v.postalCode || null },
       shippingMethodId: v.shippingMethodId,
       notes: v.notes || null,
       provider: v.provider ?? null,
       source: "WEB",
       saveAddress: !!user && !!v.saveAddress,
+      currency: regional.currency,
+      locale: `${regional.locale}-${(v.country ?? "NG").toUpperCase()}`,
+      country: (v.country ?? "NG").toUpperCase(),
     });
     revalidatePath("/", "layout");
     const page = orderUrl(result.order).replace(/^https?:\/\/[^/]+/, "");

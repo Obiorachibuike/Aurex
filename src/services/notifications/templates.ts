@@ -14,7 +14,9 @@ export type TemplateKey =
   | "wholesale_decision"
   | "low_stock_alert"
   | "new_order_alert"
-  | "support_ticket";
+  | "support_ticket"
+  | "crm_message"
+  | "availability_alert";
 
 export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
   welcome_verify: "Registration & email verification",
@@ -31,6 +33,8 @@ export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
   low_stock_alert: "Low stock alert (staff)",
   new_order_alert: "New paid order alert (staff)",
   support_ticket: "Support request received",
+  crm_message: "CRM / marketing message",
+  availability_alert: "Product availability alert",
 };
 
 type P = Record<string, unknown>;
@@ -96,6 +100,16 @@ const DEFAULTS: Record<TemplateKey, (p: P) => Rendered> = {
   low_stock_alert: (p) => ({ subject: `Low stock: ${p.productName} (${p.sku})`, intro: `${s(p.productName)} — ${s(p.sku)} has ${s(p.available)} unit(s) available (threshold ${s(p.threshold)}).`, cta: { label: "Open inventory", url: String(p.url) } }),
   new_order_alert: (p) => ({ subject: `New paid order ${p.orderNumber}`, intro: `Order ${s(p.orderNumber)} from ${s(p.name)} has been paid.`, body: itemsTable(p), cta: { label: "Open order", url: String(p.url) } }),
   support_ticket: (p) => ({ subject: `We received your request (${p.ticketNumber})`, intro: `Hi ${s(p.name) || "there"}, our support team has received your message and will reply shortly. Reference: ${s(p.ticketNumber)}.` }),
+  crm_message: (p) => ({
+    subject: String(p.subject ?? "A message from AVALON"),
+    intro: String(p.message ?? "").split("\n").map((line) => s(line)).join("<br>"),
+    cta: p.url ? { label: String(p.ctaLabel ?? "View details"), url: String(p.url) } : undefined,
+  }),
+  availability_alert: (p) => ({
+    subject: `Back in stock: ${p.productName}`,
+    intro: `Hi ${s(p.name) || "there"}, ${s(p.productName)} is available again at AVALON.`,
+    cta: { label: "View product", url: String(p.url) },
+  }),
 };
 
 export function renderTemplate(template: TemplateKey, payload: P, overrides?: { subject?: string; intro?: string }): { subject: string; html: string; text: string } {

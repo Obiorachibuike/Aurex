@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { authTokens, customerProfiles, permissions, rolePermissions, roles, userSessions, users } from "@/db/schema";
-import { getMainAdminEmail, isMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type PermissionKey, type RoleKey } from "@/lib/auth/permissions";
+import { getMainAdminEmail, isMainAdminEmail, PERMISSIONS, permissionGranted, SYSTEM_ROLES, type PermissionKey, type RoleKey } from "@/lib/auth/permissions";
 import { hashPassword, randomToken, sha256, verifyPassword } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { AppError, AuthOperationError, classifyDatabaseError, ForbiddenError } from "@/lib/errors";
@@ -484,7 +484,7 @@ async function buildSessionUser(user: typeof users.$inferSelect, role: typeof ro
 }
 
 export function hasPermission(user: SessionUser | null | undefined, permission: PermissionKey): boolean {
-  return !!user && user.isStaff && user.permissions.includes(permission);
+  return !!user && user.isStaff && permissionGranted(user.permissions, permission);
 }
 
 export async function setUserRole(userId: string, role: RoleKey, conn: DbOrTx = db): Promise<void> {

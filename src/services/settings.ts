@@ -46,6 +46,42 @@ export const SETTINGS_DEFAULTS = {
     /** Per-template overrides: { order_confirmation: { subject, intro } } */
     templates: {} as Record<string, { subject?: string; intro?: string }>,
   },
+  international: {
+    /** Base currency for accounting/reporting. Changing it never rewrites historical snapshots. */
+    baseCurrency: "NGN",
+    /** Explicit allow-list for the storefront switcher. */
+    enabledCurrencies: ["NGN", "USD", "GBP", "EUR", "CAD", "GHS", "KES", "ZAR"],
+    rateProvider: "manual" as "manual" | "openexchangerates" | "exchangerate_host",
+    autoDetectCountry: true,
+    autoDetectLanguage: true,
+    fallbackLocale: "en",
+    defaultCountry: "NG",
+    /** International checkout remains opt-in per currency/provider in the currencies table. */
+    internationalCheckoutEnabled: false,
+  },
+  whatsappCommerce: {
+    enabled: false,
+    aiAssistantEnabled: false,
+    autoReplyEnabled: false,
+    abandonedCartEnabled: false,
+    marketingRequiresOptIn: true,
+    serviceWindowHours: 24,
+    maxRetries: 5,
+    welcomeMessage: "Hello! Welcome to AVALON. Ask about products, compatibility, prices, stock or your order.",
+    awayMessage: "Thanks for messaging AVALON. Our team is available Monday–Saturday, 9am–6pm WAT.",
+    /** Approved Cloud API template names keyed by notification template key and language. */
+    templateMap: {} as Record<string, { name: string; language: string }>,
+  },
+  crm: {
+    abandonedCartDelayMinutes: 60,
+    abandonedCartExpiryHours: 72,
+    maxRecoveryMessages: 3,
+    frequencyCapHours: 72,
+    reactivationDays: 90,
+    warrantyReminderDays: 30,
+    birthdayEnabled: false,
+    clvLookbackDays: 730,
+  },
 };
 
 export type Settings = typeof SETTINGS_DEFAULTS;
