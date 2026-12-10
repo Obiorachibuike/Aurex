@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { OpenChatButton } from "@/components/store/chat-widget";
 import { ProductGrid } from "@/components/store/product-card";
 import { Stars } from "@/components/ui/bits";
+import { MetallicText, type MetallicVariant } from "@/components/ui/metallic-text";
 import { BRAND } from "@/lib/brand";
 import { getViewer } from "@/lib/viewer";
 import { latestReviews } from "@/services/account";
@@ -17,13 +18,13 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   screens: Smartphone, batteries: BatteryCharging, "charging-ports": Plug, "button-flex": ToggleLeft, cameras: Camera, audio: Volume2, components: Cpu, housing: SquareStack, "screen-protectors": ShieldCheck, accessories: Headphones, tools: Wrench,
 };
 
-function Section({ eyebrow, title, href, children }: { eyebrow: string; title: string; href?: string; children: React.ReactNode }) {
+function Section({ eyebrow, title, href, titleVariant, children }: { eyebrow: string; title: string; href?: string; titleVariant?: MetallicVariant; children: React.ReactNode }) {
   return (
     <section className="container-x mt-14 sm:mt-20">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1.5">{eyebrow}</p>
-          <h2 className="text-2xl font-semibold sm:text-3xl">{title}</h2>
+          <h2 className="text-2xl font-semibold sm:text-3xl">{titleVariant ? <MetallicText variant={titleVariant}>{title}</MetallicText> : title}</h2>
         </div>
         {href ? (
           <Link href={href} className="link inline-flex shrink-0 items-center gap-1 text-sm">
@@ -67,7 +68,7 @@ export default async function HomePage() {
               <span className="h-px w-8 bg-gold" aria-hidden /> {BRAND.descriptor} · {BRAND.company}
             </p>
             <h1 className="text-[2.6rem] leading-[1.02] font-semibold sm:text-6xl lg:text-7xl">
-              Built for <span className="text-gold-gradient">Performance.</span>
+              Built for <MetallicText variant="metallic-shimmer" animationSpeed={11}>Performance.</MetallicText>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">AVALON unites storefront, POS, inventory, orders, payments and customers in one premium commerce platform — with tested parts, model-matched compatibility and nationwide delivery.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -75,7 +76,7 @@ export default async function HomePage() {
                 Shop parts <ArrowRight className="size-4" aria-hidden />
               </Link>
               <OpenChatButton className="btn btn-outline btn-lg" text="">
-                <Sparkles className="size-4 text-gold" aria-hidden /> Find my part with AI
+                <Sparkles className="size-4 text-gold" aria-hidden /> <MetallicText variant="metallic-gold">Find my part with AI</MetallicText>
               </OpenChatButton>
             </div>
             {rateNote ? <p className="mt-3 text-xs text-faint">{rateNote}</p> : null}
@@ -159,8 +160,8 @@ export default async function HomePage() {
       </Section>
 
       {featured.length ? (
-        <Section eyebrow="Hand-picked" title="Featured parts" href="/products?featured=1">
-          <ProductGrid products={featured} priorityCount={2} display={display} />
+        <Section eyebrow="Hand-picked" title="Featured parts" titleVariant="metallic-linear" href="/products?featured=1">
+          <ProductGrid products={featured} priorityCount={2} display={display} metallicNames />
         </Section>
       ) : null}
 
@@ -173,7 +174,7 @@ export default async function HomePage() {
               <p className="eyebrow mb-2 inline-flex items-center gap-2">
                 <Sparkles className="size-3.5" aria-hidden /> AVALON Assistant
               </p>
-              <h2 className="text-2xl font-semibold sm:text-3xl">Not sure which part fits? Just ask.</h2>
+              <h2 className="text-2xl font-semibold sm:text-3xl">Not sure which part fits? <MetallicText variant="metallic-linear">Just ask.</MetallicText></h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">Tell the assistant your phone model and what is broken. It checks live stock and prices, confirms compatibility, builds your cart and can place the order for you — you only pay on the secure payment page.</p>
               <OpenChatButton className="btn btn-gold btn-lg mt-6">
                 <Sparkles className="size-4" aria-hidden /> Start a conversation
@@ -194,7 +195,7 @@ export default async function HomePage() {
       </section>
 
       {best.length ? (
-        <Section eyebrow="Most ordered" title="Best sellers" href="/products?sort=popular">
+        <Section eyebrow="Most ordered" title="Best sellers" titleVariant="metallic-radial" href="/products?sort=popular">
           <ProductGrid products={best} display={display} />
         </Section>
       ) : null}
@@ -204,7 +205,7 @@ export default async function HomePage() {
         </Section>
       ) : null}
       {offers.length ? (
-        <Section eyebrow="Limited time" title="Special offers" href="/products?sale=1">
+        <Section eyebrow="Limited time" title="Special offers" titleVariant="metallic-sweep" href="/products?sale=1">
           <ProductGrid products={offers} display={display} />
         </Section>
       ) : null}
@@ -216,7 +217,7 @@ export default async function HomePage() {
             <p className="eyebrow mb-2 inline-flex items-center gap-2">
               <Building2 className="size-3.5" aria-hidden /> For repair shops & resellers
             </p>
-            <h2 className="text-2xl font-semibold sm:text-3xl">Wholesale pricing for the trade</h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl"><MetallicText variant="metallic-linear">Wholesale pricing for the trade</MetallicText></h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">Approved business accounts unlock wholesale prices, bulk-quantity discounts and a dedicated order history. Apply once — pricing switches on automatically when you sign in.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href={user?.wholesaleApproved ? "/account/wholesale" : "/wholesale"} className="btn btn-gold">

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AvalonMark } from "@/components/brand/avalon-mark";
+import { MetallicText, type MetallicVariant } from "@/components/ui/metallic-text";
 import { BRAND } from "@/lib/brand";
 import { cn, formatMoney } from "@/lib/utils";
 import { formatDisplayMoney, type MoneyDisplay } from "@/lib/money";
@@ -12,7 +13,7 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
     <span className={cn("inline-flex items-center gap-2.5 leading-none", className)}>
       <AvalonMark className="size-8 sm:size-9" />
       <span className="flex flex-col leading-none">
-        <span className="text-[1.15rem] font-extrabold tracking-[0.24em] text-gold-bright sm:text-[1.3rem]">{BRAND.name}</span>
+        <MetallicText variant="metallic-gold" className="text-[1.15rem] font-extrabold tracking-[0.24em] sm:text-[1.3rem]">{BRAND.name}</MetallicText>
         {compact ? null : <span className="mt-1 text-[0.45rem] font-semibold tracking-[0.19em] text-muted uppercase">Premium Commerce · {BRAND.company}</span>}
       </span>
     </span>
@@ -123,12 +124,12 @@ export function Field({ label, name, hint, children, className }: { label: strin
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, children, titleVariant }: { eyebrow?: string; title: string; children?: ReactNode; titleVariant?: MetallicVariant }) {
   return (
     <header className="border-b border-line bg-surface/60">
       <div className="container-x py-8 sm:py-12">
         {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
-        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">{titleVariant ? <MetallicText variant={titleVariant}>{title}</MetallicText> : title}</h1>
         {children ? <div className="mt-3 max-w-2xl text-sm text-muted sm:text-base">{children}</div> : null}
       </div>
     </header>

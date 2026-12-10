@@ -22,6 +22,8 @@ The exact reference colours are declared once in `src/app/globals.css` (`--color
 | --- | --- | --- |
 | Metallic Gold | `#D4AF37` | Primary actions, active states, brand accents |
 | Bright Gold | `#FFD700` | Dark-mode highlights and important figures |
+| Light Gold | `#FFE680` | Reflective metallic highlights |
+| Champagne Gold | `#FFF2B2` | Concentrated specular highlights |
 | Amber Gold | `#FFA500` | Warnings, secondary accents, data highlights |
 | Deep Orange | `#C65A0A` | Warm accents and campaign details |
 | Bronze | `#B45309` | Depth, borders and light-mode emphasis |
@@ -38,6 +40,37 @@ Semantic tokens (`--color-bg`, `--color-card`, `--color-gold`, `--color-ink`, et
 - Destructive form submits and import rollbacks use the accessible Radix-based `ConfirmDialog` rather than the browser’s native `confirm()`.
 - Errors use the existing structured payload contract: `code`, safe `message`, `description`, `referenceId`, `action` and optional field errors. Sensitive values are redacted server-side.
 - Motion is subtle and respects `prefers-reduced-motion`; mobile layouts are checked alongside desktop tables and navigation.
+
+## Metallic typography
+
+`src/components/ui/metallic-text.tsx` provides the reusable, server-component-safe `MetallicText` primitive. It renders real text (never an image), accepts a semantic `as` element and preserves ordinary element props such as `id`, `aria-label` and event handlers. The CSS lives in `src/app/globals.css`, so every effect can also be used directly through its class name without importing the component.
+
+```tsx
+<MetallicText variant="metallic-shimmer" as="h1">AVALON</MetallicText>
+<MetallicText variant="metallic-radial" gradientPosition="30% 25%" gradientSize="150% 150%">
+  Premium Technology
+</MetallicText>
+<MetallicText variant="metallic-pulse" animationSpeed={7} glowIntensity={0.4}>
+  Live
+</MetallicText>
+```
+
+| Variant | Treatment | Motion |
+| --- | --- | --- |
+| `metallic-gold` | Compact polished-gold gradient | Static |
+| `metallic-linear` | Multi-stop brushed metal with bronze shadows and champagne reflections | Static |
+| `metallic-radial` | Concentrated golden highlight with amber and bronze edges | Static |
+| `metallic-shimmer` | Moving reflective highlight | Infinite linear loop |
+| `metallic-liquid` | Flowing layered gold fields | Infinite alternate loop |
+| `metallic-glow` | Radial illumination with restrained glow | Infinite breathing loop |
+| `metallic-pulse` | Metallic face with a subtle text-shadow pulse | Infinite loop |
+| `metallic-sweep` | Diagonal light sweep with a rest between passes | Infinite loop |
+| `metallic-3d` | Bevel, dark-gold extrusion and dimensional depth | Static |
+| `metallic-aurora` | Several gold-only moving gradient layers | Infinite alternate loop |
+
+Configuration is exposed through CSS variables: `--metallic-duration`, `--metallic-glow`, `--metallic-angle`, `--metallic-radial-position` and `--metallic-radial-size`. The component props `animationSpeed`, `glowIntensity`, `gradientDirection`, `gradientPosition`, `gradientSize` and `static` write those variables without client JavaScript.
+
+Metallic effects are reserved for the brand mark, hero/product headlines, featured product names, premium landing sections, page titles and selected dashboard metrics. Body copy and ordinary navigation retain the semantic text colours. Light mode darkens text-facing gradient stops while the fixed brand tokens preserve the official palette. `prefers-reduced-motion` removes all animation, forced-colors mode falls back to `CanvasText`, and browsers without background clipping receive a solid gold text fallback.
 
 ## Compatibility identifiers retained
 

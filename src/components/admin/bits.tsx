@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MetallicText, type MetallicVariant } from "@/components/ui/metallic-text";
 import { cn } from "@/lib/utils";
 
 export function AdminHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
@@ -14,11 +15,11 @@ export function AdminHeader({ title, description, actions }: { title: string; de
   );
 }
 
-export function Stat({ label, value, hint, href, tone }: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: "gold" | "warn" }) {
+export function Stat({ label, value, hint, href, tone, metallic = false, metallicVariant = "metallic-gold" }: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: "gold" | "warn"; metallic?: boolean; metallicVariant?: MetallicVariant }) {
   const body = (
     <>
       <p className="text-xs tracking-wider text-faint uppercase">{label}</p>
-      <p className={cn("mt-2 text-2xl font-semibold tabular-nums", tone === "gold" && "text-gold-bright", tone === "warn" && "text-warning")}>{value}</p>
+      <p className={cn("mt-2 text-2xl font-semibold tabular-nums", tone === "gold" && "text-gold-bright", tone === "warn" && "text-warning")}>{metallic ? <MetallicText variant={metallicVariant}>{value}</MetallicText> : value}</p>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </>
   );

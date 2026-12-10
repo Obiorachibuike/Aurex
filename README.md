@@ -29,7 +29,7 @@
 
 **Categories & brands** — categories support parents/subcategories, images, descriptions, status and a configurable SKU prefix. Brands support descriptions, logos and a many-to-many assignment to categories: when a category has assigned brands, the product form's brand dropdown only offers those brands (and the server enforces it). Deleting a category or brand with products requires choosing a replacement — products and order history are always preserved.
 
-**AVALON design system** — a centralized metallic gold, amber, orange, bronze, black, white and slate identity with a custom AVALON monogram, accessible Light/Dark/System themes, reusable buttons, fields, tables, badges, skeletons, toasts, structured error states and confirmation dialogs. See [Branding & design system](docs/BRANDING.md) for tokens and compatibility notes.
+**AVALON design system** — a centralized metallic gold, amber, orange, bronze, black, white and slate identity with a custom AVALON monogram, accessible Light/Dark/System themes, reusable buttons, fields, tables, badges, skeletons, toasts, structured error states, confirmation dialogs and ten pure-CSS metallic typography variants. See [Branding & design system](docs/BRANDING.md) for tokens, the `MetallicText` API and compatibility notes.
 
 **Storefront preview** — staff can preview draft/archived products from the product list or editor (`/products/{slug}?preview=1`) exactly as customers will see them, with a banner and a one-click return to the editor. Drafts stay invisible to everyone else (404), and cart/checkout independently refuse non-active products.
 

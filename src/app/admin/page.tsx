@@ -59,7 +59,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         actions={<RangeFilter current={range.key} from={range.from} to={range.to} />}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {money ? <Stat label={`Revenue (${range.label.toLowerCase()})`} value={formatMoney(o.rangeRevenue)} tone="gold" hint={`${o.rangePaidOrders} paid orders in range`} /> : null}
+        {money ? <Stat label={`Revenue (${range.label.toLowerCase()})`} value={formatMoney(o.rangeRevenue)} tone="gold" metallic metallicVariant="metallic-pulse" hint={`${o.rangePaidOrders} paid orders in range`} /> : null}
         {money ? <Stat label="All-time revenue" value={formatMoney(o.revenue)} hint={`${o.paidOrders} paid orders`} /> : null}
         <Stat label={`Orders (${range.label.toLowerCase()})`} value={o.rangeOrders} hint={`${o.totalOrders} orders in total`} href="/admin/orders" />
         <Stat label="To fulfil" value={o.toFulfil} hint="Paid, processing or ready" href="/admin/orders?status=PAID" tone={o.toFulfil ? "gold" : undefined} />
