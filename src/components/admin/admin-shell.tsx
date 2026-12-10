@@ -13,6 +13,7 @@ import { logoutAction } from "@/actions/auth";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Logo } from "@/components/ui/bits";
 import { cn } from "@/lib/utils";
+import { permissionGranted } from "@/lib/auth/permissions";
 
 type NavItem = { href: string; label: string; permission: string; icon: typeof Package; badge?: number; exact?: boolean };
 type NavGroup = { title: string; items: NavItem[] };
@@ -31,6 +32,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/analytics", label: "Analytics", permission: "admin.access", icon: BarChart3 },
         { href: "/admin/analyst", label: "AI Business Analyst", permission: "ai.analyst", icon: Bot },
         { href: "/admin/insights", label: "Business Intelligence", permission: "ai.analyst", icon: TrendingUp },
+        { href: "/admin/advisory", label: "AI Advisory & Risk", permission: "ai.view", icon: Bot },
         { href: "/admin/payments", label: "Reports", permission: "payments.manage", icon: FileText },
         { href: "/admin/settings", label: "Notifications", permission: "settings.manage", icon: Bell, badge: alerts.openTickets + alerts.refundsOpen || undefined },
       ],
@@ -63,6 +65,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/inventory?view=low", label: "Low Stock Alerts", permission: "inventory.manage", icon: AlertTriangle, badge: alerts.lowStock + alerts.outOfStock || undefined },
         { href: "/admin/inventory", label: "Inventory History", permission: "inventory.manage", icon: Clock },
         { href: "/admin/branches", label: "Branches & Warehouses", permission: "branches.manage", icon: Building2 },
+        { href: "/admin/warehouse", label: "Warehouse Operations", permission: "warehouses.view", icon: Boxes },
         { href: "/admin/transfers", label: "Stock Transfers", permission: "inventory.transfer", icon: ArrowLeftRight },
       ],
     },
@@ -78,7 +81,8 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
       title: "Business Management",
       items: [
         { href: "/admin/staff", label: "Staff Management", permission: "staff.manage", icon: UserCog },
-        { href: "/admin/staff", label: "Roles & Permissions", permission: "staff.manage", icon: ShieldCheck },
+        { href: "/admin/roles", label: "Roles & Permissions", permission: "staff.manage", icon: ShieldCheck },
+        { href: "/admin/global", label: "International & Currency", permission: "settings.manage", icon: Landmark },
         { href: "/admin/settings", label: "Store Management", permission: "settings.manage", icon: Store },
         { href: "/admin/suppliers", label: "Suppliers", permission: "procurement.manage", icon: Truck },
         { href: "/admin/purchase-orders", label: "Purchase Orders", permission: "procurement.manage", icon: ClipboardList },
@@ -89,6 +93,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
     {
       title: "Finance",
       items: [
+        { href: "/admin/documents", label: "Document Register", permission: "documents.view", icon: FileText },
         { href: "/admin/finance", label: "Financial Dashboard", permission: "finance.view", icon: Wallet },
         { href: "/admin/ledger", label: "General Ledger", permission: "finance.view", icon: Landmark },
         { href: "/admin/receivables", label: "Receivables", permission: "customers.view", icon: Users },
@@ -101,6 +106,8 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
     {
       title: "Marketing",
       items: [
+        { href: "/admin/crm", label: "CRM & Automation", permission: "marketing.view", icon: Users },
+        { href: "/admin/whatsapp", label: "WhatsApp Commerce", permission: "whatsapp.view", icon: Bot },
         { href: "/admin/marketing", label: "Discounts", permission: "marketing.manage", icon: Percent },
         { href: "/admin/marketing", label: "Promotions", permission: "marketing.manage", icon: TrendingUp },
         { href: "/admin/marketing", label: "Coupons", permission: "marketing.manage", icon: Tags },
@@ -131,10 +138,14 @@ function useIsActive(href: string, exact?: boolean) {
 }
 
 function NavList({ groups, permissions, collapsed, onNavigate }: { groups: NavGroup[]; permissions: Set<string>; collapsed: boolean; onNavigate?: () => void }) {
-  const visible = useMemo(
-    () => groups.map((g) => ({ ...g, items: g.items.filter((i) => permissions.has(i.permission)) })).filter((g) => g.items.length > 0),
-    [groups, permissions],
-  );
+  const visible = useMemo(() => {
+    const granted = [...permissions];
+    // Navigation and server guards share the same rule: a resource `manage` grant implies its
+    // granular actions (e.g. inventory.manage → inventory.edit) for custom roles too.
+    return groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => permissionGranted(granted, i.permission)) }))
+      .filter((g) => g.items.length > 0);
+  }, [groups, permissions]);
   // Several entries intentionally share one page (e.g. Stock Overview /
   // Stock Adjustments / Inventory History all open /admin/inventory).
   // Only the first matching entry is highlighted so the sidebar stays calm.

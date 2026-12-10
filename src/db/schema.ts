@@ -107,6 +107,8 @@ export const roles = pgTable("roles", {
   name: text("name").notNull(),
   description: text("description"),
   isStaff: boolean("is_staff").notNull().default(false),
+  isSystem: boolean("is_system").notNull().default(true),
+  updatedAt: updatedAt(),
   createdAt: createdAt(),
 });
 
@@ -162,6 +164,10 @@ export const users = pgTable(
     isSuspended: boolean("is_suspended").notNull().default(false),
     /** UI theme preference: "light" | "dark" | "system". Mirrored to a cookie for instant, flash-free rendering. */
     themePreference: text("theme_preference").notNull().default("system"),
+    /** Independent regional preferences. Null means "use the detected/default value". */
+    locale: text("locale"),
+    country: text("country"),
+    currency: text("currency"),
     lastLoginAt: ts("last_login_at"),
     deletedAt: ts("deleted_at"),
     createdAt: createdAt(),
@@ -212,6 +218,8 @@ export const customerProfiles = pgTable("customer_profiles", {
   preferences: jsonb("preferences").$type<CustomerPreferences>().notNull().default({}),
   marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
   whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
+  /** Optional, used only for customer-consented birthday automation. */
+  dateOfBirth: timestamp("date_of_birth", { withTimezone: true }),
   /** Maximum outstanding balance allowed on credit sales; null disables credit for the account. */
   creditLimit: integer("credit_limit"),
   notes: text("notes"),
@@ -488,9 +496,30 @@ export const inventoryMovements = pgTable(
     note: text("note"),
     actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
     warehouseId: uuid("warehouse_id"),
+    locationId: uuid("location_id"),
+    referenceType: text("reference_type"),
+    referenceId: text("reference_id"),
+    beforeQuantity: integer("before_quantity"),
+    afterQuantity: integer("after_quantity"),
     createdAt: createdAt(),
   },
-  (t) => [index("inventory_movements_variant_idx").on(t.variantId, t.createdAt), index("inventory_movements_order_idx").on(t.orderId), index("inventory_movements_warehouse_idx").on(t.warehouseId)],
+  (t) => [index("inventory_movements_variant_idx").on(t.variantId, t.createdAt), index("inventory_movements_order_idx").on(t.orderId), index("inventory_movements_warehouse_idx").on(t.warehouseId), index("inventory_movements_location_idx").on(t.locationId)],
+);
+
+/** Bin-level stock. warehouse_stock remains the warehouse-level compatibility/aggregate view. */
+export const locationStock = pgTable(
+  "location_stock",
+  {
+    locationId: uuid("location_id").notNull().references(() => warehouseLocations.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id"),
+    onHand: integer("on_hand").notNull().default(0),
+    reserved: integer("reserved").notNull().default(0),
+    damaged: integer("damaged").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.locationId, t.variantId] }), index("location_stock_variant_idx").on(t.variantId), index("location_stock_wh_idx").on(t.warehouseId)],
 );
 
 export const warehouses = pgTable("warehouses", {
@@ -518,10 +547,16 @@ export const warehouseLocations = pgTable(
     name: text("name").notNull(),
     code: text("code").notNull(),
     description: text("description"),
+    zoneId: uuid("zone_id"),
+    aisle: text("aisle"),
+    rack: text("rack"),
+    shelf: text("shelf"),
+    bin: text("bin"),
+    barcode: text("barcode"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("warehouse_locations_wh_code_uq").on(t.warehouseId, t.code), index("warehouse_locations_wh_idx").on(t.warehouseId)],
+  (t) => [uniqueIndex("warehouse_locations_wh_code_uq").on(t.warehouseId, t.code), uniqueIndex("warehouse_locations_barcode_uq").on(t.barcode), index("warehouse_locations_wh_idx").on(t.warehouseId)],
 );
 
 export const warehouseStock = pgTable(
@@ -804,6 +839,7 @@ export type AddressSnapshot = {
   city: string;
   state: string;
   country: string;
+  postalCode?: string | null;
 };
 
 export type ShippingMethodSnapshot = {
@@ -831,7 +867,16 @@ export const orders = pgTable(
     customerName: text("customer_name").notNull(),
     status: orderStatus("status").notNull().default("PENDING"),
     pricingTier: text("pricing_tier", { enum: ["RETAIL", "WHOLESALE"] }).notNull().default("RETAIL"),
+    /** Charged/display currency selected at checkout. Amounts on the order are in this currency. */
     currency: text("currency").notNull().default("NGN"),
+    /** Reporting/base-currency snapshot captured once; historical orders never revalue. */
+    baseCurrency: text("base_currency").notNull().default("NGN"),
+    exchangeRatePpm: bigint("exchange_rate_ppm", { mode: "number" }).notNull().default(1_000_000),
+    exchangeRateAt: ts("exchange_rate_at"),
+    baseSubtotal: integer("base_subtotal"),
+    baseTotal: integer("base_total"),
+    locale: text("locale").notNull().default("en-NG"),
+    countryCode: text("country_code").notNull().default("NG"),
     subtotal: integer("subtotal").notNull(),
     discountTotal: integer("discount_total").notNull().default(0),
     shippingTotal: integer("shipping_total").notNull().default(0),
@@ -884,6 +929,8 @@ export const orderItems = pgTable(
     qualityGrade: text("quality_grade"),
     warrantyMonths: integer("warranty_months").notNull().default(0),
     unitPrice: integer("unit_price").notNull(),
+    /** Base-currency equivalent at the order's captured FX rate; immutable after placement. */
+    baseUnitPrice: integer("base_unit_price"),
     /** Retail list price at purchase time, kept for reporting on wholesale savings. */
     listPrice: integer("list_price").notNull(),
     quantity: integer("quantity").notNull(),
@@ -942,6 +989,13 @@ export const payments = pgTable(
     reference: text("reference").notNull().unique(),
     amount: integer("amount").notNull(),
     currency: text("currency").notNull().default("NGN"),
+    /** Settlement snapshot in the merchant base currency; original amount/currency stay unchanged. */
+    baseCurrency: text("base_currency").notNull().default("NGN"),
+    baseAmount: integer("base_amount"),
+    exchangeRatePpm: bigint("exchange_rate_ppm", { mode: "number" }),
+    exchangeRateAt: ts("exchange_rate_at"),
+    /** Difference between base-equivalent at checkout and verified settlement (integer minor units). */
+    fxGainLoss: integer("fx_gain_loss").notNull().default(0),
     status: paymentStatus("status").notNull().default("PENDING"),
     authorizationUrl: text("authorization_url"),
     providerTransactionId: text("provider_transaction_id"),
@@ -1054,6 +1108,11 @@ export const campaigns = pgTable(
     completedAt: ts("completed_at"),
     /** Aggregate metrics (updated by delivery/track handlers). */
     metrics: jsonb("metrics").$type<{ sent: number; delivered: number; failed: number; clicks: number; conversions: number }>().notNull().default({ sent: 0, delivered: 0, failed: 0, clicks: 0, conversions: 0 }),
+    trigger: text("trigger", { enum: ["MANUAL", "POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull().default("MANUAL"),
+    ruleId: uuid("rule_id"),
+    frequencyCapHours: integer("frequency_cap_hours").notNull().default(72),
+    requireConsent: boolean("require_consent").notNull().default(true),
+    unsubscribeEnabled: boolean("unsubscribe_enabled").notNull().default(true),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -1683,6 +1742,8 @@ export const goodsReceivedItems = pgTable(
     unitCost: integer("unit_cost").notNull().default(0),
     batchNumber: text("batch_number"),
     serialNumbers: jsonb("serial_numbers").$type<string[]>().notNull().default([]),
+    expiresAt: ts("expires_at"),
+    locationId: uuid("location_id"),
   },
   (t) => [
     index("grn_items_grn_idx").on(t.grnId),
@@ -2214,3 +2275,696 @@ export const productImportRowsRelations = relations(productImportRows, ({ one })
   product: one(products, { fields: [productImportRows.productId], references: [products.id] }),
   variant: one(productVariants, { fields: [productImportRows.variantId], references: [productVariants.id] }),
 }));
+
+/* ═══════════════════════ Advanced global & commerce modules ═══════════════════════ */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/* ──────────────────────── Global currencies & regions ──────────────────────── */
+
+export const currencies = pgTable("currencies", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  symbol: text("symbol").notNull(),
+  /** Number of fractional digits used for amounts; all supported currencies use 2. */
+  minorUnit: integer("minor_unit").notNull().default(2),
+  defaultLocale: text("default_locale").notNull().default("en-NG"),
+  isActive: boolean("is_active").notNull().default(true),
+  /** Gateway switches are informational and explicit: never enable a currency a gateway cannot charge. */
+  paystackSupported: boolean("paystack_supported").notNull().default(false),
+  flutterwaveSupported: boolean("flutterwave_supported").notNull().default(false),
+  /** Manual presentation overrides; Intl remains the fallback. */
+  formatting: jsonb("formatting").$type<{ symbolPosition?: "prefix" | "suffix"; groupSeparator?: string; decimalSeparator?: string }>().notNull().default({}),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    id: id(),
+    baseCurrency: text("base_currency").notNull().references(() => currencies.code),
+    quoteCurrency: text("quote_currency").notNull().references(() => currencies.code),
+    /** 1 base = ratePpm / 1,000,000 quote. Integer arithmetic avoids floating-point FX drift. */
+    ratePpm: bigint("rate_ppm", { mode: "number" }).notNull(),
+    provider: text("provider").notNull().default("manual"),
+    source: text("source", { enum: ["PROVIDER", "MANUAL", "SEED"] }).notNull().default("MANUAL"),
+    isOverride: boolean("is_override").notNull().default(false),
+    effectiveAt: ts("effective_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("exchange_rates_pair_idx").on(t.baseCurrency, t.quoteCurrency, t.effectiveAt),
+    index("exchange_rates_effective_idx").on(t.effectiveAt),
+    uniqueIndex("exchange_rates_manual_effective_uq").on(t.baseCurrency, t.quoteCurrency, t.effectiveAt, t.source),
+    // rate must be positive
+  ],
+);
+
+export const countries = pgTable("countries", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  defaultCurrency: text("default_currency").notNull().references(() => currencies.code),
+  defaultLocale: text("default_locale").notNull(),
+  phoneCode: text("phone_code").notNull(),
+  phoneExample: text("phone_example"),
+  postalCodeLabel: text("postal_code_label").notNull().default("Postal code"),
+  postalCodeRequired: boolean("postal_code_required").notNull().default(false),
+  postalCodePattern: text("postal_code_pattern"),
+  addressFormat: jsonb("address_format").$type<{ fields: string[]; stateLabel?: string; cityLabel?: string }>().notNull().default({ fields: ["line1", "line2", "city", "state", "postalCode"] }),
+  timezone: text("timezone").notNull().default("Africa/Lagos"),
+  taxLabel: text("tax_label").notNull().default("VAT"),
+  taxBps: integer("tax_bps").notNull().default(0),
+  paymentMethods: jsonb("payment_methods").$type<string[]>().notNull().default(["GATEWAY"]),
+  delivery: jsonb("delivery").$type<{ international?: boolean; customsRequired?: boolean; etaDays?: [number, number] }>().notNull().default({}),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const locales = pgTable("locales", {
+  code: text("code").primaryKey(),
+  languageName: text("language_name").notNull(),
+  nativeName: text("native_name").notNull(),
+  direction: text("direction", { enum: ["ltr", "rtl"] }).notNull().default("ltr"),
+  fallbackCode: text("fallback_code"),
+  isActive: boolean("is_active").notNull().default(false),
+  isReviewed: boolean("is_reviewed").notNull().default(false),
+  /** 0–10000 basis points of reviewed keys available; incomplete locales are not exposed. */
+  completionBps: integer("completion_bps").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/* ───────────────────────────── WhatsApp Commerce ───────────────────────────── */
+
+export const whatsappAccounts = pgTable(
+  "whatsapp_accounts",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    phoneNumberId: text("phone_number_id").notNull(),
+    wabaId: text("waba_id"),
+    displayPhone: text("display_phone"),
+    apiVersion: text("api_version").notNull().default("v23.0"),
+    /** Optional per-account token; env credentials take precedence. Encrypted with AUTH_SECRET. */
+    accessTokenEncrypted: text("access_token_encrypted"),
+    appSecretEncrypted: text("app_secret_encrypted"),
+    webhookVerifyToken: text("webhook_verify_token").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    status: text("status", { enum: ["DISCONNECTED", "CONNECTED", "ERROR"] }).notNull().default("DISCONNECTED"),
+    lastCheckedAt: ts("last_checked_at"),
+    lastHealth: jsonb("last_health").$type<Record<string, unknown>>().notNull().default({}),
+    settings: jsonb("settings").$type<{ autoReply?: boolean; aiAssistant?: boolean; businessHours?: string; welcomeMessage?: string }>().notNull().default({}),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("whatsapp_accounts_phone_uq").on(t.phoneNumberId)],
+);
+
+export const whatsappConsents = pgTable(
+  "whatsapp_consents",
+  {
+    id: id(),
+    phone: text("phone").notNull().unique(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["OPTED_IN", "OPTED_OUT"] }).notNull(),
+    /** Marketing requires a separate explicit opt-in; inbound service messages are not consent. */
+    marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+    source: text("source", { enum: ["CHECKOUT", "ACCOUNT", "INBOUND", "ADMIN", "IMPORT", "UNSUBSCRIBE"] }).notNull().default("INBOUND"),
+    optedInAt: ts("opted_in_at"),
+    optedOutAt: ts("opted_out_at"),
+    lastMessageAt: ts("last_message_at"),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("whatsapp_consents_user_idx").on(t.userId)],
+);
+
+export const whatsappConversations = pgTable(
+  "whatsapp_conversations",
+  {
+    id: id(),
+    accountId: uuid("account_id").references(() => whatsappAccounts.id, { onDelete: "set null" }),
+    phone: text("phone").notNull(),
+    contactName: text("contact_name"),
+    customerId: uuid("customer_id").references(() => users.id, { onDelete: "set null" }),
+    assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["OPEN", "PENDING", "RESOLVED", "ARCHIVED"] }).notNull().default("OPEN"),
+    /** WhatsApp customer-service window: free-form replies only until this time. */
+    serviceWindowExpiresAt: ts("service_window_expires_at"),
+    lastMessageAt: ts("last_message_at"),
+    lastInboundAt: ts("last_inbound_at"),
+    unreadCount: integer("unread_count").notNull().default(0),
+    aiEnabled: boolean("ai_enabled").notNull().default(true),
+    /** Last customer query summary — never raw credentials or payment data. */
+    context: jsonb("context").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("whatsapp_conversations_account_phone_uq").on(t.accountId, t.phone), index("whatsapp_conversations_status_idx").on(t.status, t.lastMessageAt)],
+);
+
+export const whatsappMessages = pgTable(
+  "whatsapp_messages",
+  {
+    id: id(),
+    conversationId: uuid("conversation_id").notNull().references(() => whatsappConversations.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").references(() => whatsappAccounts.id, { onDelete: "set null" }),
+    direction: text("direction", { enum: ["INBOUND", "OUTBOUND"] }).notNull(),
+    waMessageId: text("wa_message_id"),
+    type: text("type", { enum: ["TEXT", "TEMPLATE", "IMAGE", "DOCUMENT", "ORDER", "REACTION", "UNKNOWN"] }).notNull().default("TEXT"),
+    body: text("body").notNull().default(""),
+    templateName: text("template_name"),
+    templateLanguage: text("template_language"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status", { enum: ["RECEIVED", "QUEUED", "SENT", "DELIVERED", "READ", "FAILED"] }).notNull().default("QUEUED"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    nextRetryAt: ts("next_retry_at"),
+    aiGenerated: boolean("ai_generated").notNull().default(false),
+    campaignRecipientId: uuid("campaign_recipient_id"),
+    sentAt: ts("sent_at"),
+    deliveredAt: ts("delivered_at"),
+    readAt: ts("read_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("whatsapp_messages_wa_id_uq").on(t.waMessageId),
+    index("whatsapp_messages_conversation_idx").on(t.conversationId, t.createdAt),
+    index("whatsapp_messages_retry_idx").on(t.status, t.nextRetryAt),
+  ],
+);
+
+export const whatsappTemplates = pgTable(
+  "whatsapp_templates",
+  {
+    id: id(),
+    accountId: uuid("account_id").references(() => whatsappAccounts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    language: text("language").notNull().default("en"),
+    category: text("category", { enum: ["MARKETING", "UTILITY", "AUTHENTICATION"] }).notNull().default("UTILITY"),
+    status: text("status", { enum: ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED", "DISABLED"] }).notNull().default("DRAFT"),
+    components: jsonb("components").$type<unknown[]>().notNull().default([]),
+    body: text("body").notNull().default(""),
+    providerTemplateId: text("provider_template_id"),
+    rejectionReason: text("rejection_reason"),
+    lastSyncedAt: ts("last_synced_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("whatsapp_templates_account_name_lang_uq").on(t.accountId, t.name, t.language)],
+);
+
+export const whatsappWebhookEvents = pgTable(
+  "whatsapp_webhook_events",
+  {
+    id: id(),
+    /** Meta event id when present, otherwise deterministic payload hash. Unique = idempotent. */
+    eventKey: text("event_key").notNull().unique(),
+    kind: text("kind").notNull(),
+    phoneNumberId: text("phone_number_id"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    outcome: text("outcome"),
+    processedAt: ts("processed_at"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("whatsapp_webhook_events_created_idx").on(t.createdAt)],
+);
+
+/* ──────────────────────────────── Documents ──────────────────────────────── */
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    type: text("type", { enum: ["INVOICE", "PURCHASE_ORDER", "RECEIPT", "CREDIT_NOTE", "DEBIT_NOTE", "DELIVERY_NOTE", "REFUND", "SUPPLIER_INVOICE", "TRANSFER", "WARRANTY", "AGREEMENT", "UPLOAD"] }).notNull(),
+    status: text("status", { enum: ["DRAFT", "ISSUED", "VOID", "SUPERSEDED"] }).notNull().default("DRAFT"),
+    title: text("title").notNull(),
+    category: text("category"),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    customerId: uuid("customer_id").references(() => users.id, { onDelete: "set null" }),
+    supplierId: uuid("supplier_id"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    currency: text("currency").notNull().default("NGN"),
+    /** Money totals are integer minor units; labels are snapshots of their issuance context. */
+    amount: bigint("amount", { mode: "number" }),
+    locale: text("locale").notNull().default("en-NG"),
+    /** Financial documents are immutable after issue; corrections require notes or a new version chain. */
+    immutable: boolean("immutable").notNull().default(true),
+    currentVersion: integer("current_version").notNull().default(1),
+    issuedAt: ts("issued_at"),
+    issuedBy: uuid("issued_by").references(() => users.id, { onDelete: "set null" }),
+    dueAt: ts("due_at"),
+    validUntil: ts("valid_until"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("documents_type_status_idx").on(t.type, t.status),
+    index("documents_entity_idx").on(t.entityType, t.entityId),
+    index("documents_customer_idx").on(t.customerId, t.createdAt),
+  ],
+);
+
+export const documentVersions = pgTable(
+  "document_versions",
+  {
+    id: id(),
+    documentId: uuid("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    /** Secure server-side storage; generated documents use renderedHtml/renderedText. */
+    storageKey: text("storage_key"),
+    content: bytea("content"),
+    contentSha256: text("content_sha256"),
+    renderedHtml: text("rendered_html"),
+    renderedText: text("rendered_text"),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull().default({}),
+    changeNote: text("change_note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("document_versions_doc_version_uq").on(t.documentId, t.version), index("document_versions_doc_idx").on(t.documentId)],
+);
+
+export const documentSequences = pgTable(
+  "document_sequences",
+  {
+    type: text("type").primaryKey(),
+    prefix: text("prefix").notNull(),
+    year: integer("year").notNull(),
+    nextNumber: integer("next_number").notNull().default(1),
+    updatedAt: updatedAt(),
+  },
+);
+
+export const documentActivities = pgTable(
+  "document_activities",
+  {
+    id: id(),
+    documentId: uuid("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("document_activities_doc_idx").on(t.documentId, t.createdAt)],
+);
+
+/* ─────────────────────────── Granular RBAC ─────────────────────────── */
+
+export const userWarehouseAssignments = pgTable(
+  "user_warehouse_assignments",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    scope: text("scope", { enum: ["LOCAL", "MANAGER"] }).notNull().default("LOCAL"),
+    assignedBy: uuid("assigned_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.warehouseId] }), index("user_warehouses_warehouse_idx").on(t.warehouseId)],
+);
+
+export const roleRestrictions = pgTable("role_restrictions", {
+  roleId: uuid("role_id").primaryKey(),
+  /** Null = unlimited (only the protected super administrator should normally be unlimited). */
+  maxRefundAmount: bigint("max_refund_amount", { mode: "number" }),
+  maxDiscountBps: integer("max_discount_bps"),
+  maxPriceOverrideBps: integer("max_price_override_bps"),
+  requireConfirmationFor: jsonb("require_confirmation_for").$type<string[]>().notNull().default([]),
+  updatedAt: updatedAt(),
+});
+
+export const permissionChangeLogs = pgTable(
+  "permission_change_logs",
+  {
+    id: id(),
+    roleId: uuid("role_id").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action", { enum: ["CREATE_ROLE", "UPDATE_ROLE", "DELETE_ROLE", "GRANT", "REVOKE", "ASSIGN_ROLE", "SET_SCOPE", "SET_LIMITS"] }).notNull(),
+    before: jsonb("before").$type<Record<string, unknown> | null>(),
+    after: jsonb("after").$type<Record<string, unknown> | null>(),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("permission_changes_role_idx").on(t.roleId, t.createdAt)],
+);
+
+/* ─────────────────────────────── CRM ─────────────────────────────── */
+
+export const marketingSubscriptions = pgTable(
+  "marketing_subscriptions",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    email: text("email"),
+    phone: text("phone"),
+    channel: campaignChannel("channel").notNull(),
+    status: text("status", { enum: ["SUBSCRIBED", "UNSUBSCRIBED"] }).notNull().default("SUBSCRIBED"),
+    token: text("token").notNull().unique(),
+    source: text("source").notNull().default("account"),
+    consentedAt: ts("consented_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("marketing_subscriptions_user_idx").on(t.userId, t.channel), index("marketing_subscriptions_email_idx").on(t.email)],
+);
+
+export const campaignAutomationRules = pgTable(
+  "campaign_automation_rules",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    trigger: text("trigger", { enum: ["POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull(),
+    channel: campaignChannel("channel").notNull().default("EMAIL"),
+    segmentId: uuid("segment_id"),
+    templateKey: text("template_key"),
+    subject: text("subject"),
+    body: text("body").notNull().default(""),
+    delayMinutes: integer("delay_minutes").notNull().default(0),
+    cooldownHours: integer("cooldown_hours").notNull().default(72),
+    maxPerCustomer: integer("max_per_customer").notNull().default(3),
+    isActive: boolean("is_active").notNull().default(true),
+    config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+    lastRunAt: ts("last_run_at"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("campaign_rules_trigger_idx").on(t.trigger, t.isActive)],
+);
+
+export const campaignRuns = pgTable(
+  "campaign_runs",
+  {
+    id: id(),
+    ruleId: uuid("rule_id").references(() => campaignAutomationRules.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id"),
+    status: text("status", { enum: ["RUNNING", "COMPLETED", "FAILED"] }).notNull().default("RUNNING"),
+    eligible: integer("eligible").notNull().default(0),
+    sent: integer("sent").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    failed: integer("failed").notNull().default(0),
+    conversions: integer("conversions").notNull().default(0),
+    revenue: bigint("revenue", { mode: "number" }).notNull().default(0),
+    error: text("error"),
+    startedAt: ts("started_at").notNull().defaultNow(),
+    completedAt: ts("completed_at"),
+  },
+  (t) => [index("campaign_runs_rule_idx").on(t.ruleId, t.startedAt)],
+);
+
+export const customerMetrics = pgTable("customer_metrics", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  firstOrderAt: ts("first_order_at"),
+  lastOrderAt: ts("last_order_at"),
+  orderCount: integer("order_count").notNull().default(0),
+  totalSpent: bigint("total_spent", { mode: "number" }).notNull().default(0),
+  grossProfit: bigint("gross_profit", { mode: "number" }).notNull().default(0),
+  averageOrderValue: bigint("average_order_value", { mode: "number" }).notNull().default(0),
+  averageDaysBetweenOrders: integer("average_days_between_orders"),
+  /** Transparent estimate: historical gross profit / observed years × a capped retention multiplier. */
+  estimatedClv: bigint("estimated_clv", { mode: "number" }).notNull().default(0),
+  clvMethod: text("clv_method").notNull().default("HISTORICAL_GROSS_PROFIT_ANNUALIZED"),
+  clvIsEstimate: boolean("clv_is_estimate").notNull().default(true),
+  updatedAt: updatedAt(),
+});
+
+export const cartRecoveryEvents = pgTable(
+  "cart_recovery_events",
+  {
+    id: id(),
+    abandonedCartId: uuid("abandoned_cart_id").notNull(),
+    token: text("token").notNull().unique(),
+    channel: campaignChannel("channel").notNull(),
+    ruleId: uuid("rule_id"),
+    recipient: text("recipient").notNull(),
+    status: text("status", { enum: ["SENT", "CLICKED", "CONVERTED", "EXPIRED", "STOPPED"] }).notNull().default("SENT"),
+    sentAt: ts("sent_at").notNull().defaultNow(),
+    clickedAt: ts("clicked_at"),
+    convertedAt: ts("converted_at"),
+    orderId: uuid("order_id"),
+  },
+  (t) => [index("cart_recovery_abandoned_idx").on(t.abandonedCartId, t.sentAt)],
+);
+
+/* ───────────────────────── Warehouse expansion ───────────────────────── */
+
+export const warehouseZones = pgTable(
+  "warehouse_zones",
+  {
+    id: id(),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    type: text("type", { enum: ["RECEIVING", "STORAGE", "PICKING", "PACKING", "DISPATCH", "RETURNS", "DAMAGED"] }).notNull().default("STORAGE"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("warehouse_zones_wh_code_uq").on(t.warehouseId, t.code)],
+);
+
+export const productBarcodes = pgTable(
+  "product_barcodes",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    code: text("code").notNull().unique(),
+    symbology: text("symbology", { enum: ["CODE128", "EAN13", "QR"] }).notNull().default("CODE128"),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_barcodes_variant_idx").on(t.variantId)],
+);
+
+export const stockBatches = pgTable(
+  "stock_batches",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id"),
+    batchNumber: text("batch_number").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    unitCost: integer("unit_cost"),
+    manufacturedAt: ts("manufactured_at"),
+    expiresAt: ts("expires_at"),
+    receivedAt: ts("received_at").notNull().defaultNow(),
+    referenceType: text("reference_type"),
+    referenceId: text("reference_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("stock_batches_identity_uq").on(t.variantId, t.warehouseId, t.batchNumber), index("stock_batches_expiry_idx").on(t.expiresAt)],
+);
+
+export const serialNumbers = pgTable(
+  "serial_numbers",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    serial: text("serial").notNull(),
+    status: text("status", { enum: ["IN_STOCK", "RESERVED", "SOLD", "RETURNED", "DAMAGED", "TRANSFERRED"] }).notNull().default("IN_STOCK"),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "set null" }),
+    locationId: uuid("location_id"),
+    batchId: uuid("batch_id").references(() => stockBatches.id, { onDelete: "set null" }),
+    orderId: uuid("order_id"),
+    receivedAt: ts("received_at"),
+    soldAt: ts("sold_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("serial_numbers_variant_serial_uq").on(t.variantId, t.serial), index("serial_numbers_status_idx").on(t.status, t.warehouseId)],
+);
+
+export const pickLists = pgTable(
+  "pick_lists",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    orderId: uuid("order_id"),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["PENDING", "PICKING", "PACKED", "DISPATCHED", "CANCELLED"] }).notNull().default("PENDING"),
+    assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+    packedBy: uuid("packed_by").references(() => users.id, { onDelete: "set null" }),
+    dispatchedBy: uuid("dispatched_by").references(() => users.id, { onDelete: "set null" }),
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+    note: text("note"),
+    createdAt: createdAt(),
+    packedAt: ts("packed_at"),
+    dispatchedAt: ts("dispatched_at"),
+  },
+  (t) => [index("pick_lists_order_idx").on(t.orderId), index("pick_lists_status_idx").on(t.status, t.createdAt)],
+);
+
+export const pickListItems = pgTable(
+  "pick_list_items",
+  {
+    id: id(),
+    pickListId: uuid("pick_list_id").notNull().references(() => pickLists.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id"),
+    batchId: uuid("batch_id"),
+    serialId: uuid("serial_id"),
+    quantity: integer("quantity").notNull(),
+    pickedQuantity: integer("picked_quantity").notNull().default(0),
+    status: text("status", { enum: ["PENDING", "PICKED", "SHORT", "PACKED"] }).notNull().default("PENDING"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pick_list_items_list_idx").on(t.pickListId)],
+);
+
+export const cycleCounts = pgTable(
+  "cycle_counts",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["SCHEDULED", "RANDOM", "LOCATION", "BARCODE"] }).notNull().default("SCHEDULED"),
+    status: text("status", { enum: ["DRAFT", "COUNTING", "PENDING_APPROVAL", "APPROVED", "CANCELLED"] }).notNull().default("DRAFT"),
+    locationId: uuid("location_id"),
+    scheduledAt: ts("scheduled_at"),
+    startedAt: ts("started_at"),
+    submittedAt: ts("submitted_at"),
+    approvedAt: ts("approved_at"),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("cycle_counts_wh_status_idx").on(t.warehouseId, t.status)],
+);
+
+export const cycleCountLines = pgTable(
+  "cycle_count_lines",
+  {
+    id: id(),
+    cycleCountId: uuid("cycle_count_id").notNull().references(() => cycleCounts.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id"),
+    batchId: uuid("batch_id"),
+    expectedQuantity: integer("expected_quantity").notNull(),
+    countedQuantity: integer("counted_quantity"),
+    variance: integer("variance"),
+    reason: text("reason"),
+    countedBy: uuid("counted_by").references(() => users.id, { onDelete: "set null" }),
+    countedAt: ts("counted_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("cycle_count_lines_count_idx").on(t.cycleCountId)],
+);
+
+export const stockAvailabilityAlerts = pgTable(
+  "stock_availability_alerts",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    email: text("email"),
+    phone: text("phone"),
+    channel: text("channel", { enum: ["EMAIL", "WHATSAPP"] }).notNull().default("EMAIL"),
+    status: text("status", { enum: ["ACTIVE", "NOTIFIED", "CANCELLED"] }).notNull().default("ACTIVE"),
+    notifiedAt: ts("notified_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("availability_alerts_variant_idx").on(t.variantId, t.status), index("availability_alerts_user_idx").on(t.userId)],
+);
+
+export const reorderRules = pgTable(
+  "reorder_rules",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "cascade" }),
+    reorderPoint: integer("reorder_point").notNull().default(5),
+    safetyStock: integer("safety_stock").notNull().default(0),
+    reorderQuantity: integer("reorder_quantity").notNull().default(20),
+    maxStock: integer("max_stock"),
+    leadTimeDays: integer("lead_time_days"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("reorder_rules_variant_wh_uq").on(t.variantId, t.warehouseId)],
+);
+
+/* ─────────────────────────── AI advisory records ─────────────────────────── */
+
+export const aiRecommendations = pgTable(
+  "ai_recommendations",
+  {
+    id: id(),
+    domain: text("domain", { enum: ["INVENTORY", "SALES", "RISK", "PRICING", "CRM"] }).notNull(),
+    kind: text("kind").notNull(),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    recommendation: jsonb("recommendation").$type<Record<string, unknown>>().notNull().default({}),
+    /** 0–10000 basis points. Statistical confidence, not certainty. */
+    confidenceBps: integer("confidence_bps").notNull().default(0),
+    status: text("status", { enum: ["PENDING", "ACCEPTED", "EDITED", "REJECTED", "EXPIRED"] }).notNull().default("PENDING"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: ts("decided_at"),
+    decisionNote: text("decision_note"),
+    expiresAt: ts("expires_at"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_recommendations_domain_status_idx").on(t.domain, t.status, t.createdAt), index("ai_recommendations_entity_idx").on(t.entityType, t.entityId)],
+);
+
+export const riskAssessments = pgTable(
+  "risk_assessments",
+  {
+    id: id(),
+    subjectType: text("subject_type", { enum: ["ORDER", "PAYMENT", "CUSTOMER", "STAFF", "REFUND"] }).notNull(),
+    subjectId: text("subject_id").notNull(),
+    scoreBps: integer("score_bps").notNull(),
+    level: text("level", { enum: ["LOW", "MEDIUM", "HIGH"] }).notNull().default("LOW"),
+    signals: jsonb("signals").$type<{ code: string; detail: string; weightBps: number }[]>().notNull().default([]),
+    explanation: text("explanation").notNull(),
+    requiresHumanReview: boolean("requires_human_review").notNull().default(true),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: ts("reviewed_at"),
+    outcome: text("outcome", { enum: ["OPEN", "CLEARED", "ESCALATED"] }).notNull().default("OPEN"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("risk_assessments_subject_uq").on(t.subjectType, t.subjectId), index("risk_assessments_level_idx").on(t.level, t.createdAt)],
+);
+
+export const pricingRecommendations = pgTable(
+  "pricing_recommendations",
+  {
+    id: id(),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    currentPrice: integer("current_price").notNull(),
+    suggestedPrice: integer("suggested_price"),
+    unitCost: integer("unit_cost"),
+    currentMarginBps: integer("current_margin_bps"),
+    suggestedMarginBps: integer("suggested_margin_bps"),
+    reason: text("reason").notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status", { enum: ["PENDING", "ACCEPTED", "EDITED", "REJECTED"] }).notNull().default("PENDING"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: ts("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pricing_recommendations_variant_idx").on(t.variantId, t.createdAt)],
+);

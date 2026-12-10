@@ -135,6 +135,21 @@ export async function requireUserAction(): Promise<SessionUser> {
   return state.user;
 }
 
+/**
+ * Server-action guard for operations shared by more than one permission family.
+ * `manage` implies the granular actions through `hasPermission`, exactly like pages and navigation.
+ */
+export async function requireAnyPermission(...permissions: PermissionKey[]): Promise<SessionUser> {
+  const user = await requireUserAction();
+  if (!permissions.some((permission) => hasPermission(user, permission))) {
+    throw new ForbiddenError(`Missing required permission (${permissions.join(" or ")}).`, "FORBIDDEN", {
+      description: `Your role (${user.roleName}) does not include any of: ${permissions.join(", ")}.`,
+      action: "Sign in with an authorized staff role or ask a super administrator to update your permissions.",
+    });
+  }
+  return user;
+}
+
 /** Only allows same-site relative redirect targets. */
 export function safeNext(next: string | null | undefined, fallback = "/account"): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;

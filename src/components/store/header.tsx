@@ -4,6 +4,7 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Logo } from "@/components/ui/bits";
 import { getCurrentCart, getViewer } from "@/lib/viewer";
 import { listCategoryRecords } from "@/services/catalog";
+import { RegionalSelectorServer } from "@/components/regional/regional-selector-server";
 import { MobileMenu } from "./mobile-menu";
 import { SearchBox } from "./search-box";
 
@@ -21,6 +22,7 @@ export async function Header() {
           <Logo />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 md:block lg:mx-4" />
+        <RegionalSelectorServer compact />
         <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Account">
           {user?.isStaff ? (
             <Link href="/admin" className="btn btn-ghost btn-sm hidden lg:inline-flex">

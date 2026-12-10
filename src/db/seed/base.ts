@@ -4,6 +4,7 @@ import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, p
 import { getMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type RoleKey } from "@/lib/auth/permissions";
 import { slugify } from "@/lib/utils";
 import { seedAccounting } from "./accounting";
+import { seedGlobalReference } from "./global";
 
 /**
  * Base (production-safe) seed: roles, permissions, categories, device reference data,
@@ -170,6 +171,9 @@ export async function seedBase(db: Db): Promise<void> {
 
   // Default chart of accounts, expense categories and the configurable Nigerian VAT rate
   await seedAccounting(db);
+
+  // Currency, country and locale architecture (idempotent; only reviewed locales are exposed).
+  await seedGlobalReference(db);
 
   // Knowledge base — never overwrites edits made in the admin dashboard
   for (const [i, k] of KNOWLEDGE_SEED.entries()) await db.insert(knowledgeDocuments).values({ ...k, sortOrder: i }).onConflictDoNothing({ target: knowledgeDocuments.slug });

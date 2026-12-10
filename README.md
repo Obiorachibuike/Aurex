@@ -145,7 +145,7 @@ Start with the gateways' **test keys**, place a test order, then switch to live 
 
 ### 6. Scheduled job
 
-`vercel.json` schedules `/api/cron` once a day. It releases stock held by unpaid orders, re-checks pending payments with the gateway and sends any queued emails. Vercel's free plan allows one run per day; on a paid plan change the schedule in `vercel.json` to `*/10 * * * *` (every 10 minutes) for faster stock release. Staff can also press **Reconcile pending payments** in Admin › Payments at any time.
+`vercel.json` schedules `/api/cron` every 15 minutes. It releases stock held by unpaid orders, re-checks pending payments with the gateway, sends queued email/WhatsApp messages, runs due marketing automation, refreshes configured exchange-rate providers and prunes expired sessions/tokens. Set `CRON_SECRET` (16+ characters) and keep the bearer secret in the scheduler configuration. Staff can also press **Reconcile pending payments** in Admin › Payments at any time.
 
 ### 7. Before you launch
 
@@ -174,6 +174,8 @@ Start with the gateways' **test keys**, place a test order, then switch to live 
 | `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Sends emails. Without it emails are logged but not delivered |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Recommended | Product image uploads. Without it, paste image links instead |
 | `AGNES_API_KEY` / `OPENAI_API_KEY` / `AI_CUSTOM_API_KEY` | Optional | Connects a language model to the assistant |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Optional | WhatsApp Cloud API notifications, conversations and signed webhooks |
+| `OPENEXCHANGERATES_APP_ID` | Optional | Open Exchange Rates provider for international pricing |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Faster shared rate limiting |
 | `SENTRY_DSN` | Optional | Error reporting |
 
@@ -205,6 +207,10 @@ Secret keys live only in environment variables. They are never stored in the dat
 | Change delivery fees | Admin › Delivery |
 | Give a staff member access | Admin › Customers → open the person → Role *(super administrator only)* |
 | See who changed what | Admin › Audit log |
+| Configure currencies, countries and exchange rates | Admin › International & currency |
+| Manage bins, pick lists, cycle counts and reorder rules | Admin › Warehouse |
+| Issue, share and correct financial documents | Admin › Documents |
+| Manage WhatsApp accounts, conversations and consent | Admin › WhatsApp |
 
 **Staff roles**
 
@@ -277,7 +283,7 @@ npm run build         # production build
 | Suite | Covers |
 | --- | --- |
 | Unit (`tests/unit`) | Retail/wholesale pricing rules, order totals, coupons, delivery fees, device and query matching |
-| Integration (`tests/integration`) | Registration and sign-in, sessions, password reset, roles; product creation and search; inventory; cart; checkout; concurrent purchases of limited stock; payment verification, webhooks, duplicates, amount mismatch, failed and late payments; order access control; refunds; AI tools, permissions and order confirmation |
+| Integration (`tests/integration`) | Registration and sign-in, sessions, password reset, roles; product creation and search; inventory; cart; checkout; concurrent purchases of limited stock; payment verification, webhooks, duplicates, amount mismatch, failed and late payments; order access control; refunds; AI tools, permissions and order confirmation; multi-currency snapshots, bins/pick-pack-dispatch, cycle counts, reorder/availability alerts, immutable documents and WhatsApp consent/webhook verification |
 | End-to-end (`tests/e2e`) | Compatibility prompt, guest checkout with simulated payment and stock deduction, failed payment and retry, webhook-only confirmation, wholesale visibility, admin access control, admin product creation, assistant conversation |
 
 The integration tests use a stand-in for the payment gateways and a scripted stand-in for the language model. **Live Paystack, Flutterwave, Agnes AI, Resend and Cloudinary accounts were not exercised** — test each with its sandbox/test keys before going live.
@@ -313,8 +319,8 @@ Changing the database: edit `src/db/schema.ts`, run `npm run db:generate -- --na
 
 - Demo products, reviews and accounts are flagged as demo in the database and labelled in the admin. The demo product photos are AI-generated illustrations, not photographs of real stock. Prices and compatibility in the demo data are examples only.
 - Card payments, bank transfer, USSD and other channels are provided by Paystack/Flutterwave on their pages; this project does not process cards itself.
-- One currency (NGN) and delivery within Nigeria.
-- Notifications are sent by email. SMS and WhatsApp are not included.
-- The courier's tracking number is typed in by staff; there is no automatic courier integration.
+- NGN is the base/fallback currency. Additional currencies and countries are configured in Admin › International & currency; historical orders keep their original currency and exchange-rate snapshot.
+- Notifications are sent by email and, when configured, WhatsApp Cloud API. SMS is not included. Marketing WhatsApp messages require customer opt-in.
+- Courier handoff/tracking can be recorded on dispatch. Automatic carrier quoting/booking requires implementing the `ShippingProvider` interface in `src/services/shipping.ts`; the built-in provider uses admin-configured zone fees.
 - Rate limiting uses the database unless Upstash Redis is configured.
-- The daily scheduled job on Vercel's free plan means an abandoned order may hold its stock for up to a day unless staff press *Reconcile pending payments* or the schedule is increased.
+- Scheduled work runs every 15 minutes when `vercel.json` is honoured. If the deployment platform invokes cron less often, abandoned orders hold stock until the next run unless staff press *Reconcile pending payments*.

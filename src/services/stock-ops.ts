@@ -18,6 +18,7 @@ import {
 import { randomToken } from "@/lib/crypto";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
+import { applyLocationStockTx } from "./warehouse-ops";
 
 /**
  * Physical stock operations by location.
@@ -45,8 +46,8 @@ async function ensureStockRow(tx: DbOrTx, warehouseId: string, variantId: string
 export async function addWarehouseStock(
   tx: DbOrTx,
   warehouseId: string,
-  lines: { variantId: string; quantity: number; damaged?: number }[],
-  meta: { type: "RECEIVE" | "RETURN" | "ADJUST" | "TRANSFER_IN"; note: string; actorId: string | null; orderId?: string | null },
+  lines: { variantId: string; quantity: number; damaged?: number; locationId?: string; batchId?: string | null }[],
+  meta: { type: "RECEIVE" | "RETURN" | "ADJUST" | "TRANSFER_IN"; note: string; actorId: string | null; orderId?: string | null; referenceType?: string; referenceId?: string },
 ) {
   for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
     const damaged = Math.max(0, line.damaged ?? 0);
@@ -65,9 +66,24 @@ export async function addWarehouseStock(
         quantity: good + damaged,
         orderId: meta.orderId ?? null,
         warehouseId,
+        locationId: line.locationId ?? null,
+        referenceType: meta.referenceType ?? null,
+        referenceId: meta.referenceId ?? null,
         note: meta.note,
         actorId: meta.actorId,
       });
+      if (line.locationId) {
+        await applyLocationStockTx(tx, warehouseId, {
+          variantId: line.variantId,
+          locationId: line.locationId,
+          quantity: good + damaged,
+          damaged,
+          batchId: line.batchId ?? null,
+          referenceType: meta.referenceType ?? null,
+          referenceId: meta.referenceId ?? null,
+          note: meta.note,
+        }, meta.actorId, false);
+      }
     }
   }
 }

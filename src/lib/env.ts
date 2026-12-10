@@ -552,6 +552,7 @@ export const env = {
     get businessAccountId() { return process.env.WHATSAPP_BUSINESS_ACCOUNT_ID?.trim() ?? ""; },
     get apiVersion() { return process.env.WHATSAPP_API_VERSION?.trim() || "v21.0"; },
     get appSecret() { return process.env.WHATSAPP_APP_SECRET?.trim() ?? ""; },
+    get verifyToken() { return process.env.WHATSAPP_VERIFY_TOKEN?.trim() ?? ""; },
   },
   cloudinary: {
     get cloudName() { return process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? ""; },

@@ -8,6 +8,7 @@ import { normalizeNigerianPhone } from "@/lib/nigeria";
 import { escapeLike } from "@/lib/utils";
 import { audit } from "./audit";
 import { hasPermission, type SessionUser } from "./auth";
+import { convertMinor, convertMoney, ensureCurrencySelectable } from "./currency";
 import { evaluateCartCoupon, loadCartLines } from "./cart";
 import { listPriceRules } from "./catalog";
 import { postRefundJournal } from "./accounting";
@@ -19,6 +20,9 @@ import { pricingContextFor } from "./pricing";
 import { getSetting } from "./settings";
 import { quoteShipping } from "./shipping";
 import { computeTotals, MAX_ORDER_TOTAL } from "./totals";
+import { markCartRecovered } from "./crm";
+import { getCountry, normalizeInternationalPhone } from "./regional";
+import { gatewaySupportsCurrency } from "./currency";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: "Pending",
@@ -61,6 +65,10 @@ export type CreateOrderInput = {
   source?: "WEB" | "AI";
   conversationId?: string | null;
   saveAddress?: boolean;
+  /** Shopper's independent currency/locale/country selections; defaults preserve legacy NGN checkout. */
+  currency?: string;
+  locale?: string;
+  country?: string;
 };
 
 export type CreatedOrder = { order: OrderRow; paymentId: string; accessToken: string };
@@ -72,14 +80,40 @@ export type CreatedOrder = { order: OrderRow; paymentId: string; accessToken: st
  * Any failure rolls everything back.
  */
 export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder> {
-  const phone = normalizeNigerianPhone(input.contact.phone);
-  const addressPhone = normalizeNigerianPhone(input.address.phone);
-  if (!phone || !addressPhone) throw new AppError("Enter a valid Nigerian mobile number.", "INVALID_PHONE");
+  const countryCode = (input.country ?? input.address.country ?? "NG").toUpperCase();
+  const country = await getCountry(countryCode);
+  if (!country || !country.isActive) throw new AppError("That delivery country is not supported.", "COUNTRY_UNSUPPORTED", 400);
+  const normalizePhone = (value: string) => countryCode === "NG" ? normalizeNigerianPhone(value) : normalizeInternationalPhone(value, countryCode);
+  const phone = normalizePhone(input.contact.phone);
+  const addressPhone = normalizePhone(input.address.phone);
+  if (!phone || !addressPhone) throw new AppError(countryCode === "NG" ? "Enter a valid Nigerian mobile number." : "Enter a valid international phone number for the selected country.", "INVALID_PHONE");
+  if (country.postalCodeRequired) {
+    // Validated in checkoutSchema using the same country table; kept here as a server-side guard.
+    const postal = (input.address as { postalCode?: string | null }).postalCode?.trim() ?? "";
+    if (!postal) throw new AppError(`Enter the ${country.postalCodeLabel.toLowerCase()}.`, "POSTAL_CODE_REQUIRED", 400);
+  }
   const email = input.contact.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError("Enter a valid email address.", "INVALID_EMAIL");
+  const currency = (input.currency ?? "NGN").toUpperCase();
+  const international = await getSetting("international");
+  await ensureCurrencySelectable(currency);
+  if (currency !== "NGN" && !international.internationalCheckoutEnabled) {
+    throw new AppError("International checkout is not enabled for this store yet.", "INTERNATIONAL_CHECKOUT_DISABLED", 409);
+  }
+  // The catalogue price book remains in NGN for backwards compatibility. Every order captures
+  // both the charged-currency rate and the reporting/base-currency equivalent at that same instant.
+  const fxQuote = await convertMoney(100, "NGN", currency);
+  const baseCurrency = international.baseCurrency || "NGN";
+  const baseFxQuote = await convertMoney(100, "NGN", baseCurrency);
+  const toCharged = (amount: number) => (currency === "NGN" ? amount : convertMinor(amount, fxQuote.ratePpm));
+  const toBase = (amount: number) => (baseCurrency === "NGN" ? amount : convertMinor(amount, baseFxQuote.ratePpm));
   const provider = await resolveProvider(input.provider);
+  if (!(await gatewaySupportsCurrency(provider, currency))) {
+    throw new AppError(`${provider} cannot charge ${currency} on this merchant account. Select another currency or payment provider.`, "GATEWAY_CURRENCY_UNSUPPORTED", 409);
+  }
   const ctx = pricingContextFor(input.user);
   const [tax, paymentSettings, rules] = await Promise.all([getSetting("tax"), getSetting("payments"), listPriceRules()]);
+  const effectiveTax = countryCode === "NG" ? tax : { ratePercent: country.taxBps / 100, pricesIncludeTax: false, label: country.taxLabel };
   await getSetting("notifications"); // warm the cache so the transaction below needs no extra connection
 
   for (let attempt = 0; ; attempt++) {
@@ -106,9 +140,15 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
             customerName: input.contact.name.trim(),
             status: "AWAITING_PAYMENT",
             pricingTier: lines.some((l) => l.unitPrice < l.listPrice) ? "WHOLESALE" : "RETAIL",
+            currency,
+            baseCurrency,
+            exchangeRatePpm: fxQuote.ratePpm,
+            exchangeRateAt: fxQuote.rateAt,
+            locale: input.locale ?? "en-NG",
+            countryCode,
             subtotal: 0,
             total: 0,
-            shippingAddress: { fullName: input.address.fullName.trim(), phone: addressPhone, line1: input.address.line1.trim(), line2: input.address.line2?.trim() || null, city: input.address.city.trim(), state: input.address.state, country: input.address.country ?? "NG" },
+            shippingAddress: { fullName: input.address.fullName.trim(), phone: addressPhone, line1: input.address.line1.trim(), line2: input.address.line2?.trim() || null, city: input.address.city.trim(), state: input.address.state, country: countryCode, postalCode: (input.address as { postalCode?: string | null }).postalCode?.trim() || null },
             shippingMethod: { id: "", name: "", zone: "", provider: "", etaMinDays: 0, etaMaxDays: 0 },
             notes: input.notes?.trim() || null,
             source: input.source ?? "WEB",
@@ -132,19 +172,32 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           couponId = res.couponId;
         }
         const shipping = await quoteShipping(input.shippingMethodId, { state: input.address.state, itemCount: pre.itemCount, subtotal: pre.subtotal, freeShipping }, tx);
-        const totals = computeTotals(lines, { discount, shippingFee: shipping.fee, tax });
-        if (totals.total <= 0) throw new AppError("Order total must be greater than zero.", "INVALID_TOTAL");
-        if (totals.total > MAX_ORDER_TOTAL) throw new AppError("This order exceeds the online order limit. Please contact our wholesale team.", "ORDER_TOO_LARGE");
+        const baseTotals = computeTotals(lines, { discount, shippingFee: shipping.fee, tax: effectiveTax });
+        if (baseTotals.total <= 0) throw new AppError("Order total must be greater than zero.", "INVALID_TOTAL");
+        if (baseTotals.total > MAX_ORDER_TOTAL) throw new AppError("This order exceeds the online order limit. Please contact our wholesale team.", "ORDER_TOO_LARGE");
+        const chargedTotals = {
+          subtotal: toCharged(baseTotals.subtotal),
+          discountTotal: toCharged(baseTotals.discountTotal),
+          shippingTotal: toCharged(baseTotals.shippingTotal),
+          taxTotal: toCharged(baseTotals.taxTotal),
+          total: toCharged(baseTotals.total),
+        };
+        const baseTotalsSnapshot = {
+          subtotal: toBase(baseTotals.subtotal),
+          total: toBase(baseTotals.total),
+        };
 
         const [order] = await tx
           .update(orders)
           .set({
             accessTokenHash: orderAccessTokenHash(orderId),
-            subtotal: totals.subtotal,
-            discountTotal: totals.discountTotal,
-            shippingTotal: totals.shippingTotal,
-            taxTotal: totals.taxTotal,
-            total: totals.total,
+            subtotal: chargedTotals.subtotal,
+            discountTotal: chargedTotals.discountTotal,
+            shippingTotal: chargedTotals.shippingTotal,
+            taxTotal: chargedTotals.taxTotal,
+            total: chargedTotals.total,
+            baseSubtotal: baseTotalsSnapshot.subtotal,
+            baseTotal: baseTotalsSnapshot.total,
             couponCode: couponId ? cart.couponCode : null,
             shippingMethodId: shipping.id,
             shippingMethod: { id: shipping.id, name: shipping.name, zone: shipping.zone, provider: shipping.provider, etaMinDays: shipping.etaMinDays, etaMaxDays: shipping.etaMaxDays },
@@ -157,21 +210,22 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           status: "AWAITING_PAYMENT",
           note: input.source === "AI" ? "Order created through the AI shopping assistant." : "Order created.",
           actorId: input.user?.id ?? null,
-          items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: l.unitPrice, listPrice: l.listPrice, quantity: l.quantity, lineTotal: l.lineTotal })),
+          items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: toCharged(l.unitPrice), listPrice: toCharged(l.listPrice), quantity: l.quantity, lineTotal: toCharged(l.lineTotal), baseUnitPrice: toBase(l.unitPrice) })),
         });
         if (couponId) {
           await tx.update(coupons).set({ usedCount: sql`${coupons.usedCount} + 1` }).where(eq(coupons.id, couponId));
-          await tx.insert(couponRedemptions).values({ couponId, orderId, userId: input.user?.id ?? null, email, amount: totals.discountTotal });
+          await tx.insert(couponRedemptions).values({ couponId, orderId, userId: input.user?.id ?? null, email, amount: chargedTotals.discountTotal });
         }
         const payment = await createPaymentAttempt(tx, order!, provider, paymentSettings.paymentWindowMinutes);
         await tx.update(carts).set({ status: "CONVERTED" }).where(eq(carts.id, cart.id));
+        await markCartRecovered(cart.id, orderId, tx);
         await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
 
         if (input.saveAddress && input.user) {
           const [has] = await tx.select({ id: addresses.id }).from(addresses).where(and(eq(addresses.userId, input.user.id), eq(addresses.line1, input.address.line1.trim()), sql`${addresses.deletedAt} is null`)).limit(1);
           if (!has) {
             const [any] = await tx.select({ id: addresses.id }).from(addresses).where(and(eq(addresses.userId, input.user.id), sql`${addresses.deletedAt} is null`)).limit(1);
-            await tx.insert(addresses).values({ userId: input.user.id, fullName: input.address.fullName.trim(), phone: addressPhone, line1: input.address.line1.trim(), line2: input.address.line2?.trim() || null, city: input.address.city.trim(), state: input.address.state, isDefault: !any });
+            await tx.insert(addresses).values({ userId: input.user.id, fullName: input.address.fullName.trim(), phone: addressPhone, line1: input.address.line1.trim(), line2: input.address.line2?.trim() || null, city: input.address.city.trim(), state: input.address.state, country: countryCode, isDefault: !any });
           }
         }
         await notifyOrder(tx, order!, "order_confirmation", {}, { dedupeKey: `created:${orderId}` });

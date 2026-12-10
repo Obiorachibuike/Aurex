@@ -64,6 +64,20 @@
       "when": 1796589588577,
       "tag": "0008_avalon_rebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796590853808,
+      "tag": "0009_advanced_commerce",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796593075194,
+      "tag": "0010_warehouse_bin_and_customer_birthday",
+      "breakpoints": true
     }
   ]
 }
