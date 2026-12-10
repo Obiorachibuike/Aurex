@@ -23,8 +23,9 @@ export const maxDuration = 60;
  * – refreshes international exchange rates when an external provider is configured
  * – prunes expired sessions, tokens and rate-limit counters
  *
- * Vercel invokes this every 15 minutes (see vercel.json). A single daily run would make
- * scheduled campaigns, cart recovery and WhatsApp retries hours late.
+ * Vercel's Hobby plan only permits daily cron expressions, so vercel.json uses 03:00 UTC.
+ * For tighter payment, messaging and campaign timing, point an external scheduler at this
+ * endpoint every 15 minutes with the same bearer secret.
  */
 export async function GET(req: Request) {
   const referenceId = getRequestReferenceId(req);

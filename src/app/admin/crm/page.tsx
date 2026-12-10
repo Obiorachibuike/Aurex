@@ -41,7 +41,7 @@ export default async function CrmAdmin() {
     <>
       <AdminHeader
         title="CRM & marketing automation"
-        description="Segmentation uses real customer purchase history (staff accounts are excluded). Campaigns respect consent, frequency caps and unsubscribe requests; every message is logged before sending. Scheduled campaigns and automation are processed by the 15-minute cron."
+        description="Segmentation uses real customer purchase history (staff accounts are excluded). Campaigns respect consent, frequency caps and unsubscribe requests; every message is logged before sending. Scheduled campaigns and automation are processed by the configured cron or external scheduler."
         actions={canManage ? <JsonForm action={runCrmMaintenanceAction}><Submit className="btn-sm">Run maintenance</Submit></JsonForm> : null}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
