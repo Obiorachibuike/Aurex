@@ -17,12 +17,13 @@ import { getShippingOptions, type ShippingOption } from "@/services/shipping";
 import { getRegionalContext, getCountry, validatePostalCode } from "@/services/regional";
 
 /** Live delivery options for the cart and destination state — fees are always computed on the server. */
-export async function shippingOptionsAction(state: string): Promise<ActionState<{ options: ShippingOption[] }>> {
+export async function shippingOptionsAction(state: string, country?: string): Promise<ActionState<{ options: ShippingOption[] }>> {
   return runAction(async () => {
-    const s = z.string().trim().min(1).max(80).parse(state);
+    const s = z.string().trim().min(1).max(120).parse(state);
+    const destination = z.string().trim().length(2).optional().parse(country?.toUpperCase());
     const { user, pricing } = await getViewer();
     const cart = await getCartView(await currentCartId(false), pricing, { userId: user?.id, email: user?.email });
-    const options = await getShippingOptions({ state: s, itemCount: cart.itemCount, subtotal: cart.totals.subtotal - cart.totals.discountTotal, freeShipping: !!cart.coupon?.valid && cart.coupon.freeShipping });
+    const options = await getShippingOptions({ state: s, country: destination ?? "NG", itemCount: cart.itemCount, subtotal: cart.totals.subtotal - cart.totals.discountTotal, freeShipping: !!cart.coupon?.valid && cart.coupon.freeShipping });
     return { data: { options } };
   });
 }

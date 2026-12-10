@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ChatMessageView } from "@/services/ai/agent";
 import type { ChatAttachment, LineAttachment } from "@/services/ai/types";
 import { cn, formatMoney } from "@/lib/utils";
+import { formatDisplayMoney, type MoneyDisplay } from "@/lib/money";
 
 type Msg = ChatMessageView & { pending?: boolean; failed?: boolean };
 const OPEN_EVENT = "avalon:open-chat";
@@ -26,7 +27,8 @@ export function OpenChatButton({ children, className, text }: { children: ReactN
   );
 }
 
-function Lines({ lines }: { lines: LineAttachment[] }) {
+function Lines({ lines, display }: { lines: LineAttachment[]; display?: MoneyDisplay }) {
+  const money = (minor: number) => (display ? formatDisplayMoney(minor, display) : formatMoney(minor));
   return (
     <ul className="divide-y divide-line">
       {lines.map((l) => (
@@ -34,10 +36,10 @@ function Lines({ lines }: { lines: LineAttachment[] }) {
           <span className="min-w-0">
             <span className="line-clamp-2">{l.name}</span>
             <span className="text-faint">
-              {l.quantity} × {formatMoney(l.unitPrice)}
+              {l.quantity} × {money(l.unitPrice)}
             </span>
           </span>
-          <span className="shrink-0 font-medium tabular-nums">{formatMoney(l.lineTotal)}</span>
+          <span className="shrink-0 font-medium tabular-nums">{money(l.lineTotal)}</span>
         </li>
       ))}
     </ul>
@@ -53,7 +55,9 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text: string, confirm?: boolean) => void; busy: boolean; latest: boolean }) {
+function Attachment({ a, send, busy, latest, display }: { a: ChatAttachment; send: (text: string, confirm?: boolean) => void; busy: boolean; latest: boolean; display?: MoneyDisplay }) {
+  const money = (minor: number) => (display ? formatDisplayMoney(minor, display) : formatMoney(minor));
+  const orderMoney = (minor: number, currency?: string) => (currency ? formatMoney(minor, currency) : money(minor));
   switch (a.type) {
     case "products":
       return (
@@ -70,7 +74,7 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
                 <p className="line-clamp-2 text-[0.78rem] leading-snug font-medium">{p.name}</p>
                 <p className="text-[0.7rem] text-faint">{[p.qualityGrade, p.warrantyMonths ? `${p.warrantyMonths}-mo warranty` : null].filter(Boolean).join(" · ")}</p>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-gold-bright tabular-nums">{formatMoney(p.price)}</span>
+                  <span className="text-sm font-semibold text-gold-bright tabular-nums">{money(p.price)}</span>
                   <span className={cn("text-[0.68rem]", p.inStock ? "text-success" : "text-danger")}>{p.inStock ? `${p.available} in stock` : "Out of stock"}</span>
                 </div>
                 <button type="button" className="btn btn-outline btn-sm w-full" disabled={busy || !p.inStock} onClick={() => send(`Add ${p.name}`)}>
@@ -95,8 +99,8 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
       return (
         <div className="rounded-xl border border-line bg-surface p-3" data-testid="chat-cart">
           <p className="eyebrow mb-1">Your cart · {a.itemCount} item{a.itemCount === 1 ? "" : "s"}</p>
-          <Lines lines={a.lines} />
-          <Row label="Subtotal" value={formatMoney(a.subtotal)} strong />
+          <Lines lines={a.lines} display={display} />
+          <Row label="Subtotal" value={money(a.subtotal)} strong />
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" className="btn btn-gold btn-sm" disabled={busy || !latest} onClick={() => send("Checkout")}>
               Checkout here
@@ -111,13 +115,13 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
       return (
         <div className="rounded-xl border border-gold/40 bg-surface p-3" data-testid="chat-order-summary">
           <p className="eyebrow mb-1">Order summary — not placed yet</p>
-          <Lines lines={a.lines} />
+          <Lines lines={a.lines} display={display} />
           <div className="space-y-1 border-t border-line pt-2">
-            <Row label="Subtotal" value={formatMoney(a.subtotal)} />
-            {a.discount > 0 ? <Row label="Discount" value={`− ${formatMoney(a.discount)}`} /> : null}
-            <Row label={`Delivery · ${a.shippingMethod}`} value={a.shipping === 0 ? "Free" : formatMoney(a.shipping)} />
-            {a.tax > 0 ? <Row label="Tax" value={formatMoney(a.tax)} /> : null}
-            <Row label="Total to pay" value={formatMoney(a.total)} strong />
+            <Row label="Subtotal" value={money(a.subtotal)} />
+            {a.discount > 0 ? <Row label="Discount" value={`− ${money(a.discount)}`} /> : null}
+            <Row label={`Delivery · ${a.shippingMethod}`} value={a.shipping === 0 ? "Free" : money(a.shipping)} />
+            {a.tax > 0 ? <Row label="Tax" value={money(a.tax)} /> : null}
+            <Row label="Total to pay" value={money(a.total)} strong />
           </div>
           <dl className="mt-2 space-y-1 text-[0.75rem] text-muted">
             <div>
@@ -150,7 +154,7 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
         <div className="rounded-xl border border-gold/40 bg-surface p-3" data-testid="chat-payment">
           <p className="eyebrow mb-1">Order {a.orderNumber}</p>
           <p className="text-sm">
-            Amount due: <strong className="text-gold-bright tabular-nums">{formatMoney(a.total)}</strong>
+            Amount due: <strong className="text-gold-bright tabular-nums">{orderMoney(a.total, a.currency)}</strong>
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-[0.75rem] text-muted">
             <Lock className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden /> You pay on our payment partner&apos;s secure page. Your order is confirmed only after the payment is verified.
@@ -172,7 +176,7 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
         <div className="rounded-xl border border-line bg-surface p-3">
           <p className="eyebrow mb-1">Order {a.orderNumber}</p>
           <p className="text-sm">
-            Status: <strong>{a.statusLabel}</strong> · {formatMoney(a.total)}
+            Status: <strong>{a.statusLabel}</strong> · {orderMoney(a.total, a.currency)}
           </p>
           {a.orderUrl ? (
             <a href={a.orderUrl} className="btn btn-outline btn-sm mt-3 w-full">
@@ -193,7 +197,7 @@ function Attachment({ a, send, busy, latest }: { a: ChatAttachment; send: (text:
   }
 }
 
-export function ChatWidget() {
+export function ChatWidget({ display }: { display?: MoneyDisplay }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -388,7 +392,7 @@ export function ChatWidget() {
                     {m.failed ? <span className="text-[0.7rem] text-danger">Not sent</span> : null}
                     {m.attachments.map((a, i) => (
                       <div key={i} className="w-full max-w-full">
-                        <Attachment a={a} send={send} busy={busy} latest={m.id === lastAssistant} />
+                        <Attachment a={a} send={send} busy={busy} latest={m.id === lastAssistant} display={display} />
                       </div>
                     ))}
                     {m.role === "assistant" && m.content ? (

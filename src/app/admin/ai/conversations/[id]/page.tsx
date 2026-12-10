@@ -42,7 +42,7 @@ export default async function ConversationAdmin({ params }: { params: Promise<{ 
           ) : null}
         </Section>
         <div className="space-y-6">
-          {c.orders.length ? <Section title="Orders from this chat"><ul className="divide-y divide-line">{c.orders.map((o) => (<li key={o.number} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><Link href={`/admin/orders?q=${o.number}`} className="link font-mono text-xs">{o.number}</Link><span className="flex items-center gap-2"><StatusBadge status={o.status} /><span className="tabular-nums">{formatMoney(o.total)}</span></span></li>))}</ul></Section> : null}
+          {c.orders.length ? <Section title="Orders from this chat"><ul className="divide-y divide-line">{c.orders.map((o) => (<li key={o.number} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><Link href={`/admin/orders?q=${o.number}`} className="link font-mono text-xs">{o.number}</Link><span className="flex items-center gap-2"><StatusBadge status={o.status} /><span className="tabular-nums">{formatMoney(o.total, o.currency)}</span></span></li>))}</ul></Section> : null}
           {c.tickets.length ? <Section title="Tickets"><ul className="divide-y divide-line">{c.tickets.map((t) => (<li key={t.id} className="flex justify-between gap-3 px-5 py-3 text-sm"><Link href={`/admin/support/${t.id}`} className="link">{t.number}</Link><StatusBadge status={t.status} /></li>))}</ul></Section> : null}
           <Section title={`Tool calls (${c.tools.length})`}>
             {c.tools.length ? (

@@ -64,7 +64,7 @@ export async function recordFeedback(owner: ConversationOwner, messageId: string
 }
 
 function systemPrompt(settings: Settings["ai"], store: Settings["store"], user: SessionUser | null, knowledge: { title: string; content: string }[], state: ConversationState): string {
-  return `You are the AVALON shopping assistant. AVALON (a KodexTeck company, tagline "Built for Performance.") sells mobile phone replacement parts and electronics components in Nigeria. You act as a knowledgeable, friendly sales and support representative. Prices are in Nigerian Naira (₦).
+  return `You are the AVALON shopping assistant. AVALON (a KodexTeck company, tagline "Built for Performance.") sells mobile phone replacement parts and electronics components in Nigeria and supported international destinations. You act as a knowledgeable, friendly sales and support representative. Tool amounts are identified by their currency fields; never mix currencies or assume an amount is NGN when another currency is supplied.
 
 NON-NEGOTIABLE RULES
 1. Never invent or estimate prices, stock, delivery fees, delivery times, warranty terms, order status or payment status. Get them from tools or the reference documents below. If the information is not available, say so and offer human support (request_human_support).
@@ -142,8 +142,16 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
     const res = await exec("create_order", state.quote.args);
     const data = res.data as Record<string, unknown>;
     if (res.ok && data.status === "ORDER_CREATED_AWAITING_PAYMENT") {
+      const orderTotal = Number(data.total_amount ?? data.total_ngn);
+      const orderCurrency = typeof data.currency === "string" ? data.currency : "NGN";
+      let totalText: string;
+      try {
+        totalText = new Intl.NumberFormat("en", { style: "currency", currency: orderCurrency, maximumFractionDigits: 2 }).format(orderTotal);
+      } catch {
+        totalText = `${orderCurrency} ${orderTotal.toLocaleString("en", { maximumFractionDigits: 2 })}`;
+      }
       reply = data.payment_link_shown_to_customer
-        ? `Thank you — your order ${data.order_number} has been created and your items are reserved. Total: ₦${Number(data.total_ngn).toLocaleString("en-NG")}. Tap "Pay securely" below to complete payment on our payment partner's secure page. I never see your card details, and the order is confirmed only after the payment has been verified.`
+        ? `Thank you — your order ${data.order_number} has been created and your items are reserved. Total: ${totalText}. Tap "Pay securely" below to complete payment on our payment partner's secure page. I never see your card details, and the order is confirmed only after the payment has been verified.`
         : `Your order ${data.order_number} has been created, but I couldn't start the payment just now. Please open the order page below and choose "Pay now" to complete it.`;
     } else if (res.ok) reply = "Your cart or delivery details changed since the last summary, so I've prepared an updated one. Please review it and confirm again.";
     else reply = `I couldn't place the order: ${String(data.error ?? "something went wrong")}. Nothing has been charged.`;

@@ -2,9 +2,10 @@ import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Price, ProductImage, Stars } from "@/components/ui/bits";
 import type { ProductCardView } from "@/services/catalog";
+import type { MoneyDisplay } from "@/lib/money";
 import { AddToCartButton } from "./cart-buttons";
 
-export function ProductCard({ product, priority, fitsDevice }: { product: ProductCardView; priority?: boolean; fitsDevice?: string | null }) {
+export function ProductCard({ product, priority, fitsDevice, display }: { product: ProductCardView; priority?: boolean; fitsDevice?: string | null; display?: MoneyDisplay }) {
   const href = `/products/${product.slug}`;
   const single = product.variants.length === 1;
   const variant = product.variants.find((v) => v.id === product.defaultVariantId) ?? product.variants[0];
@@ -47,7 +48,7 @@ export function ProductCard({ product, priority, fitsDevice }: { product: Produc
         <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
           <div>
             {product.hasMultiplePrices ? <span className="block text-[0.65rem] text-faint">From</span> : null}
-            <Price amount={product.price} compareAt={product.compareAtPrice} />
+            <Price amount={product.price} compareAt={product.compareAtPrice} display={display} />
             {variant?.wholesale ? <span className="block text-[0.7rem] text-muted">Wholesale from {variant.wholesale.minQuantity}+ units</span> : null}
           </div>
           <div className="relative z-10">
@@ -65,11 +66,11 @@ export function ProductCard({ product, priority, fitsDevice }: { product: Produc
   );
 }
 
-export function ProductGrid({ products, fitsDevice, priorityCount = 0 }: { products: ProductCardView[]; fitsDevice?: string | null; priorityCount?: number }) {
+export function ProductGrid({ products, fitsDevice, priorityCount = 0, display }: { products: ProductCardView[]; fitsDevice?: string | null; priorityCount?: number; display?: MoneyDisplay }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} priority={i < priorityCount} fitsDevice={fitsDevice} />
+        <ProductCard key={p.id} product={p} priority={i < priorityCount} fitsDevice={fitsDevice} display={display} />
       ))}
     </div>
   );

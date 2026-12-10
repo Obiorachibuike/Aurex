@@ -69,4 +69,15 @@ describe("shipping calculations", () => {
     expect(matchZone(zones, "Kano")?.id).toBe("rest");
     expect(matchZone(zones.slice(0, 2), "Kano")).toBeNull();
   });
+  it("never sends a foreign destination through a Nigerian zone", () => {
+    const zones = [
+      { id: "ng-rest", states: ["*"], countries: ["NG"], isActive: true },
+      { id: "uk-london", states: ["London"], countries: ["GB"], isActive: true },
+      { id: "world", states: ["*"], countries: ["*"], isActive: true },
+    ];
+    expect(matchZone(zones, "London", "GB")?.id).toBe("uk-london");
+    expect(matchZone(zones, "California", "US")?.id).toBe("world");
+    expect(matchZone(zones.slice(0, 2), "London", "US")).toBeNull();
+    expect(matchZone(zones, "Lagos")?.id).toBe("ng-rest");
+  });
 });

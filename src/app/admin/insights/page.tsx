@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   detectAnomaliesAction,
+  generateBusinessHealthAction,
   generateBusinessReportAction,
+  generateCashFlowForecastAction,
   generateInventoryForecastsAction,
   generateSalesForecastAction,
   resolveAnomalyAction,
@@ -21,6 +23,7 @@ import {
   listSalesForecasts,
 } from "@/services/analytics";
 import { getBranchScope } from "@/services/locations";
+import { forecastCashFlow, getBusinessHealth } from "@/services/ai/business-health";
 
 export const metadata: Metadata = { title: "Business intelligence" };
 
@@ -49,7 +52,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
   const range = { from, to, branchId: null };
 
   const scope = await getBranchScope(user);
-  const [health, restock, pricing, forecasts, salesForecasts, anomalies, insights] = await Promise.all([
+  const [health, restock, pricing, forecasts, salesForecasts, anomalies, insights, businessHealth, cashFlow] = await Promise.all([
     getInventoryHealth(scope),
     getRestockRecommendations(days),
     getPricingAnalysis(range, 25),
@@ -57,7 +60,11 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
     listSalesForecasts(5),
     listAnomalyFlags("OPEN", 40),
     listBusinessInsights(12),
+    getBusinessHealth(range, scope),
+    forecastCashFlow({ horizonDays: days, sampleDays: Math.max(30, days) }, scope),
   ]);
+  const baseMoney = (minor: number) => formatMoney(minor, businessHealth.baseCurrency);
+  const healthTone = businessHealth.grade === "STRONG" ? "badge-green" : businessHealth.grade === "STABLE" ? "badge-gold" : businessHealth.grade === "INSUFFICIENT_DATA" ? "" : "badge-amber";
 
   const href = (d: number) => `/admin/insights?days=${d}`;
   const atRisk = forecasts.filter((f) => f.estimatedStockoutAt !== null);
@@ -92,6 +99,85 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
         <Stat label="Overstocked" value={String(health.overstock)} hint="Above the overstock threshold" />
         <Stat label="Stockout risk" value={String(atRisk.length)} hint={`within ${forecasts[0]?.horizonDays ?? 30} days`} tone={atRisk.length ? "warn" : undefined} />
         <Stat label="Open alerts" value={String(anomalies.length)} hint="Patterns awaiting a human look" tone={anomalies.length ? "warn" : undefined} />
+      </div>
+
+      <div className="mb-6 grid gap-6 xl:grid-cols-2">
+        <Section
+          title="Executive business health"
+          actions={
+            <JsonForm action={generateBusinessHealthAction} className="flex items-end gap-2">
+              <div>
+                <label className="label" htmlFor="bh-days">Window</label>
+                <select id="bh-days" name="days" defaultValue={days} className="input w-28">
+                  {WINDOWS.map(([window, label]) => <option key={window} value={window}>{label}</option>)}
+                </select>
+              </div>
+              <Submit className="btn-sm">Save assessment</Submit>
+            </JsonForm>
+          }
+        >
+          <div className="p-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className={`badge ${healthTone}`}>{businessHealth.grade.replace(/_/g, " ")}</span>
+                <p className="mt-2 text-3xl font-semibold tabular-nums">{businessHealth.score}<span className="text-base font-normal text-muted">/100</span></p>
+                <p className="mt-1 text-xs text-faint">{businessHealth.dataSufficiency === "INSUFFICIENT_SALES_HISTORY" ? "Not enough paid orders for a trading verdict" : "Rule-based prioritisation score"}</p>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+                <dt className="text-muted">Revenue</dt><dd className="text-right font-medium">{baseMoney(businessHealth.metrics.revenue)}</dd>
+                <dt className="text-muted">Gross margin</dt><dd className="text-right font-medium">{(businessHealth.metrics.grossMarginBps / 100).toFixed(1)}%</dd>
+                <dt className="text-muted">Receivables overdue</dt><dd className="text-right font-medium">{baseMoney(businessHealth.metrics.receivablesOverdue)}</dd>
+                <dt className="text-muted">Open anomalies</dt><dd className="text-right font-medium">{businessHealth.metrics.openAnomalies}</dd>
+              </dl>
+            </div>
+            <p className="mt-3 text-xs text-faint">{businessHealth.scoreNote}</p>
+            <ul className="mt-4 space-y-3">
+              {businessHealth.recommendations.slice(0, 5).map((r) => (
+                <li key={`${r.domain}:${r.title}`} className="rounded-lg border border-line bg-surface p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{r.title}</span>
+                    <span className={`badge ${r.priority === "HIGH" ? "" : r.priority === "MEDIUM" ? "badge-gold" : "badge-green"}`}>{r.priority}</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{r.detail}</p>
+                  <Link href={r.href} className="link mt-2 inline-block text-xs">{r.action} →</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+
+        <Section
+          title="Cash-flow outlook"
+          actions={
+            <JsonForm action={generateCashFlowForecastAction} className="flex items-end gap-2">
+              <div>
+                <label className="label" htmlFor="cf-horizon">Horizon</label>
+                <input id="cf-horizon" name="horizonDays" type="number" min={7} max={180} defaultValue={days} className="input w-20" />
+              </div>
+              <div>
+                <label className="label" htmlFor="cf-sample">Sample</label>
+                <input id="cf-sample" name="sampleDays" type="number" min={14} max={365} defaultValue={90} className="input w-20" />
+              </div>
+              <Submit className="btn-sm">Save outlook</Submit>
+            </JsonForm>
+          }
+        >
+          <div className="p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <span className={`badge ${cashFlow.confidence === "HIGH" ? "badge-green" : cashFlow.confidence === "MEDIUM" ? "badge-gold" : ""}`}>{cashFlow.confidence} confidence</span>
+              <span className="text-xs text-faint">next {cashFlow.horizonDays} days · {cashFlow.baseCurrency}</span>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-lg border border-line bg-surface p-3"><dt className="text-xs text-muted">Expected in</dt><dd className="mt-1 font-semibold">{baseMoney(cashFlow.expectedInflow)}</dd></div>
+              <div className="rounded-lg border border-line bg-surface p-3"><dt className="text-xs text-muted">Expected out</dt><dd className="mt-1 font-semibold">{baseMoney(cashFlow.expectedOutflow)}</dd></div>
+              <div className="rounded-lg border border-line bg-surface p-3"><dt className="text-xs text-muted">Projected net</dt><dd className={`mt-1 font-semibold ${cashFlow.projectedNet < 0 ? "text-danger" : "text-success"}`}>{baseMoney(cashFlow.projectedNet)}</dd></div>
+              <div className="rounded-lg border border-line bg-surface p-3"><dt className="text-xs text-muted">Closing cash</dt><dd className="mt-1 font-semibold text-gold-bright">{baseMoney(cashFlow.projectedClosingCash)}</dd></div>
+            </dl>
+            <p className="mt-3 text-xs text-muted">Indicative closing-cash range: {baseMoney(cashFlow.uncertaintyBand.low)} – {baseMoney(cashFlow.uncertaintyBand.high)}.</p>
+            <p className="mt-2 text-xs text-faint">Receivables {baseMoney(cashFlow.obligations.receivablesOutstanding)} and payables {baseMoney(cashFlow.obligations.payablesOutstanding)} are context only, not double-counted in the run-rate.</p>
+            <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-faint">{cashFlow.assumptions} {cashFlow.limitations}</p>
+          </div>
+        </Section>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

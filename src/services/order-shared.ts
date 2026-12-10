@@ -22,6 +22,8 @@ export type OrderSnapshotLine = {
   warrantyMonths: number;
   unitPrice: number;
   listPrice: number;
+  /** Base-currency cost at sale; null when the variant has no cost or for legacy rows. */
+  baseUnitCost?: number | null;
   quantity: number;
   lineTotal: number;
 };

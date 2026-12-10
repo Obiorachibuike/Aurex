@@ -35,6 +35,8 @@
 
 **AI assistant** — a chat widget that finds parts, checks compatibility, stock and prices from the live database, answers policy questions from an editable knowledge base, builds a cart, takes delivery details, creates the order only after the customer confirms, and hands back a secure payment link.
 
+**Executive intelligence & international selling** — Admin › Business intelligence now combines a deterministic business-health score, branch-scoped cash-flow outlook, and transparent recommendations with the existing forecasts and anomaly review. It uses verified payments, approved expenses, current stock and historical order snapshots; projections are labelled with confidence and limitations rather than presented as guarantees. Storefront prices can be shown in the shopper's selected currency with an explicit rate date, while orders retain their charged currency and immutable base-currency totals, costs, tax, shipping and discount snapshots for accurate historical reporting. Delivery zones can be restricted by country so domestic zones never leak into international checkout.
+
 **Built with** Next.js (App Router) · React · TypeScript · Tailwind CSS · PostgreSQL · Drizzle ORM · Zod · React Hook Form · Vitest · Playwright.
 
 ---
@@ -145,7 +147,7 @@ Start with the gateways' **test keys**, place a test order, then switch to live 
 
 ### 6. Scheduled job
 
-`vercel.json` schedules `/api/cron` every 15 minutes. It releases stock held by unpaid orders, re-checks pending payments with the gateway, sends queued email/WhatsApp messages, runs due marketing automation, refreshes configured exchange-rate providers and prunes expired sessions/tokens. Set `CRON_SECRET` (16+ characters) and keep the bearer secret in the scheduler configuration. Staff can also press **Reconcile pending payments** in Admin › Payments at any time.
+`vercel.json` schedules `/api/cron` daily at 03:00 UTC, which is compatible with Vercel Hobby. For 15-minute processing, point an external scheduler at the same endpoint. It releases stock held by unpaid orders, re-checks pending payments with the gateway, sends queued email/WhatsApp messages, runs due marketing automation, refreshes configured exchange-rate providers and prunes expired sessions/tokens. Set `CRON_SECRET` (16+ characters) and keep the bearer secret in the scheduler configuration. Staff can also press **Reconcile pending payments** in Admin › Payments at any time.
 
 ### 7. Before you launch
 
@@ -323,4 +325,4 @@ Changing the database: edit `src/db/schema.ts`, run `npm run db:generate -- --na
 - Notifications are sent by email and, when configured, WhatsApp Cloud API. SMS is not included. Marketing WhatsApp messages require customer opt-in.
 - Courier handoff/tracking can be recorded on dispatch. Automatic carrier quoting/booking requires implementing the `ShippingProvider` interface in `src/services/shipping.ts`; the built-in provider uses admin-configured zone fees.
 - Rate limiting uses the database unless Upstash Redis is configured.
-- Scheduled work runs every 15 minutes when `vercel.json` is honoured. If the deployment platform invokes cron less often, abandoned orders hold stock until the next run unless staff press *Reconcile pending payments*.
+- Scheduled work runs daily at 03:00 UTC when `vercel.json` is honoured. Configure an external scheduler for 15-minute processing when tighter timing is required. If the deployment platform invokes cron less often, abandoned orders hold stock until the next run unless staff press *Reconcile pending payments*.

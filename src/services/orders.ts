@@ -124,7 +124,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         if (!cart || cart.status !== "ACTIVE") throw new AppError("Your cart has already been checked out.", "CART_CONVERTED", 409);
         if (cart.userId && cart.userId !== input.user?.id) throw new ForbiddenError();
 
-        const lines = await loadCartLines(cart.id, ctx, tx, rules);
+        const lines = await loadCartLines(cart.id, ctx, tx, rules, true);
         if (!lines.length) throw new AppError("Your cart is empty.", "CART_EMPTY");
         const unavailable = lines.find((l) => l.issue === "This product is no longer available.");
         if (unavailable) throw new AppError(`${unavailable.name} is no longer available. Please remove it from your cart.`, "PRODUCT_UNAVAILABLE", 409);
@@ -171,7 +171,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           freeShipping = res.evaluation.freeShipping;
           couponId = res.couponId;
         }
-        const shipping = await quoteShipping(input.shippingMethodId, { state: input.address.state, itemCount: pre.itemCount, subtotal: pre.subtotal, freeShipping }, tx);
+        const shipping = await quoteShipping(input.shippingMethodId, { state: input.address.state, country: countryCode, itemCount: pre.itemCount, subtotal: pre.subtotal, freeShipping }, tx);
         const baseTotals = computeTotals(lines, { discount, shippingFee: shipping.fee, tax: effectiveTax });
         if (baseTotals.total <= 0) throw new AppError("Order total must be greater than zero.", "INVALID_TOTAL");
         if (baseTotals.total > MAX_ORDER_TOTAL) throw new AppError("This order exceeds the online order limit. Please contact our wholesale team.", "ORDER_TOO_LARGE");
@@ -184,6 +184,9 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         };
         const baseTotalsSnapshot = {
           subtotal: toBase(baseTotals.subtotal),
+          discountTotal: toBase(baseTotals.discountTotal),
+          shippingTotal: toBase(baseTotals.shippingTotal),
+          taxTotal: toBase(baseTotals.taxTotal),
           total: toBase(baseTotals.total),
         };
 
@@ -197,6 +200,9 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
             taxTotal: chargedTotals.taxTotal,
             total: chargedTotals.total,
             baseSubtotal: baseTotalsSnapshot.subtotal,
+            baseDiscountTotal: baseTotalsSnapshot.discountTotal,
+            baseShippingTotal: baseTotalsSnapshot.shippingTotal,
+            baseTaxTotal: baseTotalsSnapshot.taxTotal,
             baseTotal: baseTotalsSnapshot.total,
             couponCode: couponId ? cart.couponCode : null,
             shippingMethodId: shipping.id,
@@ -210,7 +216,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           status: "AWAITING_PAYMENT",
           note: input.source === "AI" ? "Order created through the AI shopping assistant." : "Order created.",
           actorId: input.user?.id ?? null,
-          items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: toCharged(l.unitPrice), listPrice: toCharged(l.listPrice), quantity: l.quantity, lineTotal: toCharged(l.lineTotal), baseUnitPrice: toBase(l.unitPrice) })),
+          items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: toCharged(l.unitPrice), listPrice: toCharged(l.listPrice), baseUnitCost: l.costPrice == null ? null : toBase(l.costPrice), quantity: l.quantity, lineTotal: toCharged(l.lineTotal), baseUnitPrice: toBase(l.unitPrice) })),
         });
         if (couponId) {
           await tx.update(coupons).set({ usedCount: sql`${coupons.usedCount} + 1` }).where(eq(coupons.id, couponId));

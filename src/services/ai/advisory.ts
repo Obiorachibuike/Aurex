@@ -22,6 +22,8 @@ import { hasPermission, type SessionUser } from "./../auth";
 import { audit } from "./../audit";
 import { getBranchScope } from "./../locations";
 import { createPurchaseOrder } from "./../procurement";
+import { getBaseCurrency } from "./../currency";
+import { formatMoney } from "@/lib/utils";
 
 const DAY = 86_400_000;
 const LAGOS_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -184,49 +186,67 @@ export async function generateSalesAdvice(raw: unknown, actor: SessionUser) {
   if (!hasPermission(actor, "ai.manage") && !hasPermission(actor, "ai.analyst") && !hasPermission(actor, "ai.view")) throw new ForbiddenError();
   const input = z.object({ horizonDays: z.number().int().min(7).max(180).default(30), sampleDays: z.number().int().min(28).max(365).default(120) }).parse(raw ?? {});
   const now = new Date();
-  const since = new Date(now.getTime() - input.sampleDays * DAY);
-  const orderId = sql.raw('"orders"."id"');
-  const rows = await db
-    .select({ day: sql<string>`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`, revenue: sql<number>`coalesce(sum(coalesce(${orders.baseTotal}, ${orders.total})),0)::bigint`, units: sql<number>`coalesce(sum(oi.quantity),0)::int` })
-    .from(orders)
-    .leftJoin(sql`order_items oi`, sql`oi.order_id = ${orderId}`)
-    .where(and(isNotNull(orders.paidAt), gte(orders.paidAt, since), sql`${orders.status} not in ('CANCELLED','REFUNDED')`))
-    .groupBy(sql`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`)
-    .orderBy(sql`1`);
-  // Build a complete daily calendar, including zero-sales days. Omitting quiet days would
-  // overstate the baseline and make the forecast look more certain than it is.
-  const byDay = new Map(rows.map((r) => [r.day, { revenue: Number(r.revenue), units: Number(r.units) }]));
+  const since = new Date(now.getTime() - (input.sampleDays - 1) * DAY);
+  const scope = await getBranchScope(actor);
+  const baseCurrency = await getBaseCurrency();
+  const scopeFilter = scope.unrestricted ? undefined : sql`(${orders.branchId} is null or ${orders.branchId} = any(${scope.branchIds}::uuid[]))`;
+  const dayExpression = sql`to_char(${orders.paidAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD')`;
+  // Order totals and item quantities are aggregated independently so a multi-line order is
+  // counted once at its historical base-currency value, not once per item row.
+  const [orderRows, unitRows] = await Promise.all([
+    db
+      .select({ day: sql<string>`${dayExpression}`, revenue: sql<number>`coalesce(sum(coalesce(${orders.baseTotal}, ${orders.total})), 0)::bigint` })
+      .from(orders)
+      .where(and(isNotNull(orders.paidAt), gte(orders.paidAt, since), sql`${orders.status} not in ('CANCELLED','REFUNDED')`, scopeFilter))
+      .groupBy(dayExpression),
+    db
+      .select({ day: sql<string>`${dayExpression}`, units: sql<number>`coalesce(sum(oi.quantity), 0)::int` })
+      .from(orders)
+      .innerJoin(sql`order_items oi`, sql`oi.order_id = ${orders.id}`)
+      .where(and(isNotNull(orders.paidAt), gte(orders.paidAt, since), sql`${orders.status} not in ('CANCELLED','REFUNDED')`, scopeFilter))
+      .groupBy(dayExpression),
+  ]);
+  const revenueByDay = new Map(orderRows.map((r) => [r.day, Number(r.revenue)]));
+  const unitsByDay = new Map(unitRows.map((r) => [r.day, Number(r.units)]));
   const series: number[] = [];
   const unitSeries: number[] = [];
   const weekday = new Map<number, number[]>();
-  for (let i = input.sampleDays - 1; i >= 0; i--) {
-    const date = new Date(now.getTime() - i * DAY);
-    const values = byDay.get(lagosDayKey(date)) ?? { revenue: 0, units: 0 };
-    series.push(values.revenue);
-    unitSeries.push(values.units);
+  const unitWeekday = new Map<number, number[]>();
+  for (let i = 0; i < input.sampleDays; i++) {
+    const date = new Date(since.getTime() + i * DAY);
+    const key = lagosDayKey(date);
+    const revenue = revenueByDay.get(key) ?? 0;
+    const units = unitsByDay.get(key) ?? 0;
+    series.push(revenue);
+    unitSeries.push(units);
     const wd = lagosWeekday(date);
-    weekday.set(wd, [...(weekday.get(wd) ?? []), values.revenue]);
+    weekday.set(wd, [...(weekday.get(wd) ?? []), revenue]);
+    unitWeekday.set(wd, [...(unitWeekday.get(wd) ?? []), units]);
   }
   const activeDays = series.filter((v) => v > 0).length;
   const trend = slope(series);
   const overall = average(series);
   const recent = average(series.slice(-28));
-  const baseline = series.length ? recent * 0.6 + overall * 0.4 : 0;
+  const baseline = recent * 0.6 + overall * 0.4;
   const weekdayAvg = Array.from({ length: 7 }, (_, day) => average(weekday.get(day) ?? []));
+  const unitWeekdayAvg = Array.from({ length: 7 }, (_, day) => average(unitWeekday.get(day) ?? []));
   const factors = overall > 0 ? weekdayAvg.map((v) => Math.max(0.5, Math.min(1.7, v / overall))) : weekdayAvg.map(() => 1);
+  const unitFactors = average(unitSeries) > 0 ? unitWeekdayAvg.map((v) => Math.max(0.5, Math.min(1.7, v / average(unitSeries)))) : unitWeekdayAvg.map(() => 1);
+  const unitTrend = slope(unitSeries);
   let expectedRevenue = 0;
   let expectedUnits = 0;
-  const unitTrend = slope(unitSeries);
   for (let i = 1; i <= input.horizonDays; i++) {
     const day = new Date(now.getTime() + i * DAY);
-    expectedRevenue += Math.max(0, (baseline + trend * i) * (factors[lagosWeekday(day)] ?? 1));
-    expectedUnits += Math.max(0, average(unitSeries) + unitTrend * i);
+    const wd = lagosWeekday(day);
+    expectedRevenue += Math.max(0, (baseline + trend * i) * (factors[wd] ?? 1));
+    expectedUnits += Math.max(0, (average(unitSeries) + unitTrend * i) * (unitFactors[wd] ?? 1));
   }
   const confidenceBps = activeDays >= 60 ? 8000 : activeDays >= 28 ? 6500 : activeDays >= 14 ? 4500 : 2000;
-  const assumptions = `Trend-aware blend of the recent 28 days (${Math.round(recent)} minor units/day) and full ${input.sampleDays}-day average (${Math.round(overall)}/day), with weekday seasonality and zero-sales days included.`;
-  const limitations = "Projection is not a guarantee. Promotions, holidays, stockouts and market changes are not fully modelled; the confidence score reflects available history.";
-  const [row] = await db.insert(salesForecasts).values({ scopeType: "GLOBAL", periodStart: new Date(now.getTime() + DAY), periodEnd: new Date(now.getTime() + input.horizonDays * DAY), expectedRevenue: Math.round(expectedRevenue), expectedUnits: Math.round(expectedUnits), confidence: confidenceBps >= 7000 ? "HIGH" : confidenceBps >= 4500 ? "MEDIUM" : "LOW", method: "TREND_WEEKDAY_BLEND", assumptions, payload: { limitations, confidenceBps, sampleDays: input.sampleDays, historyDays: rows.length, activeDays }, generatedBy: actor.id }).returning();
-  const [rec] = await db.insert(aiRecommendations).values({ domain: "SALES", kind: "SALES_FORECAST", title: "Sales forecast review", summary: `Expected revenue ${(Math.round(expectedRevenue) / 100).toFixed(2)} and ${Math.round(expectedUnits)} units over ${input.horizonDays} days.`, recommendation: { forecastId: row!.id, expectedRevenue: Math.round(expectedRevenue), expectedUnits: Math.round(expectedUnits), horizonDays: input.horizonDays, assumptions, limitations }, confidenceBps, status: "PENDING", createdBy: actor.id }).returning();
+  const assumptions = `Base-currency revenue. Trend-aware blend of the recent 28 days (${Math.round(recent)} minor units/day) and full ${input.sampleDays}-day average (${Math.round(overall)}/day), with weekday seasonality and zero-sales days included.`;
+  const limitations = "Projection is not a guarantee. Promotions, holidays, stockouts, FX movements and market changes are not fully modelled; the confidence score reflects available history.";
+  const [row] = await db.insert(salesForecasts).values({ scopeType: scope.unrestricted ? "GLOBAL" : "BRANCH", scopeId: !scope.unrestricted && scope.branchIds.length === 1 ? scope.branchIds[0] ?? null : null, periodStart: new Date(now.getTime() + DAY), periodEnd: new Date(now.getTime() + input.horizonDays * DAY), expectedRevenue: Math.round(expectedRevenue), expectedUnits: Math.round(expectedUnits), confidence: confidenceBps >= 7000 ? "HIGH" : confidenceBps >= 4500 ? "MEDIUM" : "LOW", method: "TREND_WEEKDAY_BLEND_COMPLETE_CALENDAR", assumptions, payload: { baseCurrency: baseCurrency.code, limitations, confidenceBps, sampleDays: input.sampleDays, historyDays: activeDays, activeDays, branchIds: scope.branchIds }, generatedBy: actor.id }).returning();
+  const [rec] = await db.insert(aiRecommendations).values({ domain: "SALES", kind: "SALES_FORECAST", title: "Sales forecast review", summary: `Expected base-currency revenue ${formatMoney(Math.round(expectedRevenue), baseCurrency.code)} and ${Math.round(expectedUnits)} units over ${input.horizonDays} days.`, recommendation: { forecastId: row!.id, expectedRevenue: Math.round(expectedRevenue), expectedUnits: Math.round(expectedUnits), horizonDays: input.horizonDays, assumptions, limitations, baseCurrency: baseCurrency.code }, confidenceBps, status: "PENDING", createdBy: actor.id }).returning();
+  await audit({ actorId: actor.id, action: "ai.sales_advice_generated", entityType: "sales_forecast", entityId: row!.id, metadata: { horizonDays: input.horizonDays, sampleDays: input.sampleDays, expectedRevenue: Math.round(expectedRevenue), activeDays } });
   return { forecast: row!, recommendation: rec! };
 }
 

@@ -32,7 +32,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
     return new Intl.NumberFormat(locale, { style: "currency", currency }).format(converted / 100);
   };
   const [shippingState, setShippingState] = useState<{
-    forState: string;
+    forDestination: string;
     options: ShippingOption[];
     error: string | null;
   } | null>(null);
@@ -77,19 +77,20 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
   useEffect(() => {
     if (!state) return;
     const id = ++requestId.current;
-    void shippingOptionsAction(state).then((res) => {
+    const destinationKey = `${country}:${state}`;
+    void shippingOptionsAction(state, country).then((res) => {
       if (id !== requestId.current) return;
       if (res?.ok && res.data) {
         const keep = res.data.options.find((o) => o.id === getValues("shippingMethodId"));
         setValue("shippingMethodId", keep?.id ?? res.data.options[0]?.id ?? "", { shouldValidate: !!res.data.options.length });
         setShippingState({
-          forState: state,
+          forDestination: destinationKey,
           options: res.data.options,
-          error: res.data.options.length ? null : "We don't deliver to this state yet. Please contact us and we'll arrange it.",
+          error: res.data.options.length ? null : "We don't deliver to this destination yet. Please contact us and we'll arrange it.",
         });
       } else {
         setShippingState({
-          forState: state,
+          forDestination: destinationKey,
           options: [],
           error: res?.error ?? "Could not load delivery options.",
         });
@@ -97,9 +98,10 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
     });
   }, [state, country, setValue, getValues]);
 
-  const loadingOptions = Boolean(state) && shippingState?.forState !== state;
-  const options = shippingState?.forState === state ? shippingState.options : null;
-  const optionsError = shippingState?.forState === state ? shippingState.error : null;
+  const destinationKey = state ? `${country}:${state}` : "";
+  const loadingOptions = Boolean(state) && shippingState?.forDestination !== destinationKey;
+  const options = shippingState?.forDestination === destinationKey ? shippingState.options : null;
+  const optionsError = shippingState?.forDestination === destinationKey ? shippingState.error : null;
 
   const chooseAddress = (id: string) => {
     setAddressId(id);

@@ -10,6 +10,8 @@ import { getViewer } from "@/lib/viewer";
 import { latestReviews } from "@/services/account";
 import { listCategoryRecords, searchProducts, type ProductCardView } from "@/services/catalog";
 import { getSetting } from "@/services/settings";
+import { getStorefrontMoney } from "@/services/display-money";
+import { displayRateNote } from "@/lib/money";
 
 const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   screens: Smartphone, batteries: BatteryCharging, "charging-ports": Plug, "button-flex": ToggleLeft, cameras: Camera, audio: Volume2, components: Cpu, housing: SquareStack, "screen-protectors": ShieldCheck, accessories: Headphones, tools: Wrench,
@@ -37,9 +39,10 @@ function Section({ eyebrow, title, href, children }: { eyebrow: string; title: s
 export default async function HomePage() {
   const { pricing, user } = await getViewer();
   const list = (input: Parameters<typeof searchProducts>[0]) => searchProducts({ pageSize: 4, ...input }, pricing).then((r) => r.items);
-  const [categories, featured, best, fresh, offers, reviews, store] = await Promise.all([
-    listCategoryRecords(), list({ featured: true, sort: "popular", pageSize: 8 }), list({ sort: "popular" }), list({ sort: "newest" }), list({ onSale: true, sort: "popular" }), latestReviews(3), getSetting("store"),
+  const [categories, featured, best, fresh, offers, reviews, store, display] = await Promise.all([
+    listCategoryRecords(), list({ featured: true, sort: "popular", pageSize: 8 }), list({ sort: "popular" }), list({ sort: "newest" }), list({ onSale: true, sort: "popular" }), latestReviews(3), getSetting("store"), getStorefrontMoney(),
   ]);
+  const rateNote = displayRateNote(display);
   const hero: ProductCardView[] = featured.filter((p) => p.imageUrl).slice(0, 3);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -75,6 +78,7 @@ export default async function HomePage() {
                 <Sparkles className="size-4 text-gold" aria-hidden /> Find my part with AI
               </OpenChatButton>
             </div>
+            {rateNote ? <p className="mt-3 text-xs text-faint">{rateNote}</p> : null}
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6 text-sm">
               {[
                 ["Model-matched", "Compatibility checked per device"],
@@ -156,7 +160,7 @@ export default async function HomePage() {
 
       {featured.length ? (
         <Section eyebrow="Hand-picked" title="Featured parts" href="/products?featured=1">
-          <ProductGrid products={featured} priorityCount={2} />
+          <ProductGrid products={featured} priorityCount={2} display={display} />
         </Section>
       ) : null}
 
@@ -191,17 +195,17 @@ export default async function HomePage() {
 
       {best.length ? (
         <Section eyebrow="Most ordered" title="Best sellers" href="/products?sort=popular">
-          <ProductGrid products={best} />
+          <ProductGrid products={best} display={display} />
         </Section>
       ) : null}
       {fresh.length ? (
         <Section eyebrow="Just in" title="New arrivals" href="/products?sort=newest">
-          <ProductGrid products={fresh} />
+          <ProductGrid products={fresh} display={display} />
         </Section>
       ) : null}
       {offers.length ? (
         <Section eyebrow="Limited time" title="Special offers" href="/products?sale=1">
-          <ProductGrid products={offers} />
+          <ProductGrid products={offers} display={display} />
         </Section>
       ) : null}
 

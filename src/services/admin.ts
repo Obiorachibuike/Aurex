@@ -387,7 +387,7 @@ export async function getConversationAdmin(id: string) {
     db.select().from(aiMessages).where(and(eq(aiMessages.conversationId, id), inArray(aiMessages.role, ["user", "assistant", "agent"]))).orderBy(aiMessages.createdAt),
     db.select().from(aiToolExecutions).where(eq(aiToolExecutions.conversationId, id)).orderBy(aiToolExecutions.createdAt).limit(300),
     db.select().from(supportTickets).where(eq(supportTickets.conversationId, id)),
-    db.select({ number: orders.number, status: orders.status, total: orders.total }).from(orders).where(eq(orders.conversationId, id)),
+    db.select({ number: orders.number, status: orders.status, total: orders.total, currency: orders.currency }).from(orders).where(eq(orders.conversationId, id)),
   ]);
   return { ...conv, messages, tools, tickets, orders: convOrders };
 }

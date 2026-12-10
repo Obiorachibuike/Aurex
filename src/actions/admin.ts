@@ -321,8 +321,16 @@ export async function moderateReviewAction(_p: S, fd: FormData): Promise<S> {
 export async function saveZoneAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("settings.manage");
-    const states = bool(fd, "allOther") ? ["*"] : fd.getAll("states").map(String);
-    await saveZone({ name: str(fd, "name"), states, isActive: bool(fd, "isActive") }, actor.id, optStr(fd, "id"));
+    const countries = (str(fd, "countries") || "NG")
+      .split(",")
+      .map((c) => c.trim().toUpperCase())
+      .filter(Boolean);
+    const internationalStates = str(fd, "internationalStates")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const states = bool(fd, "allOther") ? ["*"] : [...fd.getAll("states").map(String), ...internationalStates];
+    await saveZone({ name: str(fd, "name"), countries: countries.length ? countries : ["NG"], states, isActive: bool(fd, "isActive") }, actor.id, optStr(fd, "id"));
     revalidatePath("/admin/shipping");
     return { message: "Delivery zone saved" };
   });

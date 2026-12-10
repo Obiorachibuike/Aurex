@@ -40,7 +40,7 @@ const orderRow = async (id: string) => (await db.select().from(orders).where(eq(
 
 describe("shopping cart", () => {
   it("persists items, recalculates totals on the server and enforces stock", async () => {
-    const { variant } = await makeProduct({ stock: 3, retail: 500_000 });
+    const { variant } = await makeProduct({ stock: 3, retail: 500_000, cost: 100_000 });
     const { cart, newGuestToken } = await getOrCreateCart({ guestToken: null });
     expect(newGuestToken).toBeTruthy();
     await addCartItem(cart.id, variant.id, 2);
@@ -49,6 +49,7 @@ describe("shopping cart", () => {
     const view = await getCartView(cart.id, RETAIL_CONTEXT);
     expect(view.totals.subtotal).toBe(1_000_000);
     expect(view.lines[0]).toMatchObject({ quantity: 2, unitPrice: 500_000, purchasable: true });
+    expect(view.lines[0]).not.toHaveProperty("costPrice");
     await expect(addCartItem(cart.id, variant.id, 2)).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
     await expect(setCartItemQuantity(cart.id, variant.id, 4)).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
     await setCartItemQuantity(cart.id, variant.id, 0);

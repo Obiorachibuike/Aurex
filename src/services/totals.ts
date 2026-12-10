@@ -45,13 +45,24 @@ export function computeShippingFee(method: ShippingMethodLike, ctx: { itemCount:
   return method.baseFee + method.perItemFee * Math.max(0, ctx.itemCount - 1);
 }
 
-export type ZoneLike = { id: string; states: string[]; isActive: boolean };
+export type ZoneLike = { id: string; states: string[]; isActive: boolean; countries?: string[] | null };
 
-/** Exact state match wins; otherwise the wildcard ("*") zone is used. */
-export function matchZone<Z extends ZoneLike>(zones: Z[], state: string): Z | null {
-  const active = zones.filter((z) => z.isActive);
+/**
+ * Matches a destination to a delivery zone.
+ *
+ * Country is resolved first: Nigerian zones must never accidentally serve a foreign address just
+ * because it has the same state name or matches a fallback state list. An absent country list means
+ * Nigeria, preserving the behaviour of zones created before international shipping existed.
+ */
+export function matchZone<Z extends ZoneLike>(zones: Z[], state: string, country = "NG"): Z | null {
+  const destination = (country.trim().toUpperCase() || "NG");
+  const eligible = zones.filter((z) => {
+    if (!z.isActive) return false;
+    const countries = z.countries?.length ? z.countries : ["NG"];
+    return countries.some((c) => c === "*" || c.trim().toUpperCase() === destination);
+  });
   const s = state.trim().toLowerCase();
-  return active.find((z) => z.states.some((x) => x.toLowerCase() === s)) ?? active.find((z) => z.states.includes("*")) ?? null;
+  return eligible.find((z) => z.states.some((x) => x.toLowerCase() === s)) ?? eligible.find((z) => z.states.includes("*")) ?? null;
 }
 
 export type TaxConfig = { ratePercent: number; pricesIncludeTax: boolean };

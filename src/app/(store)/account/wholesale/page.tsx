@@ -51,7 +51,7 @@ export default async function WholesaleAccountPage() {
                       <td><Link href={`/orders/${o.number}`} className="link font-mono">{o.number}</Link></td>
                       <td className="text-muted">{formatDate(o.createdAt)}</td>
                       <td><StatusBadge status={o.status} /></td>
-                      <td className="text-right tabular-nums">{formatMoney(o.total)}</td>
+                      <td className="text-right tabular-nums">{formatMoney(o.total, o.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

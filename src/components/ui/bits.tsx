@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AvalonMark } from "@/components/brand/avalon-mark";
 import { BRAND } from "@/lib/brand";
 import { cn, formatMoney } from "@/lib/utils";
+import { formatDisplayMoney, type MoneyDisplay } from "@/lib/money";
 
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   return (
@@ -34,12 +35,13 @@ export function ProductImage({ src, alt, sizes, priority, className }: { src: st
   return <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" className={cn("absolute inset-0 size-full object-cover", className)} />;
 }
 
-export function Price({ amount, compareAt, className, size = "md" }: { amount: number; compareAt?: number | null; className?: string; size?: "sm" | "md" | "lg" }) {
+export function Price({ amount, compareAt, className, size = "md", display }: { amount: number; compareAt?: number | null; className?: string; size?: "sm" | "md" | "lg"; display?: MoneyDisplay }) {
   const onSale = !!compareAt && compareAt > amount;
+  const money = (value: number) => (display ? formatDisplayMoney(value, display) : formatMoney(value));
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-2", className)}>
-      <span className={cn("font-semibold text-gold-bright tabular-nums", size === "lg" ? "text-3xl" : size === "sm" ? "text-sm" : "text-base")}>{formatMoney(amount)}</span>
-      {onSale ? <span className={cn("text-faint line-through tabular-nums", size === "lg" ? "text-base" : "text-xs")}>{formatMoney(compareAt)}</span> : null}
+      <span className={cn("font-semibold text-gold-bright tabular-nums", size === "lg" ? "text-3xl" : size === "sm" ? "text-sm" : "text-base")}>{money(amount)}</span>
+      {onSale ? <span className={cn("text-faint line-through tabular-nums", size === "lg" ? "text-base" : "text-xs")}>{money(compareAt)}</span> : null}
     </span>
   );
 }

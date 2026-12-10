@@ -336,7 +336,7 @@ export async function postSaleJournal(tx: DbOrTx, order: SaleOrderRow, opts: { b
 /** Weighted-average cost of the units sold on an order. */
 export async function costOfGoodsForOrder(tx: DbOrTx, orderId: string): Promise<number> {
   const rows = await tx
-    .select({ quantity: orderItems.quantity, cost: sql<number>`coalesce(${productVariants.costPrice}, 0)::int` })
+    .select({ quantity: orderItems.quantity, cost: sql<number>`coalesce(${orderItems.baseUnitCost}, ${productVariants.costPrice}, 0)::int` })
     .from(orderItems)
     .leftJoin(productVariants, eq(productVariants.id, orderItems.variantId))
     .where(eq(orderItems.orderId, orderId));
@@ -987,38 +987,55 @@ export async function listFinancialTransactions(opts: { kind?: "INCOME" | "EXPEN
  * It is derived from real records, never from a manually typed balance.
  */
 export async function getReceivablesSummary(branchId: string | null = null) {
-  const rows = await db
-    .select({
-      customerId: users.id,
-      name: users.name,
-      email: users.email,
-      creditLimit: sql<number | null>`cp.credit_limit`,
-      billed: sql<number>`coalesce(sum(${orders.total}), 0)::bigint`,
-      paid: sql<number>`coalesce(sum(case when ${payments.status} = 'SUCCESS' then ${payments.amount} else 0 end), 0)::bigint`,
-      manualPaid: sql<number>`coalesce((select sum(rp.amount) from ${receivablePayments} rp where rp.customer_id = ${users.id}), 0)::bigint`,
-      oldestUnpaid: sql<string | null>`min(case when ${orders.status} <> 'CANCELLED' then to_char(${orders.createdAt} at time zone 'Africa/Lagos', 'YYYY-MM-DD') end)`,
-    })
-    .from(orders)
-    .innerJoin(users, eq(users.id, orders.userId))
-    .leftJoin(sql`customer_profiles cp`, sql`cp.user_id = ${users.id}`)
-    .leftJoin(payments, eq(payments.orderId, orders.id))
-    .where(and(sql`${orders.status} not in ('CANCELLED')`, branchId ? eq(orders.branchId, branchId) : undefined))
-    .groupBy(users.id, sql`cp.credit_limit`)
-    .orderBy(desc(sql`coalesce(sum(${orders.total}), 0)`))
-    .limit(500);
+  const branchClause = branchId ? sql`and o.branch_id = ${branchId}::uuid` : sql``;
+  const result = await db.execute(sql`
+    select
+      u.id as "customerId",
+      u.name,
+      u.email,
+      cp.credit_limit as "creditLimit",
+      coalesce((
+        select sum(coalesce(o.base_total, o.total))
+        from orders o
+        where o.user_id = u.id and o.status <> 'CANCELLED' ${branchClause}
+      ), 0)::bigint as billed,
+      coalesce((
+        select sum(coalesce(
+          p.base_amount,
+          case when o.total > 0 then round(p.amount::numeric * coalesce(o.base_total, o.total)::numeric / o.total) else p.amount end
+        ))
+        from payments p
+        join orders o on o.id = p.order_id
+        where o.user_id = u.id and p.status = 'SUCCESS' ${branchClause}
+      ), 0)::bigint as paid,
+      coalesce((select sum(rp.amount) from receivable_payments rp where rp.customer_id = u.id), 0)::bigint as "manualPaid",
+      (select min(to_char(o.created_at at time zone 'Africa/Lagos', 'YYYY-MM-DD'))
+        from orders o
+        where o.user_id = u.id and o.status <> 'CANCELLED' ${branchClause}
+      ) as "oldestUnpaid"
+    from users u
+    left join customer_profiles cp on cp.user_id = u.id
+    where exists (
+      select 1 from orders o where o.user_id = u.id and o.status <> 'CANCELLED' ${branchClause}
+    )
+    order by billed desc
+    limit 500
+  `);
+  const rows = (result as unknown as { rows?: Record<string, unknown>[] }).rows ?? (result as unknown as Record<string, unknown>[]);
 
   const accounts = rows
     .map((r) => {
-      const outstanding = Math.max(0, Number(r.billed) - Number(r.paid) - Number(r.manualPaid ?? 0));
+      const outstanding = Math.max(0, Number(r.billed ?? 0) - Number(r.paid ?? 0) - Number(r.manualPaid ?? 0));
+      const oldestUnpaid = (r.oldestUnpaid as string | null) ?? null;
       return {
-        customerId: r.customerId,
-        name: r.name,
-        email: r.email,
-        creditLimit: r.creditLimit ?? null,
+        customerId: String(r.customerId),
+        name: String(r.name),
+        email: String(r.email),
+        creditLimit: r.creditLimit == null ? null : Number(r.creditLimit),
         outstanding,
-        limitExceeded: r.creditLimit != null && outstanding > r.creditLimit,
-        oldestUnpaid: r.oldestUnpaid,
-        overdueDays: r.oldestUnpaid ? Math.max(0, Math.floor((Date.now() - new Date(`${r.oldestUnpaid}T00:00:00+01:00`).getTime()) / 86_400_000) - 30) : 0,
+        limitExceeded: r.creditLimit != null && outstanding > Number(r.creditLimit),
+        oldestUnpaid,
+        overdueDays: oldestUnpaid ? Math.max(0, Math.floor((Date.now() - new Date(`${oldestUnpaid}T00:00:00+01:00`).getTime()) / 86_400_000) - 30) : 0,
       };
     })
     .filter((a) => a.outstanding > 0);

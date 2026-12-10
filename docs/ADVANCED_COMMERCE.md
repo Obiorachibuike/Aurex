@@ -84,7 +84,7 @@ conversations need `whatsapp.*` permissions.
 
 ## Scheduling and environment
 
-`vercel.json` invokes `GET /api/cron` every 15 minutes with the scheduler's bearer secret. The route:
+`vercel.json` invokes `GET /api/cron` daily at 03:00 UTC with the scheduler's bearer secret (Vercel Hobby does not permit sub-daily cron expressions). For 15-minute processing, use an external scheduler against the same endpoint. The route:
 
 - reconciles pending payments and releases expired stock reservations;
 - delivers queued email/WhatsApp notifications;

@@ -33,7 +33,7 @@ export default async function CustomerAdmin({ params }: { params: Promise<{ id: 
           <Section title={`Orders (${c.orders.length})`}>
             {c.orders.length ? (
               <div className="overflow-x-auto"><table className="table"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th></tr></thead><tbody>
-                {c.orders.map((o) => (<tr key={o.id}><td><Link href={`/admin/orders/${o.id}`} className="link font-mono text-xs">{o.number}</Link>{o.pricingTier === "WHOLESALE" ? <span className="badge badge-gold ml-2">Wholesale</span> : null}</td><td className="text-muted">{formatDate(o.createdAt)}</td><td><StatusBadge status={o.status} /></td><td className="text-right tabular-nums">{formatMoney(o.total)}</td></tr>))}
+                {c.orders.map((o) => (<tr key={o.id}><td><Link href={`/admin/orders/${o.id}`} className="link font-mono text-xs">{o.number}</Link>{o.pricingTier === "WHOLESALE" ? <span className="badge badge-gold ml-2">Wholesale</span> : null}</td><td className="text-muted">{formatDate(o.createdAt)}</td><td><StatusBadge status={o.status} /></td><td className="text-right tabular-nums">{formatMoney(o.total, o.currency)}</td></tr>))}
               </tbody></table></div>
             ) : <p className="p-5 text-sm text-muted">No orders yet.</p>}
           </Section>
