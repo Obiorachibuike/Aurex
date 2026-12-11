@@ -99,6 +99,34 @@
       "when": 1796888589220,
       "tag": "0013_order_item_cost_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797017466466,
+      "tag": "0014_customer_finance_inventory_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797017466467,
+      "tag": "0015_inventory_opening_movements",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797017466468,
+      "tag": "0016_immutable_financial_inventory_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797022710113,
+      "tag": "0017_bitter_namor",
+      "breakpoints": true
     }
   ]
 }

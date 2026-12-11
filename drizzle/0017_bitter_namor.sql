@@ -1,0 +1,1 @@
+ALTER TABLE "customer_returns" ADD COLUMN "stock_mode" text DEFAULT 'FULL' NOT NULL;

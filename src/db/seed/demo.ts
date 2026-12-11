@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
-import { brands, categories, coupons, customerGroups, customerProfiles, deviceModels, inventory, inventoryMovements, productCompatibility, productImages, productVariants, products, reviews, users, wholesalePriceRules } from "@/db/schema";
+import { brands, categories, coupons, customerGroups, customerProfiles, deviceModels, inventory, productCompatibility, productImages, productVariants, products, reviews, users, wholesalePriceRules } from "@/db/schema";
+import { seedOpeningMovementTx } from "@/services/inventory-ledger";
 import { slugify } from "@/lib/utils";
 import { createUser, setUserRole } from "@/services/auth";
 
@@ -96,7 +97,7 @@ export async function seedDemo(db: Db): Promise<void> {
     for (const [i, v] of p.variants.entries()) {
       const [variant] = await db.insert(productVariants).values({ productId: prod!.id, sku: v.sku, name: v.name ?? "Standard", attributes: v.attrs ?? {}, retailPrice: v.retail, compareAtPrice: v.compareAt ?? null, wholesalePrice: v.wholesale ?? null, minWholesaleQty: v.minQty ?? 1, isDefault: i === 0 }).returning();
       await db.insert(inventory).values({ variantId: variant!.id, onHand: v.stock, lowStockThreshold: 5 });
-      if (v.stock > 0) await db.insert(inventoryMovements).values({ variantId: variant!.id, type: "RECEIVE", quantity: v.stock, note: "Demo opening stock" });
+      if (v.stock > 0) await seedOpeningMovementTx(db, { variantId: variant!.id, quantity: v.stock, source: "DEMO_OPENING" });
     }
     const ids = p.devices.map((label) => {
       const id = deviceByLabel.get(label);

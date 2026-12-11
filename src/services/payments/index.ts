@@ -9,6 +9,7 @@ import { logInfo, reportError } from "@/lib/monitoring";
 import { postSaleJournal } from "../accounting";
 import { audit } from "../audit";
 import { commitReservation, commitWithoutReservation, releaseReservation } from "../inventory";
+import { ensureOrderChargeTx, postVerifiedGatewayPaymentTx, reverseOrderChargeTx } from "../customer-finance";
 import { notifyOrder, recordStatus, type OrderRow } from "../order-shared";
 import { getSetting } from "../settings";
 import { flutterwaveGateway } from "./flutterwave";
@@ -150,6 +151,10 @@ export async function applyVerification(reference: string, v: VerificationResult
       fxGainLoss = 0;
     }
     await tx.update(payments).set({ ...base, status: "SUCCESS", failureReason: null, fxGainLoss }).where(eq(payments.id, payment.id));
+    // Verified funds are posted once to the customer ledger, even when the callback and webhook
+    // both arrive. This never creates another sale or stock deduction.
+    await ensureOrderChargeTx(tx, order, { branchId: order.branchId });
+    await postVerifiedGatewayPaymentTx(tx, { ...payment, ...base, fxGainLoss, baseAmount: payment.baseAmount, status: "SUCCESS" }, order);
 
     if (order.status === "AWAITING_PAYMENT" || order.status === "PENDING") {
       await commitReservation(tx, order.id);
@@ -232,6 +237,7 @@ export async function handleWebhook(provider: ProviderKey, rawBody: string, head
 /** Cancels an unpaid order and frees its stock. Caller must have locked the order row. */
 export async function cancelUnpaidOrderTx(tx: DbOrTx, order: OrderRow, note: string, actorId: string | null, notify = true): Promise<void> {
   if (order.inventoryState === "RESERVED") await releaseReservation(tx, order.id);
+  await reverseOrderChargeTx(tx, order.id, actorId, "Order cancelled before payment");
   await tx.update(payments).set({ status: "ABANDONED", failureReason: "Order cancelled before payment" }).where(and(eq(payments.orderId, order.id), eq(payments.status, "PENDING")));
   const voided = await tx.update(couponRedemptions).set({ voidedAt: new Date() }).where(and(eq(couponRedemptions.orderId, order.id), sql`${couponRedemptions.voidedAt} is null`)).returning({ couponId: couponRedemptions.couponId });
   for (const v of voided) await tx.update(coupons).set({ usedCount: sql`greatest(${coupons.usedCount} - 1, 0)` }).where(eq(coupons.id, v.couponId));

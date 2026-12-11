@@ -1,13 +1,14 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { brands, categories, categoryBrands, coupons, deviceModels, inventory, inventoryMovements, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
+import { brands, categories, categoryBrands, coupons, deviceModels, inventory, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { escapeLike, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
 import { allocateSku, assertValidSku, deriveSkuPrefix, normalizeSkuPrefix } from "./sku";
+import { seedOpeningMovementTx } from "./inventory-ledger";
 
 /* All money inputs are integer minor units (kobo); forms convert from naira before calling. */
 const money = z.number().int().positive().max(2_000_000_000);
@@ -165,7 +166,7 @@ export async function saveProduct(raw: ProductInput, actorId: string | null, pro
           variantId = created!.id;
           const opening = v.stock ?? 0;
           await tx.insert(inventory).values({ variantId, onHand: opening, lowStockThreshold: v.lowStockThreshold });
-          if (opening > 0) await tx.insert(inventoryMovements).values({ variantId, type: "RECEIVE", quantity: opening, note: "Opening stock", actorId });
+          if (opening > 0) await seedOpeningMovementTx(tx, { variantId, quantity: opening, actorId, source: "PRODUCT_EDITOR" });
           await tx.insert(priceHistory).values({ variantId, retailPrice: values.retailPrice, wholesalePrice: values.wholesalePrice, changedBy: actorId });
         }
         keep.add(variantId);

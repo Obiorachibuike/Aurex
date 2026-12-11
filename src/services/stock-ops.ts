@@ -18,6 +18,7 @@ import {
 import { randomToken } from "@/lib/crypto";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
+import { applyNetworkMovementTx, movementIdempotencyKey, recordInventoryMovementTx } from "./inventory-ledger";
 import { applyLocationStockTx } from "./warehouse-ops";
 
 /**
@@ -60,18 +61,6 @@ export async function addWarehouseStock(
       .returning();
     if (!row) throw new AppError(`Stock record for warehouse could not be created.`, "WAREHOUSE_STOCK_ROW_MISSING", 500);
     if (good + damaged !== 0) {
-      await tx.insert(inventoryMovements).values({
-        variantId: line.variantId,
-        type: meta.type === "TRANSFER_IN" ? "TRANSFER" : meta.type,
-        quantity: good + damaged,
-        orderId: meta.orderId ?? null,
-        warehouseId,
-        locationId: line.locationId ?? null,
-        referenceType: meta.referenceType ?? null,
-        referenceId: meta.referenceId ?? null,
-        note: meta.note,
-        actorId: meta.actorId,
-      });
       if (line.locationId) {
         await applyLocationStockTx(tx, warehouseId, {
           variantId: line.variantId,
@@ -96,7 +85,7 @@ export async function removeWarehouseStock(
   tx: DbOrTx,
   warehouseId: string,
   lines: StockDelta[],
-  meta: { type: "SALE" | "TRANSFER_OUT" | "ADJUST"; note: string; actorId: string | null; orderId?: string | null },
+  _meta: { type: "SALE" | "TRANSFER_OUT" | "ADJUST"; note: string; actorId: string | null; orderId?: string | null },
 ) {
   for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
     await ensureStockRow(tx, warehouseId, line.variantId);
@@ -123,27 +112,28 @@ export async function removeWarehouseStock(
       .update(warehouseStock)
       .set({ onHand: sql`${warehouseStock.onHand} - ${line.quantity}` })
       .where(and(eq(warehouseStock.warehouseId, warehouseId), eq(warehouseStock.variantId, line.variantId)));
-    await tx.insert(inventoryMovements).values({
-      variantId: line.variantId,
-      type: meta.type === "TRANSFER_OUT" ? "TRANSFER" : meta.type,
-      quantity: -line.quantity,
-      orderId: meta.orderId ?? null,
-      warehouseId,
-      note: meta.note,
-      actorId: meta.actorId,
-    });
   }
 }
 
-export async function markWarehouseStockDamaged(tx: DbOrTx, warehouseId: string, variantId: string, quantity: number, meta: { note: string; actorId: string | null }) {
+export async function markWarehouseStockDamaged(tx: DbOrTx, warehouseId: string, variantId: string, quantity: number, _meta: { note: string; actorId: string | null }) {
   if (quantity <= 0) return;
+  const [current] = await tx
+    .select()
+    .from(warehouseStock)
+    .where(and(eq(warehouseStock.warehouseId, warehouseId), eq(warehouseStock.variantId, variantId)))
+    .for("update")
+    .limit(1);
+  if (!current) throw new AppError("That warehouse has no stock record for this product.", "WAREHOUSE_STOCK_ROW_MISSING", 404);
+  const available = current.onHand - current.reserved - current.damaged;
+  if (quantity > available) {
+    throw new AppError(`Only ${Math.max(0, available)} unit(s) are available to mark damaged at this warehouse.`, "WAREHOUSE_INSUFFICIENT_STOCK", 409, { available: Math.max(0, available) });
+  }
   const [row] = await tx
     .update(warehouseStock)
     .set({ damaged: sql`${warehouseStock.damaged} + ${quantity}` })
     .where(and(eq(warehouseStock.warehouseId, warehouseId), eq(warehouseStock.variantId, variantId)))
     .returning();
   if (!row) throw new AppError("That warehouse has no stock record for this product.", "WAREHOUSE_STOCK_ROW_MISSING", 404);
-  await tx.insert(inventoryMovements).values({ variantId, type: "ADJUST", quantity: 0, warehouseId, note: meta.note, actorId: meta.actorId });
 }
 
 /* ─────────────────────────── Stock transfers ─────────────────────────── */
@@ -244,7 +234,14 @@ async function loadTransfer(tx: DbOrTx, id: string) {
     .innerJoin(productVariants, eq(productVariants.id, stockTransferItems.variantId))
     .innerJoin(sql`products p`, sql`p.id = ${productVariants.productId}`)
     .where(eq(stockTransferItems.transferId, id));
-  return { transfer, items };
+  const [fromWarehouse, toWarehouse] = await Promise.all([
+    tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, transfer.fromWarehouseId)).limit(1),
+    tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, transfer.toWarehouseId)).limit(1),
+  ]);
+  return {
+    transfer: { ...transfer, fromBranchId: fromWarehouse[0]?.branchId ?? null, toBranchId: toWarehouse[0]?.branchId ?? null },
+    items,
+  };
 }
 
 export async function getTransfer(id: string) {
@@ -280,6 +277,24 @@ export async function dispatchTransfer(id: string, actorId: string | null) {
       items.map((i) => ({ variantId: i.variantId, quantity: i.quantity, productName: i.productName })),
       { type: "TRANSFER_OUT", note: `Transferred out on ${transfer.reference}`, actorId },
     );
+    for (const item of items) {
+      await recordInventoryMovementTx(tx, {
+        variantId: item.variantId,
+        type: "TRANSFER",
+        quantity: 0,
+        physicalQuantity: -item.quantity,
+        warehouseId: transfer.fromWarehouseId,
+        branchId: transfer.fromBranchId ?? null,
+        transferId: transfer.id,
+        referenceType: "STOCK_TRANSFER",
+        referenceId: transfer.id,
+        transactionRef: `TRANSFER:${transfer.id}`,
+        idempotencyKey: movementIdempotencyKey("transfer-out", transfer.id, item.id),
+        note: `Dispatched on ${transfer.reference} — in transit`,
+        actorId,
+        effect: "NONE",
+      });
+    }
     const [row] = await tx.update(stockTransfers).set({ status: "IN_TRANSIT", dispatchedAt: new Date(), dispatchedBy: actorId }).where(eq(stockTransfers.id, id)).returning();
     await audit({ actorId, action: "stock_transfer.dispatch", entityType: "stock_transfer", entityId: id, metadata: { reference: transfer.reference } }, tx);
     return row!;
@@ -325,6 +340,7 @@ export async function receiveTransfer(id: string, raw: unknown, actorId: string 
         .update(stockTransferItems)
         .set({ receivedQuantity: sql`${stockTransferItems.receivedQuantity} + ${line.received}`, damagedQuantity: sql`${stockTransferItems.damagedQuantity} + ${line.damaged}` })
         .where(eq(stockTransferItems.id, line.itemId));
+      const receiptEventId = crypto.randomUUID();
       if (line.received + line.damaged > 0) {
         await addWarehouseStock(tx, transfer.toWarehouseId, [{ variantId: item.variantId, quantity: line.received + line.damaged, damaged: line.damaged }], {
           type: "TRANSFER_IN",
@@ -332,15 +348,41 @@ export async function receiveTransfer(id: string, raw: unknown, actorId: string 
           actorId,
         });
       }
-      // A transfer never changes the network sellable total, but units that arrive damaged stop being
-      // sellable, so the sellable counter must drop by exactly the damaged count.
-      if (line.damaged > 0) {
-        await tx.update(inventory).set({ onHand: sql`greatest(0, ${inventory.onHand} - ${line.damaged})` }).where(eq(inventory.variantId, item.variantId));
-        await tx.insert(inventoryMovements).values({
+      if (line.received > 0) {
+        const [outbound] = await tx.select({ id: inventoryMovements.id }).from(inventoryMovements).where(eq(inventoryMovements.idempotencyKey, movementIdempotencyKey("transfer-out", transfer.id, item.id))).limit(1);
+        await recordInventoryMovementTx(tx, {
           variantId: item.variantId,
-          type: "ADJUST",
-          quantity: -line.damaged,
+          type: "TRANSFER",
+          quantity: 0,
+          physicalQuantity: line.received,
           warehouseId: transfer.toWarehouseId,
+          branchId: transfer.toBranchId ?? null,
+          transferId: transfer.id,
+          counterpartMovementId: outbound?.id ?? null,
+          referenceType: "STOCK_TRANSFER",
+          referenceId: transfer.id,
+          transactionRef: `TRANSFER:${transfer.id}`,
+          idempotencyKey: movementIdempotencyKey("transfer-in", transfer.id, item.id, receiptEventId),
+          note: `Received on ${transfer.reference}`,
+          actorId,
+          effect: "NONE",
+        });
+      }
+      // A transfer never changes the network sellable total, but units that arrive damaged stop being
+      // sellable. The physical units are recorded at the destination, while sellable stock drops.
+      if (line.damaged > 0) {
+        await applyNetworkMovementTx(tx, {
+          variantId: item.variantId,
+          type: "DAMAGE",
+          quantity: -line.damaged,
+          physicalQuantity: line.damaged,
+          warehouseId: transfer.toWarehouseId,
+          branchId: transfer.toBranchId ?? null,
+          transferId: transfer.id,
+          referenceType: "STOCK_TRANSFER",
+          referenceId: transfer.id,
+          transactionRef: `TRANSFER:${transfer.id}`,
+          idempotencyKey: movementIdempotencyKey("transfer-damaged", transfer.id, item.id, receiptEventId),
           note: `${line.damaged} damaged unit(s) on ${transfer.reference}`,
           actorId,
         });
@@ -422,12 +464,19 @@ export async function adjustStockWithAudit(raw: unknown, actorId: string | null)
     if (next < (inv?.reserved ?? 0)) {
       throw new AppError(`${inv?.reserved ?? 0} unit(s) are reserved by unpaid orders; stock cannot go below that.`, "ADJUSTMENT_BELOW_RESERVED", 409);
     }
-    await tx.update(inventory).set({ onHand: next, lowStockNotifiedAt: null }).where(eq(inventory.variantId, v.variantId));
-    await tx.insert(inventoryMovements).values({
+    // Physical and sellable counters both drop for damage/loss/write-offs. Damage is additionally
+    // flagged at the warehouse so staff can identify the affected units.
+    const physicalDelta = v.warehouseId ? delta : 0;
+    await applyNetworkMovementTx(tx, {
       variantId: v.variantId,
-      type: v.type === "RETURN" ? "RETURN" : "ADJUST",
+      type: v.type === "RETURN" ? "RETURN" : v.type,
       quantity: delta,
+      physicalQuantity: physicalDelta,
       warehouseId: v.warehouseId ?? null,
+      branchId: v.branchId ?? null,
+      referenceType: v.referenceType ?? "STOCK_ADJUSTMENT",
+      referenceId: v.referenceId ?? null,
+      idempotencyKey: movementIdempotencyKey("stock-adjustment", v.variantId, Date.now(), Math.random()),
       note: `${v.type}: ${v.reason}`,
       actorId,
     });
@@ -591,8 +640,19 @@ export async function restockToSellablePool(tx: DbOrTx, orderId: string, actorId
   const lines = await tx.select({ variantId: orderItems.variantId, quantity: orderItems.quantity, productName: orderItems.productName, productId: orderItems.productId }).from(orderItems).where(eq(orderItems.orderId, orderId));
   for (const l of lines) {
     if (!l.variantId) continue;
-    await tx.update(inventory).set({ onHand: sql`${inventory.onHand} + ${l.quantity}` }).where(eq(inventory.variantId, l.variantId));
-    await tx.insert(inventoryMovements).values({ variantId: l.variantId, type: "RETURN", quantity: l.quantity, orderId, actorId, note: "Restocked after refund" });
-    if (l.productId) await tx.update(products).set({ soldCount: sql`greatest(${products.soldCount} - ${l.quantity}, 0)` }).where(eq(products.id, l.productId));
+    const movement = await applyNetworkMovementTx(tx, {
+      variantId: l.variantId,
+      type: "RETURN",
+      quantity: l.quantity,
+      physicalQuantity: l.quantity,
+      orderId,
+      actorId,
+      note: "Restocked after refund",
+      referenceType: "ORDER",
+      referenceId: orderId,
+      transactionRef: `ORDER:${orderId}`,
+      idempotencyKey: movementIdempotencyKey("refund-restock", orderId, l.variantId),
+    });
+    if (movement.inserted && l.productId) await tx.update(products).set({ soldCount: sql`greatest(${products.soldCount} - ${l.quantity}, 0)` }).where(eq(products.id, l.productId));
   }
 }

@@ -6,7 +6,6 @@ import {
   categories,
   deviceModels,
   inventory,
-  inventoryMovements,
   orderItems,
   priceHistory,
   productCompatibility,
@@ -26,6 +25,7 @@ import { clearCatalogCache } from "./catalog";
 import { allocateSku, deriveSkuPrefix } from "./sku";
 import { MAX_ORDER_TOTAL } from "./totals";
 import { parseImportBuffer, type SupportedImportFormat } from "./product-import-parsers";
+import { movementIdempotencyKey, recordInventoryMovementTx, seedOpeningMovementTx } from "./inventory-ledger";
 
 import {
   IMPORT_TARGET_FIELDS,
@@ -868,12 +868,11 @@ async function applyImportRowTx(
     });
 
     if (data.stock > 0) {
-      await tx.insert(inventoryMovements).values({
+      await seedOpeningMovementTx(tx, {
         variantId: createdVariant!.id,
-        type: "RECEIVE",
         quantity: data.stock,
         actorId,
-        note: `Bulk import (${batch.fileName})`,
+        source: `PRODUCT_IMPORT:${batch.id}`,
       });
     }
 
@@ -990,12 +989,19 @@ async function applyImportRowTx(
       .set({ onHand: targetOnHand, lowStockThreshold: data.lowStockThreshold })
       .where(eq(inventory.variantId, existing.variant.id));
     if (stockDelta !== 0) {
-      await tx.insert(inventoryMovements).values({
+      await recordInventoryMovementTx(tx, {
         variantId: existing.variant.id,
         type: stockDelta > 0 ? "RECEIVE" : "ADJUST",
         quantity: stockDelta,
+        physicalQuantity: stockDelta,
         actorId,
+        referenceType: "PRODUCT_IMPORT",
+        referenceId: batch.id,
+        transactionRef: `IMPORT:${batch.id}`,
+        idempotencyKey: movementIdempotencyKey("import-update", batch.id, row.id),
         note: `Bulk import update (${batch.fileName})`,
+        beforeQuantity: existingInv.onHand,
+        afterQuantity: targetOnHand,
       });
     }
   } else if (data.stockProvided && !existingInv) {
@@ -1006,12 +1012,19 @@ async function applyImportRowTx(
       lowStockThreshold: data.lowStockThreshold,
     });
     if (stockDelta > 0) {
-      await tx.insert(inventoryMovements).values({
+      await recordInventoryMovementTx(tx, {
         variantId: existing.variant.id,
         type: "RECEIVE",
         quantity: stockDelta,
+        physicalQuantity: stockDelta,
         actorId,
+        referenceType: "PRODUCT_IMPORT",
+        referenceId: batch.id,
+        transactionRef: `IMPORT:${batch.id}`,
+        idempotencyKey: movementIdempotencyKey("import-create-stock", batch.id, row.id),
         note: `Bulk import update (${batch.fileName})`,
+        beforeQuantity: 0,
+        afterQuantity: data.stock,
       });
     }
   } else if (existingInv && data.lowStockThreshold !== existingInv.lowStockThreshold) {
@@ -1226,12 +1239,19 @@ export async function rollbackImportBatch(batchId: string, actorId: string) {
         if (inv && inv.onHand > inv.reserved) {
           const removeQty = inv.onHand - inv.reserved;
           await tx.update(inventory).set({ onHand: inv.reserved }).where(eq(inventory.variantId, r.variantId));
-          await tx.insert(inventoryMovements).values({
+          await recordInventoryMovementTx(tx, {
             variantId: r.variantId,
             type: "ADJUST",
             quantity: -removeQty,
+            physicalQuantity: -removeQty,
             actorId,
+            referenceType: "PRODUCT_IMPORT_ROLLBACK",
+            referenceId: batch.id,
+            transactionRef: `IMPORT:${batch.id}:ROLLBACK`,
+            idempotencyKey: movementIdempotencyKey("import-rollback-created", batch.id, r.id),
             note: `Rollback of import batch (${batch.fileName})`,
+            beforeQuantity: inv.onHand,
+            afterQuantity: inv.reserved,
           });
         }
 
@@ -1287,12 +1307,19 @@ export async function rollbackImportBatch(batchId: string, actorId: string) {
             const delta = target - inv.onHand;
             await tx.update(inventory).set({ onHand: target }).where(eq(inventory.variantId, r.variantId));
             if (delta !== 0) {
-              await tx.insert(inventoryMovements).values({
+              await recordInventoryMovementTx(tx, {
                 variantId: r.variantId,
                 type: "ADJUST",
                 quantity: delta,
+                physicalQuantity: delta,
                 actorId,
+                referenceType: "PRODUCT_IMPORT_ROLLBACK",
+                referenceId: batch.id,
+                transactionRef: `IMPORT:${batch.id}:ROLLBACK`,
+                idempotencyKey: movementIdempotencyKey("import-rollback-updated", batch.id, r.id),
                 note: `Rollback of import batch (${batch.fileName})`,
+                beforeQuantity: inv.onHand,
+                afterQuantity: target,
               });
             }
           }

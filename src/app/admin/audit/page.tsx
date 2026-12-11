@@ -18,18 +18,26 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
       <SearchForm action="/admin/audit" q={sp.q} placeholder="Action, record or staff email" />
       <div className="panel overflow-x-auto">
         <table className="table">
-          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Reason</th><th>Changes</th></tr></thead>
           <tbody>
-            {r.rows.map(({ log: l, actor, actorEmail }) => (
-              <tr key={l.id}>
-                <td className="whitespace-nowrap text-muted">{formatDate(l.createdAt, true)}</td>
-                <td>{actor ?? "System"}<div className="text-xs text-faint">{actorEmail}</div></td>
-                <td><span className="badge font-mono">{l.action}</span></td>
-                <td className="text-xs text-muted">{l.entityType}{l.entityId ? <span className="block max-w-40 truncate font-mono text-faint">{l.entityId}</span> : null}</td>
-                <td className="max-w-md text-xs text-faint"><span className="line-clamp-2 break-all">{l.metadata ? JSON.stringify(l.metadata) : ""}</span></td>
-              </tr>
-            ))}
-            {!r.rows.length ? <tr><td colSpan={5} className="py-10 text-center text-muted">No entries.</td></tr> : null}
+            {r.rows.map(({ log: l, actor, actorEmail }) => {
+              const detail = {
+                ...(l.oldValues ? { old: l.oldValues } : {}),
+                ...(l.newValues ? { new: l.newValues } : {}),
+                ...(l.metadata && Object.keys(l.metadata).length ? { metadata: l.metadata } : {}),
+              };
+              return (
+                <tr key={l.id}>
+                  <td className="whitespace-nowrap text-muted">{formatDate(l.createdAt, true)}</td>
+                  <td>{actor ?? "System"}<div className="text-xs text-faint">{actorEmail}</div></td>
+                  <td><span className="badge font-mono">{l.action}</span>{l.transactionRef ? <div className="mt-1 max-w-36 truncate font-mono text-[10px] text-faint">{l.transactionRef}</div> : null}</td>
+                  <td className="text-xs text-muted">{l.entityType}{l.entityId ? <span className="block max-w-40 truncate font-mono text-faint">{l.entityId}</span> : null}</td>
+                  <td className="max-w-48 text-xs text-faint">{l.reason ?? "—"}</td>
+                  <td className="max-w-md text-xs text-faint"><span className="line-clamp-3 break-all">{Object.keys(detail).length ? JSON.stringify(detail) : ""}</span></td>
+                </tr>
+              );
+            })}
+            {!r.rows.length ? <tr><td colSpan={6} className="py-10 text-center text-muted">No entries.</td></tr> : null}
           </tbody>
         </table>
       </div>

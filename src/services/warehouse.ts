@@ -5,7 +5,6 @@ import {
   cycleCountLines,
   cycleCounts,
   inventory,
-  inventoryMovements,
   locationStock,
   orderItems,
   orders,
@@ -23,6 +22,7 @@ import {
   warehouseStock,
   warehouseZones,
 } from "@/db/schema";
+import { recordInventoryMovementTx } from "./inventory-ledger";
 import { randomToken } from "@/lib/crypto";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { audit } from "./audit";
@@ -384,6 +384,7 @@ export async function dispatchPickList(id: string, actor: SessionUser, input: { 
     if (list.status === "DISPATCHED") return list;
     if (list.status !== "PACKED") throw new AppError("Pack and verify the pick list before dispatch.", "PICK_NOT_PACKED", 409);
     const items = await tx.select().from(pickListItems).where(eq(pickListItems.pickListId, id));
+    const [warehouse] = await tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, list.warehouseId)).limit(1);
     for (const item of items) {
       const [ws] = await tx.select().from(warehouseStock).where(and(eq(warehouseStock.warehouseId, list.warehouseId), eq(warehouseStock.variantId, item.variantId))).for("update");
       const available = ws ? ws.onHand - ws.reserved - ws.damaged : 0;
@@ -391,7 +392,23 @@ export async function dispatchPickList(id: string, actor: SessionUser, input: { 
       await tx.update(warehouseStock).set({ onHand: ws.onHand - item.quantity, updatedAt: new Date() }).where(and(eq(warehouseStock.warehouseId, list.warehouseId), eq(warehouseStock.variantId, item.variantId)));
       await tx.update(pickListItems).set({ status: "PACKED" }).where(eq(pickListItems.id, item.id));
       if (item.locationId) await consumeLocationStockTx(tx, list.warehouseId, { variantId: item.variantId, locationId: item.locationId, quantity: item.quantity, referenceType: "PICK_LIST", referenceId: id, note: `Dispatched on ${list.number}` }, actor.id, false);
-      await tx.insert(inventoryMovements).values({ variantId: item.variantId, type: "SALE", quantity: -item.quantity, warehouseId: list.warehouseId, locationId: item.locationId, referenceType: "PICK_LIST", referenceId: id, note: `Picked, packed and dispatched on ${list.number}`, actorId: actor.id });
+      await recordInventoryMovementTx(tx, {
+        variantId: item.variantId,
+        type: "SALE",
+        quantity: 0,
+        physicalQuantity: -item.quantity,
+        warehouseId: list.warehouseId,
+        branchId: warehouse?.branchId ?? null,
+        locationId: item.locationId,
+        referenceType: "PICK_LIST",
+        referenceId: id,
+        transactionRef: `PICK:${list.id}`,
+        idempotencyKey: `pick-dispatch:${id}:${item.id}`,
+        note: `Picked, packed and dispatched on ${list.number}`,
+        actorId: actor.id,
+        beforeQuantity: ws.onHand,
+        afterQuantity: ws.onHand - item.quantity,
+      });
     }
     const [row] = await tx.update(pickLists).set({ status: "DISPATCHED", dispatchedBy: actor.id, dispatchedAt: new Date(), carrier: input.carrier || null, trackingNumber: input.trackingNumber || null }).where(eq(pickLists.id, id)).returning();
     await audit({ actorId: actor.id, action: "warehouse.dispatched", entityType: "pick_list", entityId: id, metadata: { number: list.number, orderId: list.orderId, carrier: input.carrier } }, tx);
@@ -550,6 +567,7 @@ export async function approveCycleCount(id: string, actor: SessionUser, approve:
       return row!;
     }
     const lines = await tx.select().from(cycleCountLines).where(eq(cycleCountLines.cycleCountId, id));
+    const [warehouse] = await tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, count.warehouseId)).limit(1);
     let posted = 0;
     for (const line of lines) {
       if (line.countedQuantity == null || line.countedQuantity === line.expectedQuantity) continue;
@@ -564,7 +582,23 @@ export async function approveCycleCount(id: string, actor: SessionUser, approve:
       if (!inv || inv.onHand + variance < inv.reserved) throw new AppError("The count would reduce network stock below reserved units.", "CYCLE_COUNT_NEGATIVE", 409);
       await tx.update(inventory).set({ onHand: inv.onHand + variance, lowStockNotifiedAt: null }).where(eq(inventory.variantId, line.variantId));
       await applyCountVarianceToLocations(tx, { warehouseId: count.warehouseId, variantId: line.variantId, variance, locationId: line.locationId });
-      await tx.insert(inventoryMovements).values({ variantId: line.variantId, type: "ADJUST", quantity: variance, warehouseId: count.warehouseId, locationId: line.locationId, referenceType: "CYCLE_COUNT", referenceId: id, note: `Approved cycle count ${count.number}: expected ${line.expectedQuantity}, counted ${line.countedQuantity}`, actorId: actor.id });
+      await recordInventoryMovementTx(tx, {
+        variantId: line.variantId,
+        type: "COUNT",
+        quantity: variance,
+        physicalQuantity: variance,
+        warehouseId: count.warehouseId,
+        branchId: warehouse?.branchId ?? null,
+        locationId: line.locationId,
+        referenceType: "CYCLE_COUNT",
+        referenceId: id,
+        transactionRef: `COUNT:${count.id}`,
+        idempotencyKey: `cycle-count:${id}:${line.id}`,
+        note: `Approved cycle count ${count.number}: expected ${line.expectedQuantity}, counted ${line.countedQuantity}`,
+        actorId: actor.id,
+        beforeQuantity: inv.onHand,
+        afterQuantity: inv.onHand + variance,
+      });
       posted++;
     }
     const [row] = await tx.update(cycleCounts).set({ status: "APPROVED", approvedAt: new Date(), approvedBy: actor.id, note: note ?? count.note }).where(eq(cycleCounts.id, id)).returning();

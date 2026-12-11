@@ -26,6 +26,14 @@ const BASE_PERMISSIONS = {
   "finance.manage": "Record income, expenses and post accounting journal entries",
   "finance.reconcile": "Run payment provider reconciliation",
   "ai.analyst": "Ask the AI business analyst questions about business data",
+  "customer_finance.view": "View customer financial accounts, debt and statements",
+  "customer_finance.manage": "Record customer charges, credits, adjustments and opening balances",
+  "customer_finance.payments": "Record customer payments and allocate them to invoices",
+  "customer_finance.refunds": "Approve financial refunds and reverse customer ledger entries",
+  "customer_finance.reconcile": "Run customer ledger reconciliation and repair cached balances",
+  "customer_finance.export": "Export customer debt, ledger and statement reports",
+  "inventory.reconcile": "Run inventory reconciliation and post correction movements",
+  "inventory.returns": "Approve, receive and restock customer returns",
 } as const;
 
 const ADVANCED_RESOURCES = [
@@ -95,7 +103,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     name: "Cashier",
     description: "Creates in-store sales using the shared product catalogue and inventory",
     isStaff: true,
-    permissions: ["admin.access", "pos.access", "pos.checkout", "pos.shift"],
+    permissions: ["admin.access", "pos.access", "pos.checkout", "pos.shift", "customer_finance.view", "customer_finance.payments"],
   },
   branch_manager: {
     name: "Branch manager",
@@ -106,25 +114,26 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "procurement.manage", "goods.receive", "pos.access", "pos.checkout", "pos.shift", "finance.view", "audit.view", "ai.analyst",
       "warehouses.view", "warehouses.create", "warehouses.edit", "inventory.view", "inventory.create", "inventory.edit", "inventory.export",
       "transfers.view", "transfers.create", "transfers.edit", "documents.view", "documents.create", "marketing.view", "ai.view",
+      "customer_finance.view", "customer_finance.manage", "customer_finance.payments", "customer_finance.refunds", "customer_finance.reconcile", "customer_finance.export", "inventory.reconcile", "inventory.returns",
     ],
   },
   inventory_manager: {
     name: "Inventory manager",
     description: "Manages catalogue and stock",
     isStaff: true,
-    permissions: ["admin.access", "products.manage", "inventory.manage", "inventory.transfer", "procurement.manage", "goods.receive", "branches.manage", "orders.view", "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.manage", "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export", "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "documents.view", "documents.create"],
+    permissions: ["admin.access", "products.manage", "inventory.manage", "inventory.transfer", "procurement.manage", "goods.receive", "branches.manage", "orders.view", "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.manage", "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export", "inventory.reconcile", "inventory.returns", "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "documents.view", "documents.create"],
   },
   warehouse_staff: {
     name: "Warehouse staff",
     description: "Handles stock receiving, picking and warehouse operations",
     isStaff: true,
-    permissions: ["admin.access", "inventory.manage", "inventory.transfer", "goods.receive", "orders.view", "warehouses.view", "inventory.view", "inventory.create", "inventory.edit", "transfers.view", "transfers.create", "transfers.edit", "documents.view"],
+    permissions: ["admin.access", "inventory.manage", "inventory.transfer", "goods.receive", "orders.view", "warehouses.view", "inventory.view", "inventory.create", "inventory.edit", "inventory.returns", "transfers.view", "transfers.create", "transfers.edit", "documents.view"],
   },
   sales_manager: {
     name: "Sales manager",
     description: "Manages orders, customers and sales performance",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "pos.access", "pos.checkout", "pos.shift", "branches.manage", "finance.view", "audit.view", "documents.view", "documents.create", "documents.export", "whatsapp.view", "whatsapp.create", "marketing.view", "ai.view"],
+    permissions: ["admin.access", "orders.view", "orders.manage", "customers.view", "customers.manage", "payments.manage", "pos.access", "pos.checkout", "pos.shift", "finance.view", "audit.view", "documents.view", "documents.create", "documents.export", "whatsapp.view", "whatsapp.create", "marketing.view", "ai.view", "customer_finance.view", "customer_finance.payments", "customer_finance.export", "inventory.returns"],
   },
   marketing_manager: {
     name: "Marketing manager",
@@ -136,7 +145,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     name: "Finance staff",
     description: "Views payments, refunds and financial reports",
     isStaff: true,
-    permissions: ["admin.access", "orders.view", "payments.manage", "finance.view", "audit.view", "finance.create", "finance.edit", "finance.export", "documents.view", "documents.create", "documents.export"],
+    permissions: ["admin.access", "orders.view", "payments.manage", "finance.view", "audit.view", "finance.create", "finance.edit", "finance.export", "documents.view", "documents.create", "documents.export", "customer_finance.view", "customer_finance.manage", "customer_finance.payments", "customer_finance.refunds", "customer_finance.reconcile", "customer_finance.export", "inventory.reconcile", "inventory.returns"],
   },
   accountant: {
     name: "Accountant",
@@ -146,6 +155,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "admin.access", "orders.view", "payments.manage", "finance.view", "finance.manage", "finance.reconcile",
       "procurement.manage", "customers.view", "audit.view", "ai.analyst",
       "finance.create", "finance.edit", "finance.export", "documents.view", "documents.create", "documents.export",
+      "customer_finance.view", "customer_finance.manage", "customer_finance.payments", "customer_finance.refunds", "customer_finance.reconcile", "customer_finance.export", "inventory.reconcile", "inventory.returns",
     ],
   },
   procurement_officer: {
@@ -163,7 +173,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.approve", "warehouses.manage",
       "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "transfers.manage",
       "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export",
-      "products.view", "documents.view", "documents.create", "reports.view",
+      "products.view", "documents.view", "documents.create", "reports.view", "inventory.reconcile", "inventory.returns",
     ],
   },
   sales_associate: {
@@ -185,6 +195,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "procurement.manage", "customers.view", "audit.view", "ai.analyst",
       "finance.view", "finance.create", "finance.edit", "finance.approve", "finance.export", "finance.manage", "finance.configure",
       "reports.view", "reports.export", "documents.view", "documents.create", "documents.approve", "documents.export",
+      "customer_finance.view", "customer_finance.manage", "customer_finance.payments", "customer_finance.refunds", "customer_finance.reconcile", "customer_finance.export", "inventory.reconcile", "inventory.returns",
     ],
   },
   store_manager: {
@@ -199,6 +210,7 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
       "warehouses.view", "warehouses.create", "warehouses.edit", "warehouses.manage", "inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.export",
       "transfers.view", "transfers.create", "transfers.edit", "transfers.approve", "documents.view", "documents.create", "documents.approve", "documents.export",
       "marketing.view", "marketing.create", "marketing.edit", "whatsapp.view", "whatsapp.create", "whatsapp.edit", "whatsapp.manage", "ai.view", "configuration.view",
+      "customer_finance.view", "customer_finance.manage", "customer_finance.payments", "customer_finance.refunds", "customer_finance.reconcile", "customer_finance.export", "inventory.reconcile", "inventory.returns",
     ],
   },
   admin: {

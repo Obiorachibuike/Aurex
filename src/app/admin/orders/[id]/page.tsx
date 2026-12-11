@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { orderStatusAction, refundDecisionAction, staffRefundAction, verifyPaymentAction } from "@/actions/admin";
+import { createReturnAction } from "@/actions/customer-finance";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
@@ -10,6 +11,8 @@ import { displayPhone } from "@/lib/nigeria";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { hasPermission } from "@/services/auth";
 import { FULFILMENT_TRANSITIONS, getOrderFull, ORDER_STATUS_LABELS } from "@/services/orders";
+import { getFinanceBranchScope, getOrderFinance } from "@/services/customer-finance";
+import { listWarehousesDetailed, scopeAllowsBranch } from "@/services/locations";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -19,6 +22,17 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const o = await getOrderFull({ id });
   if (!o) notFound();
+  let canViewFinance = hasPermission(user, "customer_finance.view");
+  let canReturn = hasPermission(user, "inventory.returns");
+  const financeScope = canViewFinance || canReturn ? await getFinanceBranchScope(user) : null;
+  if (financeScope && !scopeAllowsBranch(financeScope, o.branchId)) {
+    canViewFinance = false;
+    canReturn = false;
+  }
+  const [finance, warehouses] = await Promise.all([
+    canViewFinance ? getOrderFinance(id) : Promise.resolve(null),
+    canReturn && financeScope ? listWarehousesDetailed(financeScope) : Promise.resolve([]),
+  ]);
   const canManage = hasPermission(user, "orders.manage");
   const canPay = hasPermission(user, "payments.manage");
   const next = (FULFILMENT_TRANSITIONS[o.status] ?? []).filter((s) => s !== "CANCELLED");
@@ -147,6 +161,35 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
             </p>
           </Section>
 
+          {canViewFinance ? (
+            <Section title="Customer finance & stock link">
+              <div className="grid gap-4 p-5 text-sm sm:grid-cols-3">
+                <div><p className="text-xs text-faint">Charge / invoice</p><p className="mt-1 font-medium">{finance?.entries.find((e) => e.type === "CHARGE")?.entryNumber ?? "Not posted"}</p></div>
+                <div><p className="text-xs text-faint">Outstanding</p><p className="mt-1 font-medium tabular-nums">{formatMoney(finance?.outstanding.reduce((sum, row) => sum + row.outstanding, 0) ?? 0, o.baseCurrency)}</p></div>
+                <div><p className="text-xs text-faint">Inventory state</p><p className="mt-1 font-medium">{o.inventoryState.toLowerCase()}</p></div>
+              </div>
+            </Section>
+          ) : null}
+
+          {canReturn ? (
+            <Section title="Create physical return / exchange">
+              <div className="p-5">
+                <ActionForm action={createReturnAction} className="grid gap-3 sm:grid-cols-2" resetOnSuccess>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <input type="hidden" name="refundId" value={o.refunds[0]?.id ?? ""} />
+                  <div><label className="label" htmlFor="return-item">Item</label><select id="return-item" name="orderItemId" className="input" required>{o.items.map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.productName}</option>)}</select></div>
+                  <div><label className="label" htmlFor="return-qty">Quantity</label><input id="return-qty" name="quantity" type="number" min={1} defaultValue={1} className="input" required /></div>
+                  <div><label className="label" htmlFor="return-warehouse">Receiving warehouse</label><select id="return-warehouse" name="warehouseId" className="input"><option value="">Select later</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
+                  <div><label className="label" htmlFor="return-condition">Condition</label><select id="return-condition" name="condition" className="input"><option value="UNOPENED">Unopened</option><option value="OPENED">Opened</option><option value="DAMAGED">Damaged</option><option value="DEFECTIVE">Defective</option></select></div>
+                  <div className="sm:col-span-2"><label className="label" htmlFor="return-reason">Return reason</label><input id="return-reason" name="reason" className="input" required minLength={3} /></div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="restock" defaultChecked /> Eligible for restocking after receipt/approval</label>
+                  <SubmitButton className="btn-outline btn-sm">Create physical return</SubmitButton>
+                </ActionForm>
+                <p className="mt-2 text-xs text-faint">This only records the physical return. Approve, receive and restock it on the Returns page; refund money separately if required.</p>
+              </div>
+            </Section>
+          ) : null}
+
           {o.refunds.length ? (
             <Section title="Refunds">
               <ul className="divide-y divide-line">
@@ -166,7 +209,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                         <input type="hidden" name="refundId" value={r.id} />
                         <input name="note" aria-label="Note" placeholder="Note to the customer (optional)" className="input max-w-xs" />
                         <label className="flex items-center gap-2 text-xs text-muted">
-                          <input type="checkbox" name="restock" className="check" /> Items returned — put back in stock
+                          <input type="checkbox" name="restock" className="check" /> Physical goods received and verified — restock (separate from refund)
                         </label>
                         <SubmitButton
                           name="decision"

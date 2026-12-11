@@ -26,6 +26,7 @@ import { audit } from "./audit";
 import { recordSaleCashMovement } from "./pos-shifts";
 import { clearCatalogCache } from "./catalog";
 import { commitReservation, reserveStock } from "./inventory";
+import { ensureOrderChargeTx, postRecordedPaymentTx } from "./customer-finance";
 import { recordOrderCreation } from "./order-shared";
 import { getSetting } from "./settings";
 import { computeTotals, MAX_ORDER_TOTAL } from "./totals";
@@ -525,6 +526,7 @@ export async function checkoutPos(
       return loadExistingPosSale(tx, existing.id, cashierName);
     }
 
+    await ensureOrderChargeTx(tx, order, { actorId: cashierId, branchId: options.branchId ?? null, sourceType: "POS_SALE" });
     await reserveStock(
       tx,
       pricedLines.map((line) => ({ variantId: line.variantId, quantity: line.quantity, productName: line.product.name })),
@@ -581,6 +583,16 @@ export async function checkoutPos(
         })
         .returning({ id: payments.id });
       recordedPayments.push({ id: payRow!.id, method: leg.method, amount: leg.amount, reference });
+      await postRecordedPaymentTx(tx, {
+        order,
+        amount: leg.amount,
+        method: leg.method,
+        reference,
+        paymentRowId: payRow!.id,
+        idempotencyKey: `pos-payment:${order.id}:${idx}`,
+        actorId: cashierId,
+        note: `POS ${methodLabel}`,
+      });
     }
 
     await commitReservation(tx, order.id, cashierId);

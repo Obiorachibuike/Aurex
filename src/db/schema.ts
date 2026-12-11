@@ -51,6 +51,7 @@ export const paymentProvider = pgEnum("payment_provider", ["PAYSTACK", "FLUTTERW
 export const productStatus = pgEnum("product_status", ["DRAFT", "ACTIVE", "ARCHIVED"]);
 export const wholesaleStatus = pgEnum("wholesale_status", ["NONE", "PENDING", "APPROVED", "REJECTED"]);
 export const movementType = pgEnum("inventory_movement_type", [
+  "OPENING_BALANCE",
   "RECEIVE",
   "ADJUST",
   "RESERVE",
@@ -58,6 +59,23 @@ export const movementType = pgEnum("inventory_movement_type", [
   "SALE",
   "RETURN",
   "TRANSFER",
+  "DAMAGE",
+  "LOSS",
+  "COUNT",
+  "CORRECTION",
+  "WRITE_OFF",
+]);
+export const customerLedgerEntryType = pgEnum("customer_ledger_entry_type", [
+  "OPENING_BALANCE",
+  "CHARGE",
+  "PAYMENT",
+  "PAYMENT_ALLOCATION",
+  "CREDIT",
+  "CREDIT_ALLOCATION",
+  "REFUND",
+  "ADJUSTMENT",
+  "WRITE_OFF",
+  "REVERSAL",
 ]);
 export const inventoryState = pgEnum("order_inventory_state", ["RESERVED", "COMMITTED", "RELEASED"]);
 export const refundStatus = pgEnum("refund_status", ["REQUESTED", "APPROVED", "PROCESSED", "REJECTED"]);
@@ -488,22 +506,46 @@ export const inventoryMovements = pgTable(
     id: id(),
     variantId: uuid("variant_id")
       .notNull()
-      .references(() => productVariants.id, { onDelete: "cascade" }),
+      .references(() => productVariants.id, { onDelete: "restrict" }),
     type: movementType("type").notNull(),
-    /** Signed change. RESERVE/RELEASE affect `reserved`; others affect `on_hand`. */
+    /** Signed change to the network sellable ledger. Transfers net to zero here. */
     quantity: integer("quantity").notNull(),
+    /** Signed physical change at the warehouse/branch; branch stock is derived from this column. */
+    physicalQuantity: integer("physical_quantity").notNull().default(0),
+    /** Product/variant snapshots make the movement readable after catalogue edits or archival. */
+    productId: uuid("product_id").references(() => products.id, { onDelete: "restrict" }),
+    sku: text("sku"),
+    productName: text("product_name"),
+    variantName: text("variant_name"),
     orderId: uuid("order_id"),
     note: text("note"),
-    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
     warehouseId: uuid("warehouse_id"),
     locationId: uuid("location_id"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "restrict" }),
+    transferId: uuid("transfer_id"),
+    counterpartMovementId: uuid("counterpart_movement_id"),
     referenceType: text("reference_type"),
     referenceId: text("reference_id"),
+    /** One shared reference joins the financial and physical events without merging their units. */
+    transactionRef: text("transaction_ref"),
+    idempotencyKey: text("idempotency_key"),
+    unitCost: integer("unit_cost"),
     beforeQuantity: integer("before_quantity"),
     afterQuantity: integer("after_quantity"),
     createdAt: createdAt(),
   },
-  (t) => [index("inventory_movements_variant_idx").on(t.variantId, t.createdAt), index("inventory_movements_order_idx").on(t.orderId), index("inventory_movements_warehouse_idx").on(t.warehouseId), index("inventory_movements_location_idx").on(t.locationId)],
+  (t) => [
+    index("inventory_movements_variant_idx").on(t.variantId, t.createdAt),
+    index("inventory_movements_order_idx").on(t.orderId),
+    index("inventory_movements_warehouse_idx").on(t.warehouseId),
+    index("inventory_movements_location_idx").on(t.locationId),
+    index("inventory_movements_branch_idx").on(t.branchId, t.createdAt),
+    index("inventory_movements_transfer_idx").on(t.transferId),
+    index("inventory_movements_transaction_idx").on(t.transactionRef),
+    index("inventory_movements_reference_idx").on(t.referenceType, t.referenceId),
+    uniqueIndex("inventory_movements_idempotency_uq").on(t.idempotencyKey),
+  ],
 );
 
 /** Bin-level stock. warehouse_stock remains the warehouse-level compatibility/aggregate view. */
@@ -1055,6 +1097,13 @@ export const refunds = pgTable(
     status: refundStatus("status").notNull().default("REQUESTED"),
     providerReference: text("provider_reference"),
     adminNote: text("admin_note"),
+    /** Financial settlement and physical return are independent workflows. */
+    financialStatus: text("financial_status", { enum: ["PENDING", "PROCESSED", "REVERSED"] }).notNull().default("PENDING"),
+    physicalStatus: text("physical_status", { enum: ["NOT_REQUIRED", "AWAITING_RETURN", "RECEIVED", "RESTOCKED", "DAMAGED"] }).notNull().default("NOT_REQUIRED"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    returnId: uuid("return_id"),
+    restockedAt: ts("restocked_at"),
+    restockedBy: uuid("restocked_by").references(() => users.id, { onDelete: "set null" }),
     requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
     processedBy: uuid("processed_by").references(() => users.id, { onDelete: "set null" }),
     processedAt: ts("processed_at"),
@@ -1404,10 +1453,20 @@ export const auditLogs = pgTable(
     entityType: text("entity_type").notNull(),
     entityId: text("entity_id"),
     metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    oldValues: jsonb("old_values").$type<Record<string, unknown> | null>(),
+    newValues: jsonb("new_values").$type<Record<string, unknown> | null>(),
+    reason: text("reason"),
+    transactionRef: text("transaction_ref"),
     ip: text("ip"),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_logs_created_idx").on(t.createdAt), index("audit_logs_entity_idx").on(t.entityType, t.entityId)],
+  (t) => [
+    index("audit_logs_created_idx").on(t.createdAt),
+    index("audit_logs_entity_idx").on(t.entityType, t.entityId),
+    index("audit_logs_branch_idx").on(t.branchId, t.createdAt),
+    index("audit_logs_transaction_idx").on(t.transactionRef),
+  ],
 );
 
 export const storeSettings = pgTable("store_settings", {
@@ -1960,14 +2019,28 @@ export const receivablePayments = pgTable(
     orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
     customerId: uuid("customer_id").references(() => users.id, { onDelete: "set null" }),
     amount: integer("amount").notNull(),
-    method: text("method", { enum: ["CASH", "BANK_TRANSFER", "CARD", "CHEQUE", "OTHER"] }).notNull().default("BANK_TRANSFER"),
+    currency: text("currency").notNull().default("NGN"),
+    method: text("method", { enum: ["CASH", "BANK_TRANSFER", "CARD", "CARD_TERMINAL", "CHEQUE", "OTHER", "PAYSTACK", "FLUTTERWAVE"] }).notNull().default("BANK_TRANSFER"),
     reference: text("reference").notNull().unique(),
     paidAt: ts("paid_at").notNull().defaultNow(),
     note: text("note"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    /** Stable client/server key so retries cannot create another receipt. */
+    idempotencyKey: text("idempotency_key"),
+    evidenceUrl: text("evidence_url"),
+    provider: paymentProvider("provider"),
+    providerReference: text("provider_reference"),
+    verifiedAt: ts("verified_at"),
     recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
-  (t) => [index("receivable_payments_customer_idx").on(t.customerId, t.paidAt), check("receivable_payments_amount_positive", sql`${t.amount} > 0`)],
+  (t) => [
+    index("receivable_payments_customer_idx").on(t.customerId, t.paidAt),
+    index("receivable_payments_branch_idx").on(t.branchId, t.paidAt),
+    uniqueIndex("receivable_payments_idempotency_uq").on(t.idempotencyKey),
+    uniqueIndex("receivable_payments_provider_reference_uq").on(t.provider, t.providerReference),
+    check("receivable_payments_amount_positive", sql`${t.amount} > 0`),
+  ],
 );
 
 export const paymentReconciliations = pgTable("payment_reconciliations", {
@@ -2097,6 +2170,267 @@ export const anomalyFlags = pgTable(
     uniqueIndex("anomaly_flags_dedupe_uq").on(t.kind, t.entityType, t.entityId),
     index("anomaly_flags_status_idx").on(t.status, t.detectedAt),
   ],
+);
+
+
+/* ────────────────── Customer financial management ────────────────── */
+
+/**
+ * Cached, reconcilable account balances. The immutable customer ledger is authoritative; this
+ * row is locked and updated in the same transaction as each posting so concurrent reads never see
+ * half a payment.
+ */
+export const customerAccountBalances = pgTable("customer_account_balances", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "restrict" }),
+  accountNumber: text("account_number").notNull().unique(),
+  currency: text("currency").notNull().default("NGN"),
+  currentBalance: bigint("current_balance", { mode: "number" }).notNull().default(0),
+  creditBalance: bigint("credit_balance", { mode: "number" }).notNull().default(0),
+  unallocatedPayments: bigint("unallocated_payments", { mode: "number" }).notNull().default(0),
+  totalCharges: bigint("total_charges", { mode: "number" }).notNull().default(0),
+  totalPayments: bigint("total_payments", { mode: "number" }).notNull().default(0),
+  lastEntryAt: ts("last_entry_at"),
+  version: integer("version").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const customerLedgerEntries = pgTable(
+  "customer_ledger_entries",
+  {
+    id: id(),
+    entryNumber: text("entry_number").notNull().unique(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "restrict" }),
+    type: customerLedgerEntryType("type").notNull(),
+    /** Stable business reference shared with the related payment/order/inventory records. */
+    transactionRef: text("transaction_ref").notNull(),
+    sourceType: text("source_type").notNull(),
+    sourceId: text("source_id").notNull(),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "restrict" }),
+    paymentId: uuid("payment_id").references(() => receivablePayments.id, { onDelete: "restrict" }),
+    refundId: uuid("refund_id").references(() => refunds.id, { onDelete: "restrict" }),
+    journalEntryId: uuid("journal_entry_id").references(() => journalEntries.id, { onDelete: "restrict" }),
+    allocationId: uuid("allocation_id"),
+    /** Double-entry subledger: only one side is positive except allocation audit rows. */
+    debit: bigint("debit", { mode: "number" }).notNull().default(0),
+    credit: bigint("credit", { mode: "number" }).notNull().default(0),
+    balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("NGN"),
+    description: text("description").notNull(),
+    reason: text("reason"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
+    occurredAt: ts("occurred_at").notNull().defaultNow(),
+    dueAt: ts("due_at"),
+    /** Reversal rows point at the original; the original row is never edited. */
+    reversalOfId: uuid("reversal_of_id").references((): AnyPgColumn => customerLedgerEntries.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("customer_ledger_customer_idx").on(t.customerId, t.occurredAt),
+    index("customer_ledger_branch_idx").on(t.branchId, t.occurredAt),
+    index("customer_ledger_transaction_idx").on(t.transactionRef),
+    index("customer_ledger_source_idx").on(t.sourceType, t.sourceId),
+    index("customer_ledger_order_idx").on(t.orderId),
+    index("customer_ledger_payment_idx").on(t.paymentId),
+    index("customer_ledger_reversal_idx").on(t.reversalOfId),
+    check("customer_ledger_non_negative", sql`${t.debit} >= 0 and ${t.credit} >= 0`),
+    check("customer_ledger_one_sided", sql`(${t.debit} > 0 and ${t.credit} = 0) or (${t.debit} = 0 and ${t.credit} > 0) or (${t.debit} = 0 and ${t.credit} = 0)`),
+  ],
+);
+
+/**
+ * Immutable allocation of credit funds (payments, credit notes, write-offs) to charge entries or
+ * refunds. Positive rows consume funds; a reversal row carries the negative amount of the original.
+ */
+export const customerLedgerAllocations = pgTable(
+  "customer_ledger_allocations",
+  {
+    id: id(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    sourceEntryId: uuid("source_entry_id")
+      .notNull()
+      .references(() => customerLedgerEntries.id, { onDelete: "restrict" }),
+    targetEntryId: uuid("target_entry_id").references(() => customerLedgerEntries.id, { onDelete: "restrict" }),
+    kind: text("kind", { enum: ["PAYMENT_TO_INVOICE", "CREDIT_TO_INVOICE", "PAYMENT_REFUND", "CREDIT_REFUND", "WRITE_OFF", "REVERSAL"] }).notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    transactionRef: text("transaction_ref").notNull(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
+    reason: text("reason"),
+    reversalOfId: uuid("reversal_of_id").references((): AnyPgColumn => customerLedgerAllocations.id, { onDelete: "restrict" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("customer_alloc_customer_idx").on(t.customerId, t.createdAt),
+    index("customer_alloc_source_idx").on(t.sourceEntryId),
+    index("customer_alloc_target_idx").on(t.targetEntryId),
+    index("customer_alloc_transaction_idx").on(t.transactionRef),
+    check("customer_alloc_amount_nonzero", sql`${t.amount} <> 0`),
+  ],
+);
+
+export const customerNotes = pgTable(
+  "customer_notes",
+  {
+    id: id(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    note: text("note").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("customer_notes_customer_idx").on(t.customerId, t.createdAt)],
+);
+
+export const customerLedgerReconciliations = pgTable("customer_ledger_reconciliations", {
+  id: id(),
+  customerId: uuid("customer_id").references(() => users.id, { onDelete: "restrict" }),
+  expectedBalance: bigint("expected_balance", { mode: "number" }).notNull(),
+  cachedBalance: bigint("cached_balance", { mode: "number" }).notNull(),
+  expectedCredit: bigint("expected_credit", { mode: "number" }).notNull(),
+  cachedCredit: bigint("cached_credit", { mode: "number" }).notNull(),
+  expectedUnallocated: bigint("expected_unallocated", { mode: "number" }).notNull(),
+  cachedUnallocated: bigint("cached_unallocated", { mode: "number" }).notNull(),
+  status: text("status", { enum: ["MATCH", "REPAIRED", "MISMATCH"] }).notNull(),
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+  runBy: uuid("run_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/* ────────────────── Physical returns and exchanges ────────────────── */
+
+export const customerReturns = pgTable(
+  "customer_returns",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    customerId: uuid("customer_id").references(() => users.id, { onDelete: "restrict" }),
+    refundId: uuid("refund_id").references(() => refunds.id, { onDelete: "set null" }),
+    /** Replacement sale for an exchange; financial and stock events stay separately linked. */
+    exchangeOrderId: uuid("exchange_order_id").references(() => orders.id, { onDelete: "set null" }),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "restrict" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "restrict" }),
+    status: text("status", { enum: ["REQUESTED", "APPROVED", "RECEIVED", "RESTOCKED", "REJECTED", "CANCELLED"] }).notNull().default("REQUESTED"),
+    reason: text("reason").notNull(),
+    note: text("note"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: ts("approved_at"),
+    receivedBy: uuid("received_by").references(() => users.id, { onDelete: "set null" }),
+    receivedAt: ts("received_at"),
+    restockedBy: uuid("restocked_by").references(() => users.id, { onDelete: "set null" }),
+    restockedAt: ts("restocked_at"),
+    /** FULL restores sellable network stock; PHYSICAL_ONLY follows a refund that already did so. */
+    stockMode: text("stock_mode", { enum: ["FULL", "PHYSICAL_ONLY"] }).notNull().default("FULL"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("customer_returns_order_idx").on(t.orderId),
+    index("customer_returns_customer_idx").on(t.customerId, t.createdAt),
+    index("customer_returns_status_idx").on(t.status, t.createdAt),
+    index("customer_returns_branch_idx").on(t.branchId, t.createdAt),
+  ],
+);
+
+export const customerReturnItems = pgTable(
+  "customer_return_items",
+  {
+    id: id(),
+    returnId: uuid("return_id")
+      .notNull()
+      .references(() => customerReturns.id, { onDelete: "cascade" }),
+    orderItemId: uuid("order_item_id").references(() => orderItems.id, { onDelete: "restrict" }),
+    variantId: uuid("variant_id").references(() => productVariants.id, { onDelete: "restrict" }),
+    sku: text("sku").notNull(),
+    productName: text("product_name").notNull(),
+    quantity: integer("quantity").notNull(),
+    receivedQuantity: integer("received_quantity").notNull().default(0),
+    restockedQuantity: integer("restocked_quantity").notNull().default(0),
+    damagedQuantity: integer("damaged_quantity").notNull().default(0),
+    restock: boolean("restock").notNull().default(true),
+    condition: text("condition", { enum: ["UNOPENED", "OPENED", "DAMAGED", "DEFECTIVE"] }).notNull().default("UNOPENED"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("customer_return_items_return_idx").on(t.returnId),
+    check("customer_return_items_qty", sql`${t.quantity} > 0 and ${t.receivedQuantity} >= 0 and ${t.restockedQuantity} >= 0 and ${t.damagedQuantity} >= 0`),
+    check("customer_return_items_received_lte", sql`${t.receivedQuantity} + ${t.damagedQuantity} <= ${t.quantity}`),
+  ],
+);
+
+/* ────────────────── Inventory reconciliation ────────────────── */
+
+/** Snapshot used as the honest starting point when immutable movement tracking was introduced. */
+export const inventoryOpeningBalances = pgTable(
+  "inventory_opening_balances",
+  {
+    id: id(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "restrict" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
+    snapshotAt: ts("snapshot_at").notNull().defaultNow(),
+    source: text("source").notNull().default("MIGRATION_OPENING_SNAPSHOT"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("inventory_opening_variant_idx").on(t.variantId),
+    index("inventory_opening_warehouse_idx").on(t.warehouseId, t.variantId),
+  ],
+);
+
+export const inventoryReconciliationRuns = pgTable("inventory_reconciliation_runs", {
+  id: id(),
+  scope: text("scope").notNull().default("NETWORK"),
+  branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+  status: text("status", { enum: ["MATCH", "DISCREPANCY", "INCOMPLETE_HISTORY"] }).notNull(),
+  variantsChecked: integer("variants_checked").notNull().default(0),
+  discrepancyCount: integer("discrepancy_count").notNull().default(0),
+  incompleteCount: integer("incomplete_count").notNull().default(0),
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+  runBy: uuid("run_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+export const inventoryReconciliationItems = pgTable(
+  "inventory_reconciliation_items",
+  {
+    id: id(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => inventoryReconciliationRuns.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "restrict" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "restrict" }),
+    expectedQuantity: integer("expected_quantity").notNull(),
+    actualQuantity: integer("actual_quantity").notNull(),
+    movementQuantity: integer("movement_quantity").notNull(),
+    openingQuantity: integer("opening_quantity").notNull(),
+    difference: integer("difference").notNull(),
+    status: text("status", { enum: ["MATCH", "DISCREPANCY", "INCOMPLETE_HISTORY"] }).notNull(),
+    detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("inventory_recon_items_run_idx").on(t.runId), index("inventory_recon_items_variant_idx").on(t.variantId)],
 );
 
 /* ───────────────────────────── Relations ───────────────────────────── */
