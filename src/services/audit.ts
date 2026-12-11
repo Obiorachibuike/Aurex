@@ -10,7 +10,19 @@ function scrub(value: unknown, depth = 0): unknown {
 }
 
 export async function audit(
-  entry: { actorId?: string | null; action: string; entityType: string; entityId?: string | null; metadata?: Record<string, unknown>; ip?: string | null },
+  entry: {
+    actorId?: string | null;
+    action: string;
+    entityType: string;
+    entityId?: string | null;
+    metadata?: Record<string, unknown>;
+    ip?: string | null;
+    branchId?: string | null;
+    oldValues?: Record<string, unknown> | null;
+    newValues?: Record<string, unknown> | null;
+    reason?: string | null;
+    transactionRef?: string | null;
+  },
   conn: DbOrTx = db,
 ): Promise<void> {
   await conn.insert(auditLogs).values({
@@ -20,5 +32,10 @@ export async function audit(
     entityId: entry.entityId ?? null,
     metadata: (scrub(entry.metadata ?? {}) as Record<string, unknown>) ?? {},
     ip: entry.ip ?? null,
+    branchId: entry.branchId ?? null,
+    oldValues: (scrub(entry.oldValues ?? null) as Record<string, unknown> | null) ?? null,
+    newValues: (scrub(entry.newValues ?? null) as Record<string, unknown> | null) ?? null,
+    reason: entry.reason ?? null,
+    transactionRef: entry.transactionRef ?? null,
   });
 }

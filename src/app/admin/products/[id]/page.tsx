@@ -39,7 +39,8 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <>
             Status: {p.status.toLowerCase()} ·{" "}
             <Link href={previewHref} className="link" target="_blank" rel="noreferrer">Preview in store</Link> ·{" "}
-            <Link href={`/admin/inventory?q=${encodeURIComponent(p.variants[0]?.sku ?? "")}`} className="link">Adjust stock</Link>
+            <Link href={`/admin/inventory?q=${encodeURIComponent(p.variants[0]?.sku ?? "")}`} className="link">Adjust stock</Link> ·{" "}
+            <Link href={`/admin/products/${p.id}/history`} className="link">Activity history</Link>
             {p.status !== "ACTIVE" ? <span className="badge badge-amber ml-2">Draft preview — only staff can see this</span> : null}
           </>
         }

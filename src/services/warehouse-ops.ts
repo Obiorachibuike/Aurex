@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
-import { inventoryMovements, locationStock, serialNumbers, stockBatches, warehouseLocations } from "@/db/schema";
+import { locationStock, serialNumbers, stockBatches, warehouseLocations, warehouses } from "@/db/schema";
+import { recordInventoryMovementTx } from "./inventory-ledger";
 import { AppError } from "@/lib/errors";
 
 export type LocationStockDelta = {
@@ -43,16 +44,21 @@ export async function applyLocationStockTx(
     .set({ onHand: nextOnHand, damaged: nextDamaged, batchId: delta.batchId ?? current.batchId, updatedAt: new Date() })
     .where(and(eq(locationStock.locationId, delta.locationId), eq(locationStock.variantId, delta.variantId)));
   if (writeMovement) {
-    await tx.insert(inventoryMovements).values({
+    const [warehouse] = await tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, warehouseId)).limit(1);
+    await recordInventoryMovementTx(tx, {
       variantId: delta.variantId,
       type: signed > 0 ? "RECEIVE" : "ADJUST",
-      quantity: signed,
+      quantity: 0,
+      physicalQuantity: signed,
       warehouseId,
+      branchId: warehouse?.branchId ?? null,
       locationId: delta.locationId,
       referenceType: delta.referenceType ?? null,
       referenceId: delta.referenceId ?? null,
       note: delta.note ?? null,
       actorId,
+      beforeQuantity: current.onHand,
+      afterQuantity: nextOnHand,
     });
   }
 }
@@ -75,16 +81,21 @@ export async function consumeLocationStockTx(
   if (available < input.quantity) throw new AppError(`Only ${Math.max(0, available)} unit(s) are available at this location.`, "LOCATION_INSUFFICIENT_STOCK", 409);
   await tx.update(locationStock).set({ onHand: current.onHand - input.quantity, updatedAt: new Date() }).where(and(eq(locationStock.locationId, input.locationId), eq(locationStock.variantId, input.variantId)));
   if (writeMovement) {
-    await tx.insert(inventoryMovements).values({
+    const [warehouse] = await tx.select({ branchId: warehouses.branchId }).from(warehouses).where(eq(warehouses.id, warehouseId)).limit(1);
+    await recordInventoryMovementTx(tx, {
       variantId: input.variantId,
       type: "ADJUST",
-      quantity: -input.quantity,
+      quantity: 0,
+      physicalQuantity: -input.quantity,
       warehouseId,
+      branchId: warehouse?.branchId ?? null,
       locationId: input.locationId,
       referenceType: input.referenceType ?? null,
       referenceId: input.referenceId ?? null,
       note: input.note ?? null,
       actorId,
+      beforeQuantity: current.onHand,
+      afterQuantity: current.onHand - input.quantity,
     });
   }
 }

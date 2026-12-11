@@ -55,6 +55,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/orders?status=DELIVERED", label: "Sales History", permission: "orders.view", icon: History },
         { href: "/admin/payments", label: "Returns & Refunds", permission: "payments.manage", icon: RotateCcw, badge: alerts.refundsOpen || undefined },
         { href: "/admin/shifts", label: "POS Shifts & Offline Queue", permission: "pos.shift", icon: Timer },
+        { href: "/admin/returns", label: "Returns & Restocking", permission: "inventory.returns", icon: RotateCcw },
       ],
     },
     {
@@ -67,6 +68,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/branches", label: "Branches & Warehouses", permission: "branches.manage", icon: Building2 },
         { href: "/admin/warehouse", label: "Warehouse Operations", permission: "warehouses.view", icon: Boxes },
         { href: "/admin/transfers", label: "Stock Transfers", permission: "inventory.transfer", icon: ArrowLeftRight },
+        { href: "/admin/inventory/reconciliation", label: "Inventory Reconciliation", permission: "inventory.reconcile", icon: ClipboardList },
       ],
     },
     {
@@ -75,6 +77,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/customers", label: "All Customers", permission: "customers.view", icon: Users, exact: true },
         { href: "/admin/customers", label: "Customer Groups", permission: "customers.manage", icon: Tags },
         { href: "/admin/customers", label: "Customer Activity", permission: "customers.view", icon: TrendingUp },
+        { href: "/admin/finance/customers", label: "Customer Finance", permission: "customer_finance.view", icon: Wallet },
       ],
     },
     {
@@ -97,6 +100,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/finance", label: "Financial Dashboard", permission: "finance.view", icon: Wallet },
         { href: "/admin/ledger", label: "General Ledger", permission: "finance.view", icon: Landmark },
         { href: "/admin/receivables", label: "Receivables", permission: "customers.view", icon: Users },
+        { href: "/admin/finance/customers", label: "Customer Debt Ledger", permission: "customer_finance.view", icon: Users },
         { href: "/admin/supplier-invoices", label: "Payables", permission: "finance.view", icon: FileText },
         { href: "/admin/payments", label: "Payments", permission: "payments.manage", icon: CreditCard },
         { href: "/admin/payments", label: "Revenue", permission: "payments.manage", icon: Wallet },

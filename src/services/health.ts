@@ -39,7 +39,7 @@ export type SystemHealthReport = {
 };
 
 /** Expected number of Drizzle migrations in `drizzle/meta/_journal.json`. Keep in lock-step with the journal. */
-export const EXPECTED_MIGRATION_COUNT = 14;
+export const EXPECTED_MIGRATION_COUNT = 18;
 
 function getExpectedTableNames(): string[] {
   const names = new Set<string>();

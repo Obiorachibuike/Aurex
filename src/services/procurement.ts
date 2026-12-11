@@ -6,7 +6,6 @@ import {
   goodsReceivedItems,
   goodsReceivedNotes,
   inventory,
-  inventoryMovements,
   productVariants,
   purchaseOrderItems,
   purchaseOrders,
@@ -21,6 +20,7 @@ import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 import { effectiveTaxConfig, postSupplierInvoiceJournal, postSupplierPaymentJournal } from "./accounting";
+import { applyNetworkMovementTx, movementIdempotencyKey } from "./inventory-ledger";
 import { addWarehouseStock, applyWeightedAverageCost } from "./stock-ops";
 import { recordReceiptTraceabilityTx } from "./warehouse-ops";
 import { createWarehouseDetailed, listWarehousesDetailed } from "./locations";
@@ -450,7 +450,7 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
     let receivedUnits = 0;
     let damagedUnits = 0;
     let receivedValue = 0;
-    const stockLines: { variantId: string; quantity: number; damaged: number; locationId?: string; batchId?: string | null }[] = [];
+    const stockLines: { itemId: string; variantId: string; quantity: number; damaged: number; unitCost: number; locationId?: string; batchId?: string | null }[] = [];
 
     for (const line of v.lines) {
       const item = byId.get(line.purchaseOrderItemId);
@@ -493,7 +493,7 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
         damagedQuantity: line.damaged,
         referenceId: grn!.id,
       }, actorId) : { batchId: null };
-      if (line.received + line.damaged > 0) stockLines.push({ variantId: item.variantId, quantity: line.received + line.damaged, damaged: line.damaged, locationId: line.locationId, batchId: traced.batchId });
+      if (line.received + line.damaged > 0) stockLines.push({ itemId: item.id, variantId: item.variantId, quantity: line.received + line.damaged, damaged: line.damaged, unitCost: item.unitCost, locationId: line.locationId, batchId: traced.batchId });
       receivedUnits += line.received;
       damagedUnits += line.damaged;
       receivedValue += line.received * item.unitCost;
@@ -505,21 +505,27 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
     // Damaged units are stored as damaged stock: they are on hand but never available to sell.
     await addWarehouseStock(tx, warehouseId, stockLines, { type: "RECEIVE", note: `Received on GRN ${grn!.number}`, actorId, referenceType: "GOODS_RECEIVED", referenceId: grn!.id });
 
-    // Damaged goods are written off the sellable pool immediately and expensed as shrinkage.
-    if (damagedUnits > 0) {
-      for (const line of stockLines) {
-        if (line.damaged <= 0) continue;
-        await tx.insert(inventoryMovements).values({ variantId: line.variantId, type: "ADJUST", quantity: 0, warehouseId, note: `${line.damaged} damaged unit(s) received on GRN ${grn!.number}`, actorId });
-      }
-    }
-
-    // Good units join the sellable pool.
+    // One immutable receipt movement per PO line covers both sellable and physically damaged
+    // units. Only confirmed received (good) quantities join the sellable pool; ordered or missing
+    // quantities never touch stock.
     for (const line of stockLines) {
       const good = line.quantity - line.damaged;
-      if (good <= 0) continue;
-      await tx.insert(inventory).values({ variantId: line.variantId }).onConflictDoNothing();
-      await tx.update(inventory).set({ onHand: sql`${inventory.onHand} + ${good}`, lowStockNotifiedAt: null }).where(eq(inventory.variantId, line.variantId));
-      await tx.insert(inventoryMovements).values({ variantId: line.variantId, type: "RECEIVE", quantity: good, warehouseId, note: `Goods received (GRN ${grn!.number})`, actorId });
+      await applyNetworkMovementTx(tx, {
+        variantId: line.variantId,
+        type: line.damaged > 0 && good === 0 ? "DAMAGE" : "RECEIVE",
+        quantity: good,
+        physicalQuantity: line.quantity,
+        warehouseId,
+        locationId: line.locationId ?? null,
+        branchId: po.branchId,
+        referenceType: "GOODS_RECEIVED",
+        referenceId: grn!.id,
+        transactionRef: `GRN:${grn!.id}`,
+        idempotencyKey: movementIdempotencyKey("grn", grn!.id, line.itemId),
+        unitCost: line.unitCost,
+        note: `Goods received (GRN ${grn!.number})${line.damaged ? ` — ${line.damaged} damaged` : ""}`,
+        actorId,
+      });
     }
 
     // Re-evaluate PO receiving status from the item rows. Units recorded as MISSING on a goods

@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { addresses, cartItems, carts, couponRedemptions, coupons, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
+import { addresses, cartItems, carts, couponRedemptions, coupons, customerReturnItems, customerReturns, orderItems, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
 import { reportError } from "@/lib/monitoring";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -23,6 +23,7 @@ import { computeTotals, MAX_ORDER_TOTAL } from "./totals";
 import { markCartRecovered } from "./crm";
 import { getCountry, normalizeInternationalPhone } from "./regional";
 import { gatewaySupportsCurrency } from "./currency";
+import { ensureOrderChargeTx, postRefundFinancialsTx } from "./customer-finance";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: "Pending",
@@ -211,6 +212,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           .where(eq(orders.id, orderId))
           .returning();
 
+        await ensureOrderChargeTx(tx, order!, { actorId: input.user?.id ?? null, sourceType: input.source === "AI" ? "AI_ORDER" : "ORDER" });
         await recordOrderCreation(tx, {
           orderId,
           status: "AWAITING_PAYMENT",
@@ -413,12 +415,78 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
     const [order] = await tx.select().from(orders).where(eq(orders.id, refund.orderId)).for("update");
     if (!order) throw new NotFoundError("Order not found.");
     if (decision.approve) {
-      await tx.update(refunds).set({ status: "PROCESSED", paymentId: payment?.id ?? refund.paymentId, providerReference, adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date() }).where(eq(refunds.id, refundId));
+      await tx.update(refunds).set({ status: "PROCESSED", paymentId: payment?.id ?? refund.paymentId, providerReference, adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date(), financialStatus: "PROCESSED", physicalStatus: decision.restock ? "RECEIVED" : "NOT_REQUIRED" }).where(eq(refunds.id, refundId));
+      await postRefundFinancialsTx(tx, { refund: { ...refund, paymentId: payment?.id ?? refund.paymentId, status: "PROCESSED" }, order, actorId: actor.id });
       const fullRefund = payment && refund.amount >= payment.amount && payment.status === "SUCCESS";
       if (fullRefund) await tx.update(payments).set({ status: "REFUNDED" }).where(eq(payments.id, payment.id));
       // Move the order to REFUNDED when refunding an eligible or refund-requested order.
       if (order.status === "REFUND_REQUESTED" || (refund.amount >= order.total && REFUNDABLE.includes(order.status))) {
-        if (decision.restock && order.inventoryState === "COMMITTED") await restockOrder(tx, order.id, actor.id);
+        if (decision.restock && order.inventoryState === "COMMITTED") {
+          // Restores only the sellable units a physical return has not already restored.
+          await restockOrder(tx, order.id, actor.id);
+
+          // Reuse the physical return document when one exists. This prevents a second return
+          // record from looking like a second stock receipt, and any later restock of it is
+          // physical-only because the refund has now restored the sellable stock.
+          const existingReturns = await tx
+            .select()
+            .from(customerReturns)
+            .where(eq(customerReturns.orderId, order.id))
+            .for("update");
+          const activeReturns = existingReturns.filter((row) => !["REJECTED", "CANCELLED"].includes(row.status));
+          const linkedReturn = activeReturns.find((row) => row.id === refund.returnId)
+            ?? activeReturns.find((row) => row.refundId === refundId)
+            ?? activeReturns.find((row) => row.status === "RESTOCKED")
+            ?? activeReturns[0];
+
+          if (linkedReturn) {
+            await tx.update(customerReturns).set({
+              refundId: linkedReturn.refundId ?? refundId,
+              stockMode: linkedReturn.status === "RESTOCKED" ? linkedReturn.stockMode : "PHYSICAL_ONLY",
+              updatedAt: new Date(),
+            }).where(eq(customerReturns.id, linkedReturn.id));
+            await tx.update(refunds).set({
+              returnId: linkedReturn.id,
+              physicalStatus: linkedReturn.status === "RESTOCKED" ? "RESTOCKED" : linkedReturn.status === "RECEIVED" ? "RECEIVED" : "AWAITING_RETURN",
+              restockedAt: new Date(),
+              restockedBy: actor.id,
+            }).where(eq(refunds.id, refundId));
+          } else {
+            const [physicalReturn] = await tx.insert(customerReturns).values({
+              number: `RTN-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${randomToken(4).replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase()}`,
+              orderId: order.id,
+              customerId: order.userId,
+              refundId,
+              branchId: order.branchId,
+              warehouseId: null,
+              status: "RESTOCKED",
+              stockMode: "PHYSICAL_ONLY",
+              reason: refund.reason,
+              note: "Sellable stock restored at refund approval; no physical receipt is pending",
+              requestedBy: actor.id,
+              approvedBy: actor.id,
+              approvedAt: new Date(),
+              receivedBy: actor.id,
+              receivedAt: new Date(),
+              restockedBy: actor.id,
+              restockedAt: new Date(),
+            }).returning();
+            const soldItems = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+            if (soldItems.length) await tx.insert(customerReturnItems).values(soldItems.map((item) => ({
+              returnId: physicalReturn!.id,
+              orderItemId: item.id,
+              variantId: item.variantId,
+              sku: item.sku,
+              productName: item.productName,
+              quantity: item.quantity,
+              receivedQuantity: item.quantity,
+              restockedQuantity: item.quantity,
+              restock: true,
+              condition: "UNOPENED" as const,
+            })));
+            await tx.update(refunds).set({ returnId: physicalReturn!.id, physicalStatus: "RESTOCKED", restockedAt: new Date(), restockedBy: actor.id }).where(eq(refunds.id, refundId));
+          }
+        }
         await recordStatus(tx, order, "REFUNDED", decision.note?.trim() || (payment?.paymentMethod === "GATEWAY" ? "Refund processed." : "In-store refund processed."), actor.id);
       }
       // Financial reversal for the refund. Restocked goods also reverse their cost of goods sold.

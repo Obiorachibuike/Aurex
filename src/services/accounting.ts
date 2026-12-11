@@ -1079,6 +1079,9 @@ export async function recordReceivablePayment(raw: unknown, actorId: string | nu
         recordedBy: actorId,
       })
       .returning();
+    // Keep the legacy finance screen and the unified customer subledger on the same receipt.
+    const { postExistingReceivablePaymentTx } = await import("./customer-finance");
+    await postExistingReceivablePaymentTx(tx, row!, { actorId });
     await postReceivablePaymentJournal(tx, row!, { actorId });
     await audit({ actorId, action: "receivable.payment", entityType: "receivable_payments", entityId: row!.id, metadata: { amount, reference: v.reference } }, tx);
     return row!;
