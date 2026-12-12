@@ -16,7 +16,7 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
     <>
       <AdminHeader title="Audit log" description="A permanent record of sensitive actions: sign-ins, price and stock changes, order updates, refunds, role changes and settings." />
       <SearchForm action="/admin/audit" q={sp.q} placeholder="Action, record or staff email" />
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Reason</th><th>Changes</th></tr></thead>
           <tbody>

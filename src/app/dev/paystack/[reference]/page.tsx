@@ -25,7 +25,7 @@ export default async function SimulatorPage({ params, searchParams }: { params: 
         <h1 className="mt-4 text-xl font-semibold">Payment simulator</h1>
         <p className="mt-1.5 text-sm text-muted">This page stands in for the Paystack checkout while no live gateway keys are configured.</p>
         {!tx ? (
-          <p className="mt-6 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-[#ffc9cd]">This payment session was not found. It may have expired — go back to your order and choose “Pay now” again.</p>
+          <p className="mt-6 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-danger-ink">This payment session was not found. It may have expired — go back to your order and choose “Pay now” again.</p>
         ) : closed ? (
           <p data-testid="sim-closed" className="mt-6 rounded-lg border border-line bg-surface px-3.5 py-3 text-sm text-muted">Payment recorded at the gateway. The shopper never returned to the store — the webhook alone must confirm this order. You can close this tab.</p>
         ) : (

@@ -211,7 +211,7 @@ export function AnalystChat({ providerConfigured, provider }: { providerConfigur
             <li key={c.id}>
               <button
                 type="button"
-                className={cn("w-full rounded-lg px-3 py-2 text-left text-sm", conversationId === c.id ? "bg-gold/10" : "hover:bg-white/5")}
+                className={cn("w-full rounded-lg px-3 py-2 text-left text-sm", conversationId === c.id ? "bg-gold/10" : "hover:bg-raised")}
                 onClick={() => {
                   setConversationId(c.id);
                   void load(c.id);

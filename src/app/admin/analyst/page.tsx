@@ -23,7 +23,7 @@ export default async function AnalystAdmin() {
       />
 
       {!ai.enabled ? (
-        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6dfa8]">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">
           AI is switched off in settings. Enable it and add a provider key for model-driven answers — until then the analyst answers from your records using the deterministic engine.
         </p>
       ) : null}
@@ -47,7 +47,7 @@ export default async function AnalystAdmin() {
 
         <div className="space-y-6">
           <Section title="Saved reports">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Report</th><th>Period</th><th>Generated</th><th>By</th></tr></thead>
                 <tbody>

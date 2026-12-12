@@ -229,7 +229,7 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
             <input type="hidden" name="isActive" value="on" />
             <div className="self-end"><SubmitButton>Add device</SubmitButton></div>
           </ActionForm>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Device</th><th>Model numbers</th><th>Aliases</th><th><span className="sr-only">Edit</span></th></tr></thead>
               <tbody>
@@ -241,7 +241,7 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
                     <td>
                       <details className="text-right">
                         <summary className="link cursor-pointer text-sm">Edit</summary>
-                        <ActionForm action={saveDeviceAction} className="mt-2 grid min-w-72 gap-2 text-left">
+                        <ActionForm action={saveDeviceAction} className="mt-2 grid w-64 max-w-[75vw] gap-2 text-left">
                           <input type="hidden" name="id" value={d.id} /><input type="hidden" name="brandId" value={d.brandId} />
                           <input name="name" aria-label="Model name" required defaultValue={d.name} className="input" />
                           <input name="modelNumbers" aria-label="Model numbers" defaultValue={d.modelNumbers.join(", ")} className="input" />

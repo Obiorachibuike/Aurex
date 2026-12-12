@@ -40,7 +40,7 @@ export default async function ReceivablesAdmin({ searchParams }: { searchParams:
             <Fact label="Opening balance" value={formatMoney(statement.openingBalance)} />
             <Fact label="Closing balance" value={formatMoney(statement.closingBalance)} />
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>When</th><th>Type</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Balance after</th></tr></thead>
               <tbody>
@@ -62,9 +62,9 @@ export default async function ReceivablesAdmin({ searchParams }: { searchParams:
       ) : null}
 
       <Section title="Customer balances">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>Customer</th><th>Outstanding</th><th>Credit limit</th><th>Oldest unpaid</th><th>Overdue by</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Customer</th><th>Outstanding</th><th>Credit limit</th><th>Oldest unpaid</th><th>Overdue by</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {summary.accounts.map((a) => (
                 <tr key={a.customerId}>

@@ -197,7 +197,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
             </JsonForm>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -259,7 +259,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
             </JsonForm>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -317,7 +317,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
           </span>
         }
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -367,7 +367,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
       </Section>
 
       <Section className="mt-6" title={`Pricing intelligence — last ${days} days`} actions={<span className="badge badge-gold">Advisory</span>}>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -430,7 +430,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
           These are patterns in the records that deserve a human look — repeated refunds, unusual discounts, stock adjustments, duplicate payment references, drawer
           variances. They are not findings of wrongdoing, and nobody should be treated as at fault without an investigation.
         </p>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -438,7 +438,7 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
                 <th>Severity</th>
                 <th>Pattern</th>
                 <th>What the records show</th>
-                <th />
+                <th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -484,10 +484,10 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
         className="mt-6"
         title="Generated reports"
         actions={
-          <JsonForm action={generateBusinessReportAction} className="flex items-end gap-2">
-            <div>
+          <JsonForm action={generateBusinessReportAction} className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto">
+            <div className="min-w-0 flex-1 sm:flex-none">
               <label className="label" htmlFor="rp-kind">Report</label>
-              <select id="rp-kind" name="kind" className="input w-auto">
+              <select id="rp-kind" name="kind" className="input w-full min-w-0 sm:w-60">
                 <option value="DAILY_SUMMARY">Daily business summary</option>
                 <option value="WEEKLY_REPORT">Weekly performance report</option>
                 <option value="MONTHLY_SUMMARY">Monthly financial summary</option>

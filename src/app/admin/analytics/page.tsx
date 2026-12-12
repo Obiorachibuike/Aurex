@@ -31,8 +31,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         description={`All figures come from live order, payment and inventory data for ${range.label.toLowerCase()} (Africa/Lagos).`}
         actions={<Link href="/admin" className="btn btn-outline">Back to dashboard</Link>}
       />
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <nav aria-label="Date range" className="no-scrollbar flex gap-1 overflow-x-auto">
+      <div className="mb-5 flex w-full min-w-0 max-w-full flex-wrap items-center gap-2">
+        <nav aria-label="Date range" className="no-scrollbar flex w-full min-w-0 max-w-full gap-1 overflow-x-auto sm:w-auto">
           {RANGES.map(([key, label]) => (
             <Link
               key={key}
@@ -44,7 +44,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             </Link>
           ))}
         </nav>
-        <form action="/admin/analytics" className="flex flex-wrap items-end gap-2">
+        <form action="/admin/analytics" className="flex w-full min-w-0 max-w-full flex-wrap items-end gap-2 sm:w-auto">
           <input type="hidden" name="range" value="custom" />
           <div>
             <label className="label" htmlFor="from">From</label>

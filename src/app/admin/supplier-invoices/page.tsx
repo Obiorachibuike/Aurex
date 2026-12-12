@@ -47,7 +47,7 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
             <Fact label="Entries" value={String(statement.lines.length)} />
             <Fact label="Period" value={`${formatDate(statement.range.from)} – ${formatDate(statement.range.to)}`} />
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>When</th><th>Type</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Balance after</th></tr></thead>
               <tbody>
@@ -69,7 +69,7 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
       ) : null}
 
       <Section title="Supplier invoices" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Invoice date</th><th>Due date</th><th>Total</th><th>Paid</th><th>Outstanding</th><th>Status</th></tr></thead>
             <tbody>
@@ -98,7 +98,7 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
       </Section>
 
       <Section title="Supplier payments" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>When</th><th>Supplier</th><th>Reference</th><th>Invoice</th><th>Method</th><th>Amount</th><th>Recorded by</th></tr></thead>
             <tbody>

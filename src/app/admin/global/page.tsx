@@ -114,7 +114,7 @@ export default async function GlobalAdmin() {
       </div>
 
       <Section title="Currencies" className="mt-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Code</th><th>Name</th><th>Symbol</th><th>Minor units</th><th>Gateway</th><th>Status</th><th>Manual rate</th></tr></thead>
             <tbody>

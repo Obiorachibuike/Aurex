@@ -23,7 +23,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
   return (
     <>
       <AdminHeader title="AI assistant" description="The assistant only reads product, price, stock and order data through audited server tools, and cannot place an order without the customer's explicit confirmation." actions={<Link href="/admin/ai/knowledge" className="btn btn-gold">Knowledge base</Link>} />
-      {!keys[ai.provider] ? <p role="alert" className="mb-5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-[#f6d7a5]">The selected provider “{ai.provider}” has no API key on the server, so the assistant is running on the built-in engine. Add the key as an environment variable (see README) and redeploy.</p> : null}
+      {!keys[ai.provider] ? <p role="alert" className="mb-5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning-ink">The selected provider “{ai.provider}” has no API key on the server, so the assistant is running on the built-in engine. Add the key as an environment variable (see README) and redeploy.</p> : null}
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Conversations (30 days)" value={usage.conversations} hint={`${usage.questions} customer messages`} />
         <Stat label="Handed to a person" value={usage.escalated} tone={usage.escalated ? "warn" : undefined} href={base("escalated")} />
@@ -66,7 +66,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
         <div className="space-y-6">
           <Section title="Tool usage (30 days)"><BarList rows={usage.tools.map((t) => ({ label: t.tool, sub: `${t.avgMs ?? 0} ms avg${t.failed ? ` · ${t.failed} failed` : ""}`, value: t.calls }))} format={(n) => `${n} calls`} /></Section>
           <Section title="Replies by model">
-            {usage.byModel.length ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Provider</th><th>Model</th><th className="text-right">Replies</th><th className="text-right">Tokens</th></tr></thead><tbody>{usage.byModel.map((m) => (<tr key={m.provider + m.model}><td>{m.provider}</td><td className="font-mono text-xs">{m.model}</td><td className="text-right tabular-nums">{m.replies}</td><td className="text-right tabular-nums">{(m.prompt + m.completion).toLocaleString("en-NG")}</td></tr>))}</tbody></table></div> : <p className="p-5 text-sm text-muted">No replies yet.</p>}
+            {usage.byModel.length ? <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Provider</th><th>Model</th><th className="text-right">Replies</th><th className="text-right">Tokens</th></tr></thead><tbody>{usage.byModel.map((m) => (<tr key={m.provider + m.model}><td>{m.provider}</td><td className="font-mono text-xs">{m.model}</td><td className="text-right tabular-nums">{m.replies}</td><td className="text-right tabular-nums">{(m.prompt + m.completion).toLocaleString("en-NG")}</td></tr>))}</tbody></table></div> : <p className="p-5 text-sm text-muted">No replies yet.</p>}
           </Section>
         </div>
       </div>
@@ -92,7 +92,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">Conversations</h2>
       <Tabs current={base(view)} tabs={[[base("all"), "All"], [base("escalated"), "Handed to a person"], [base("unresolved"), "With unanswered questions"]]} />
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Conversation</th><th>Customer</th><th>Status</th><th className="text-right">Messages</th><th>Last activity</th></tr></thead>
           <tbody>

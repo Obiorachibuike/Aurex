@@ -48,7 +48,7 @@ export default async function SuppliersAdmin() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Suppliers">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr><th>Supplier</th><th>Bank details</th><th>Purchased</th><th>Outstanding</th><th>Lead time</th><th>Status</th></tr>
@@ -109,7 +109,7 @@ export default async function SuppliersAdmin() {
         </Section>
 
         <Section title="Warehouses">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Warehouse</th><th>Branch</th><th>Location</th><th>Units</th><th>Cost value</th><th>Status</th></tr></thead>
               <tbody>
@@ -137,7 +137,7 @@ export default async function SuppliersAdmin() {
       </div>
 
       <Section title="Recent purchase orders" className="mt-6" actions={<Link className="link text-sm" href="/admin/purchase-orders">Manage purchase orders</Link>}>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Status</th><th>Received</th><th>Total</th><th>Created</th></tr></thead>
             <tbody>
@@ -241,7 +241,7 @@ export default async function SuppliersAdmin() {
           <p className="px-4 pt-3 text-xs text-muted">
             Advisory only, based on the last {reorder?.sampleDays ?? 0} days of sales. Nothing here is ordered automatically — raise and approve a purchase order to act on it.
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Product</th><th>Available</th><th>Suggest</th><th>Supplier</th><th>Est. cost</th></tr></thead>
               <tbody>

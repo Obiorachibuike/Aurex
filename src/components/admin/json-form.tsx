@@ -78,7 +78,7 @@ export function JsonForm({
         <ErrorAlert className="mb-4" error={{ message: state.error, code: state.code, description: state.description, action: state.action, referenceId: state.referenceId, fieldErrors: state.fieldErrors }} />
       ) : null}
       {state?.ok && state.message ? (
-        <p role="status" className="mb-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-[#b5efd2]">
+        <p role="status" className="mb-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-success-ink">
           {state.message}
         </p>
       ) : null}

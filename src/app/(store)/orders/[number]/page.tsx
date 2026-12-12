@@ -48,7 +48,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4" role="status" data-testid="payment-success">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
           <div>
-            <p className="font-semibold text-[#b5efd2]">Payment confirmed — thank you!</p>
+            <p className="font-semibold text-success-ink">Payment confirmed — thank you!</p>
             <p className="mt-0.5 text-sm text-muted">We&apos;ve verified your payment and emailed a confirmation to {order.email}. We&apos;ll update you as your order moves.</p>
           </div>
         </div>
@@ -57,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4" role="status" data-testid="payment-pending">
           <Clock className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
           <div>
-            <p className="font-semibold text-[#f6d7a5]">We&apos;re confirming your payment</p>
+            <p className="font-semibold text-warning-ink">We&apos;re confirming your payment</p>
             <p className="mt-0.5 text-sm text-muted">Your bank has not confirmed the payment yet. This page updates automatically — you don&apos;t need to pay again.</p>
           </div>
         </div>
@@ -66,7 +66,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4" role="alert" data-testid="payment-failed">
           <XCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
           <div>
-            <p className="font-semibold text-[#ffc9c3]">Payment was not completed</p>
+            <p className="font-semibold text-danger-ink">Payment was not completed</p>
             <p className="mt-0.5 text-sm text-muted">You have not been charged for this order. Your items are still reserved — you can try again below.</p>
           </div>
         </div>
@@ -74,13 +74,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {unpaid && sp.payment === "unavailable" ? (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4" role="alert">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <p className="text-sm text-muted"><strong className="text-[#f6d7a5]">We couldn&apos;t reach the payment provider.</strong> Your order is saved and your items are reserved. Use “Pay now” to try again.</p>
+          <p className="text-sm text-muted"><strong className="text-warning-ink">We couldn&apos;t reach the payment provider.</strong> Your order is saved and your items are reserved. Use “Pay now” to try again.</p>
         </div>
       ) : null}
       {sp.payment === "review" ? (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4" role="alert">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <p className="text-sm text-muted"><strong className="text-[#f6d7a5]">Your payment needs a quick review by our team.</strong> We&apos;ve been notified and will contact you shortly. You will not lose any money.</p>
+          <p className="text-sm text-muted"><strong className="text-warning-ink">Your payment needs a quick review by our team.</strong> We&apos;ve been notified and will contact you shortly. You will not lose any money.</p>
         </div>
       ) : null}
 
@@ -96,7 +96,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {unpaid ? (
         <section className="mt-6 rounded-xl border border-gold/40 bg-card p-5" aria-labelledby="pay-h">
-          <h2 id="pay-h" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold" aria-hidden /> Complete your payment</h2>
+          <h2 id="pay-h" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold-bright" aria-hidden /> Complete your payment</h2>
           <p className="mt-1.5 text-sm text-muted">
             Amount due: <strong className="text-gold-bright tabular-nums">{money(order.total)}</strong>.{" "}
             {expired ? "The reservation window has passed — pay now if stock is still available." : order.reservationExpiresAt ? `Your items are reserved until ${formatDate(order.reservationExpiresAt, true)}.` : ""}
@@ -116,7 +116,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const done = i <= stepIndex;
               return (
                 <li key={key} className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2" aria-current={i === stepIndex ? "step" : undefined}>
-                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", done ? "border-gold bg-gold text-black" : "border-line text-faint")}>{done ? "✓" : i + 1}</span>
+                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", done ? "border-gold bg-gold text-on-gold" : "border-line text-faint")}>{done ? "✓" : i + 1}</span>
                   <span className={cn("text-sm", done ? "font-medium" : "text-faint")}>{label}</span>
                 </li>
               );
@@ -124,7 +124,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </ol>
           {shipment?.trackingNumber || shipment?.carrier ? (
             <p className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
-              <Truck className="size-4 text-gold" aria-hidden /> {shipment.carrier ?? "Courier"}{shipment.trackingNumber ? <> · Tracking <span className="font-mono text-ink">{shipment.trackingNumber}</span></> : null}
+              <Truck className="size-4 text-gold-bright" aria-hidden /> {shipment.carrier ?? "Courier"}{shipment.trackingNumber ? <> · Tracking <span className="font-mono text-ink">{shipment.trackingNumber}</span></> : null}
               {shipment.trackingUrl && /^https:\/\//.test(shipment.trackingUrl) ? <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="link">Track shipment</a> : null}
             </p>
           ) : null}
@@ -158,14 +158,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
         <div className="space-y-6">
           <section className="panel p-5" aria-labelledby="del-h">
-            <h2 id="del-h" className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-gold" aria-hidden /> Delivery</h2>
+            <h2 id="del-h" className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-gold-bright" aria-hidden /> Delivery</h2>
             <address className="mt-3 text-sm leading-relaxed text-muted not-italic">
               <span className="text-ink">{order.shippingAddress.fullName}</span><br />
               {order.shippingAddress.line1}{order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}<br />
               {order.shippingAddress.city}, {order.shippingAddress.state}<br />
               {order.shippingAddress.phone}
             </address>
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted"><PackageCheck className="size-4 text-gold" aria-hidden /> {order.shippingMethod.name} · {etaText(order.shippingMethod.etaMinDays, order.shippingMethod.etaMaxDays)}</p>
+            <p className="mt-3 flex items-center gap-2 text-sm text-muted"><PackageCheck className="size-4 text-gold-bright" aria-hidden /> {order.shippingMethod.name} · {etaText(order.shippingMethod.etaMinDays, order.shippingMethod.etaMaxDays)}</p>
           </section>
 
           <section className="panel p-5" aria-labelledby="payh">

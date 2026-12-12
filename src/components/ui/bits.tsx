@@ -53,7 +53,7 @@ export function Stars({ value, count, className }: { value: number; count?: numb
     <span className={cn("inline-flex items-center gap-1", className)} role="img" aria-label={`Rated ${value.toFixed(1)} out of 5${count !== undefined ? ` from ${count} review${count === 1 ? "" : "s"}` : ""}`}>
       <span className="flex" aria-hidden>
         {[1, 2, 3, 4, 5].map((i) => (
-          <Star key={i} className={cn("size-3.5", i <= rounded ? "fill-gold text-gold" : "text-line")} />
+          <Star key={i} className={cn("size-3.5", i <= rounded ? "fill-gold text-gold-bright" : "text-line")} />
         ))}
       </span>
       {count !== undefined ? <span className="text-xs text-faint">({count})</span> : null}
@@ -104,7 +104,7 @@ export function Pagination({ page, pageCount, hrefFor }: { page: number; pageCou
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="panel flex flex-col items-center px-6 py-14 text-center">
-      {icon ? <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-line bg-card text-gold">{icon}</div> : null}
+      {icon ? <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-line bg-card text-gold-bright">{icon}</div> : null}
       <h2 className="text-lg font-semibold">{title}</h2>
       {children ? <p className="mt-2 max-w-md text-sm text-muted">{children}</p> : null}
       {action ? <div className="mt-6">{action}</div> : null}

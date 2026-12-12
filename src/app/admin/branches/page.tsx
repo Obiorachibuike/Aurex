@@ -33,7 +33,7 @@ export default async function BranchesAdmin() {
       />
 
       {!scope.unrestricted ? (
-        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6dfa8]">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">
           You are scoped to {scope.branchIds.length} branch(es) — {branches.filter((b) => scope.branchIds.includes(b.id)).map((b) => b.name).join(", ") || "none"}. You can see all branches on this page, but sales and stock reports only cover yours.
         </p>
       ) : null}
@@ -43,7 +43,7 @@ export default async function BranchesAdmin() {
           <div className="grid gap-6 p-4 xl:grid-cols-3">
             <div className="xl:col-span-2">
               <h3 className="text-sm font-semibold text-muted mb-2">Warehouses</h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th>Warehouse</th><th>Units</th><th>Reserved</th><th>Damaged</th><th>Cost value</th><th>Status</th></tr></thead>
                   <tbody>

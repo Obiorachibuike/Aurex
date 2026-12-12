@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="container-x max-w-md py-12 sm:py-16">
       <h1 className="text-3xl font-semibold">Sign in</h1>
       <p className="mt-2 text-sm text-muted">Welcome back. Sign in to see your orders, addresses and saved items.</p>
-      {sp.reset ? <p role="status" className="mt-5 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-[#b5efd2]">Your password has been changed. Sign in with the new password.</p> : null}
+      {sp.reset ? <p role="status" className="mt-5 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-success-ink">Your password has been changed. Sign in with the new password.</p> : null}
       <ActionForm action={loginAction} className="panel mt-6 space-y-4 p-5">
         <input type="hidden" name="next" value={next} />
         <div>

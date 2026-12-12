@@ -127,6 +127,13 @@
       "when": 1797022710113,
       "tag": "0017_bitter_namor",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797058056161,
+      "tag": "0018_default_theme_dark",
+      "breakpoints": true
     }
   ]
 }

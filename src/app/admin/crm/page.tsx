@@ -124,7 +124,7 @@ export default async function CrmAdmin() {
             <div><Submit className="btn-sm">Create rule</Submit></div>
           </JsonForm>
         ) : null}
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th>Rule</th><th>Trigger</th><th>Channel</th><th>Timing</th><th>Cap</th><th>Status</th></tr></thead>
+        <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Rule</th><th>Trigger</th><th>Channel</th><th>Timing</th><th>Cap</th><th>Status</th></tr></thead>
           <tbody>{rules.map((r) => <tr key={r.id}><td>{r.name}</td><td>{r.trigger}</td><td>{r.channel}</td><td className="text-muted">delay {r.delayMinutes}m · cooldown {r.cooldownHours}h</td><td>{r.maxPerCustomer}</td><td>{canEdit ? <JsonForm action={toggleAutomationRuleAction}><input type="hidden" name="ruleId" value={r.id} /><input type="hidden" name="isActive" value={String(!r.isActive)} /><button type="submit" className={`badge cursor-pointer ${r.isActive ? "badge-green" : ""}`}>{r.isActive ? "Active" : "Paused"}</button></JsonForm> : <span className="badge">{r.isActive ? "Active" : "Paused"}</span>}</td></tr>)}</tbody>
         </table>{!rules.length ? <p className="p-5 text-sm text-muted">No automation rules. Abandoned-cart recovery also uses built-in reminders.</p> : null}</div>
       </Section>

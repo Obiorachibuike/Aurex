@@ -65,7 +65,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           <Section title="Items">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr>

@@ -157,7 +157,7 @@ function Attachment({ a, send, busy, latest, display }: { a: ChatAttachment; sen
             Amount due: <strong className="text-gold-bright tabular-nums">{orderMoney(a.total, a.currency)}</strong>
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-[0.75rem] text-muted">
-            <Lock className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden /> You pay on our payment partner&apos;s secure page. Your order is confirmed only after the payment is verified.
+            <Lock className="mt-0.5 size-3.5 shrink-0 text-gold-bright" aria-hidden /> You pay on our payment partner&apos;s secure page. Your order is confirmed only after the payment is verified.
           </p>
           <div className="mt-3 grid gap-2">
             {a.paymentUrl ? (
@@ -188,7 +188,7 @@ function Attachment({ a, send, busy, latest, display }: { a: ChatAttachment; sen
     case "handoff":
       return (
         <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-3 text-[0.8rem]">
-          <Headset className="size-5 shrink-0 text-gold" aria-hidden />
+          <Headset className="size-5 shrink-0 text-gold-bright" aria-hidden />
           <span>
             Support request <strong>{a.ticketNumber}</strong> is open. A human agent will reply here and by email.
           </span>
@@ -341,7 +341,7 @@ export function ChatWidget({ display }: { display?: MoneyDisplay }) {
       {open ? (
         <section role="dialog" aria-modal="false" aria-label="AVALON assistant" data-testid="chat-panel" className="fixed inset-0 z-50 flex animate-pop flex-col bg-bg sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-3rem))] sm:w-[25.5rem] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl sm:shadow-black/70">
           <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
-            <span className="flex size-9 items-center justify-center rounded-full bg-gold text-black">
+            <span className="flex size-9 items-center justify-center rounded-full bg-gold text-on-gold">
               <Sparkles className="size-4.5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
@@ -387,7 +387,7 @@ export function ChatWidget({ display }: { display?: MoneyDisplay }) {
                   <div key={m.id} className={cn("flex flex-col gap-2", mine ? "items-end" : "items-start")} data-testid={mine ? "chat-user" : "chat-assistant"}>
                     {m.role === "agent" ? <span className="badge badge-gold">Human agent</span> : null}
                     {m.content ? (
-                      <p className={cn("max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[0.88rem] leading-relaxed break-words whitespace-pre-wrap", mine ? "rounded-tr-sm bg-gold text-black" : "rounded-tl-sm border border-line bg-card", m.pending && "opacity-70", m.failed && "bg-danger/30 text-ink")}>{m.content}</p>
+                      <p className={cn("max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[0.88rem] leading-relaxed break-words whitespace-pre-wrap", mine ? "rounded-tr-sm bg-gold text-on-gold" : "rounded-tl-sm border border-line bg-card", m.pending && "opacity-70", m.failed && "bg-danger/30 text-ink")}>{m.content}</p>
                     ) : null}
                     {m.failed ? <span className="text-[0.7rem] text-danger">Not sent</span> : null}
                     {m.attachments.map((a, i) => (
@@ -411,11 +411,11 @@ export function ChatWidget({ display }: { display?: MoneyDisplay }) {
             )}
             {busy ? (
               <div className="flex items-center gap-2 text-xs text-muted" role="status">
-                <Loader2 className="size-3.5 animate-spin text-gold" aria-hidden /> Checking live stock and prices…
+                <Loader2 className="size-3.5 animate-spin text-gold-bright" aria-hidden /> Checking live stock and prices…
               </div>
             ) : null}
             {error ? (
-              <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-[#ffc9c3]">
+              <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger-ink">
                 {error}
               </p>
             ) : null}

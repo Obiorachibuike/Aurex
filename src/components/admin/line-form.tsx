@@ -127,7 +127,7 @@ export function LineForm({
       </div>
 
       {lines.length ? (
-        <div className="overflow-x-auto rounded-lg border border-line">
+        <div className="overflow-x-auto rounded-lg border border-line table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

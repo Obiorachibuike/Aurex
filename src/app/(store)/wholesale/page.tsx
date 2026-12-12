@@ -19,7 +19,7 @@ export default async function WholesalePage() {
             const Icon = I as typeof Boxes;
             return (
               <li key={t as string} className="card p-5">
-                <Icon className="size-6 text-gold" aria-hidden />
+                <Icon className="size-6 text-gold-bright" aria-hidden />
                 <h2 className="mt-3 font-semibold">{t as string}</h2>
                 <p className="mt-1.5 text-sm text-muted">{d as string}</p>
               </li>

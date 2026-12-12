@@ -307,11 +307,11 @@ export async function getStockOverview(opts: { scope?: BranchScope; query?: stri
       variantName: productVariants.name,
       retailPrice: productVariants.retailPrice,
       costPrice: productVariants.costPrice,
-      onHand: sql<number>`coalesce(i.on_hand, 0)::int`,
-      reserved: sql<number>`coalesce(i.reserved, 0)::int`,
-      lowStockThreshold: sql<number>`coalesce(i.low_stock_threshold, 0)::int`,
-      reorderQuantity: sql<number>`coalesce(i.reorder_quantity, 0)::int`,
-      overstockThreshold: sql<number | null>`i.overstock_threshold`,
+      onHand: sql<number>`coalesce(${inventory.onHand}, 0)::int`,
+      reserved: sql<number>`coalesce(${inventory.reserved}, 0)::int`,
+      lowStockThreshold: sql<number>`coalesce(${inventory.lowStockThreshold}, 0)::int`,
+      reorderQuantity: sql<number>`coalesce(${inventory.reorderQuantity}, 0)::int`,
+      overstockThreshold: sql<number | null>`${inventory.overstockThreshold}`,
       warehouseUnits: sql<number>`coalesce((select sum(ws.on_hand)::int from ${warehouseStock} ws where ws.variant_id = ${productVariants.id} ${warehouseScope}), 0)`,
       damagedUnits: sql<number>`coalesce((select sum(ws.damaged)::int from ${warehouseStock} ws where ws.variant_id = ${productVariants.id} ${warehouseScope}), 0)`,
     })
@@ -396,7 +396,7 @@ export async function listVariantOptions(limit = 2000) {
       name: productVariants.name,
       productName: sql<string>`p.name`,
       costPrice: productVariants.costPrice,
-      available: sql<number>`coalesce(i.on_hand, 0) - coalesce(i.reserved, 0)`,
+      available: sql<number>`coalesce(${inventory.onHand}, 0) - coalesce(${inventory.reserved}, 0)`,
     })
     .from(productVariants)
     .innerJoin(sql`products p`, sql`p.id = ${productVariants.productId}`)

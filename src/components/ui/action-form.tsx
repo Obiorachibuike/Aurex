@@ -76,7 +76,7 @@ export function ActionForm({
         />
       ) : null}
       {state?.ok && state.message && inlineSuccess ? (
-        <p role="status" className="mb-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-[#b5efd2]">
+        <p role="status" className="mb-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-sm text-success-ink">
           {state.message}
         </p>
       ) : null}

@@ -410,6 +410,12 @@ export function PosWorkspace({
         </div>
       </section>
 
+      {cart.length > 0 ? (
+        <a href="#pos-current-sale" className="btn btn-gold fixed right-4 bottom-4 z-40 shadow-2xl xl:hidden" aria-label={`Review cart, ${cart.reduce((n, line) => n + line.quantity, 0)} items, ${formatMoney(netBeforeTax)}`}>
+          <ShoppingBag className="size-4" aria-hidden /> Cart · {cart.reduce((n, line) => n + line.quantity, 0)} · {formatMoney(netBeforeTax)}
+        </a>
+      ) : null}
+
       <section className="panel p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -576,7 +582,7 @@ export function PosWorkspace({
           )}
         </section>
 
-        <aside className="panel p-4 sm:p-5" aria-label="Current sale cart">
+        <aside id="pos-current-sale" tabIndex={-1} className="panel scroll-mt-24 p-4 sm:p-5" aria-label="Current sale cart">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold">Current sale</h2>
@@ -621,7 +627,7 @@ export function PosWorkspace({
                         <button
                           type="button"
                           onClick={() => changeQuantity(line.variantId, -1)}
-                          className="btn btn-outline btn-icon size-8"
+                          className="btn btn-outline btn-icon size-11"
                           aria-label={`Decrease ${line.name}`}
                         >
                           <Minus className="size-3.5" aria-hidden />
@@ -630,7 +636,7 @@ export function PosWorkspace({
                         <button
                           type="button"
                           onClick={() => changeQuantity(line.variantId, 1)}
-                          className="btn btn-outline btn-icon size-8"
+                          className="btn btn-outline btn-icon size-11"
                           aria-label={`Increase ${line.name}`}
                         >
                           <Plus className="size-3.5" aria-hidden />
@@ -638,7 +644,7 @@ export function PosWorkspace({
                         <button
                           type="button"
                           onClick={() => setCart((rows) => rows.filter((row) => row.variantId !== line.variantId))}
-                          className="btn btn-ghost btn-icon size-8 text-danger"
+                          className="btn btn-ghost btn-icon size-11 text-danger"
                           aria-label={`Remove ${line.name}`}
                         >
                           <Trash2 className="size-3.5" aria-hidden />
@@ -661,13 +667,13 @@ export function PosWorkspace({
               <div className="flex items-center justify-between gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-xs">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 font-medium text-ink">
-                    <UserCheck className="size-3.5 text-gold" aria-hidden />
+                    <UserCheck className="size-3.5 text-gold-bright" aria-hidden />
                     <span className="truncate">{attachedCustomer.name}</span>
                     {attachedCustomer.wholesaleApproved ? <span className="badge badge-green">Wholesale</span> : null}
                   </p>
                   <p className="truncate text-muted">{attachedCustomer.email}</p>
                 </div>
-                <button type="button" onClick={detachCustomer} className="btn btn-ghost btn-icon size-7" aria-label="Detach customer">
+                <button type="button" onClick={detachCustomer} className="btn btn-ghost btn-icon size-11" aria-label="Detach customer">
                   <X className="size-3.5" />
                 </button>
               </div>
@@ -765,8 +771,8 @@ export function PosWorkspace({
                     type="button"
                     onClick={() => setPaymentMethod(key)}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
-                      paymentMethod === key ? "border-gold bg-gold/10 text-gold-bright" : "border-line text-muted hover:border-[#444]",
+                      "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                      paymentMethod === key ? "border-gold bg-gold/10 text-gold-bright" : "border-line text-muted hover:border-faint",
                     )}
                   >
                     <Icon className="size-3.5 shrink-0" aria-hidden />
@@ -935,7 +941,7 @@ export function PosWorkspace({
             <p>Cashier: {receipt.cashierName}</p>
             <p>Time: {new Date(receipt.createdAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}</p>
           </div>
-          <div className="mt-4 overflow-x-auto border-y border-line">
+          <div className="mt-4 overflow-x-auto border-y border-line table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -1000,7 +1006,7 @@ export function PosWorkspace({
           <summary className="cursor-pointer text-sm font-semibold">
             Recent POS transactions ({dailySummary.recent.length})
           </summary>
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

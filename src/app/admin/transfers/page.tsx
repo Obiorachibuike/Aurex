@@ -54,9 +54,9 @@ export default async function TransfersAdmin({ searchParams }: { searchParams: P
       />
 
       <Section title="Transfers" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>Reference</th><th>From → To</th><th>Requested by</th><th>Lines</th><th>Received</th><th>Status</th><th>Created</th><th /></tr></thead>
+            <thead><tr><th>Reference</th><th>From → To</th><th>Requested by</th><th>Lines</th><th>Received</th><th>Status</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {transfers.map((t) => (
                 <tr key={t.id}>
@@ -121,7 +121,7 @@ export default async function TransfersAdmin({ searchParams }: { searchParams: P
                 <input id={`receive-note-${receiving.transfer.id}`} name="note" className="input" placeholder="e.g. carton 3 crushed in transit" />
               </div>
             </LineForm>
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4 overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Item</th><th>Sent</th><th>Already received</th><th>Damaged so far</th><th>Outstanding</th></tr></thead>
                 <tbody>
@@ -199,7 +199,7 @@ export default async function TransfersAdmin({ searchParams }: { searchParams: P
       </div>
 
       <Section title="Recent adjustments" className="mt-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>When</th><th>Product</th><th>Warehouse</th><th>Type</th><th>Change</th><th>Before → After</th><th>Reason</th><th>By</th></tr></thead>
             <tbody>
@@ -228,7 +228,7 @@ export default async function TransfersAdmin({ searchParams }: { searchParams: P
         <ActionForm action={runValuationAction} className="px-4 py-3">
           <Submit>Run valuation now</Submit>
         </ActionForm>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>When</th><th>Method</th><th>Units</th><th>Cost value</th><th>Retail value</th><th>Run by</th></tr></thead>
             <tbody>

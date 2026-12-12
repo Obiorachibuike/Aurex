@@ -25,7 +25,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       </div>
       {!user.emailVerified ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-          <p className="text-[#f6d7a5]">Please verify your email address — we sent a link to {user.email}.</p>
+          <p className="text-warning-ink">Please verify your email address — we sent a link to {user.email}.</p>
           <ActionForm action={async () => { "use server"; return resendVerificationAction(); }}><SubmitButton className="btn-outline btn-sm">Resend email</SubmitButton></ActionForm>
         </div>
       ) : null}

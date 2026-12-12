@@ -6,6 +6,7 @@ import {
   Package, Percent, PlusCircle, Receipt, RotateCcw, Search, Settings, ShieldCheck, ShoppingCart, Store, Tags,
   Timer, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X,
 } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -189,7 +190,7 @@ function NavRow({ item, collapsed, onNavigate, suppressActive }: { item: NavItem
           active ? "bg-card font-medium text-gold-bright" : "text-muted hover:bg-card/60 hover:text-ink",
         )}
       >
-        <Icon className={cn("size-4 shrink-0", active ? "text-gold" : "text-faint group-hover:text-muted")} aria-hidden />
+        <Icon className={cn("size-4 shrink-0", active ? "text-gold-bright" : "text-faint group-hover:text-muted")} aria-hidden />
         {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
         {!collapsed && item.badge ? <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold-bright tabular-nums">{item.badge > 99 ? "99+" : item.badge}</span> : null}
       </Link>
@@ -292,8 +293,8 @@ function QuickActions({ onNavigate }: { onNavigate?: () => void }) {
   ];
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="btn btn-gold btn-sm">
-        <PlusCircle className="size-4" aria-hidden /> <span className="hidden md:inline">Quick actions</span>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Quick actions" className="btn btn-gold btn-sm">
+        <PlusCircle className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Quick actions</span>
       </button>
       {open ? (
         <div role="menu" className="card absolute right-0 z-50 mt-2 w-56 p-1.5 shadow-xl">
@@ -331,7 +332,7 @@ function NotificationCenter({ alerts }: { alerts: AdminAlerts }) {
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Notifications, ${total} need attention`} className="btn btn-ghost btn-icon relative">
         <Bell className="size-5" aria-hidden />
-        {total > 0 ? <span className="absolute top-1 right-1 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-gold px-1 text-[0.65rem] font-bold text-black tabular-nums">{total > 99 ? "99+" : total}</span> : null}
+        {total > 0 ? <span className="absolute top-1 right-1 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-gold px-1 text-[0.65rem] font-bold text-on-gold tabular-nums">{total > 99 ? "99+" : total}</span> : null}
       </button>
       {open ? (
         <div role="menu" className="card absolute right-0 z-50 mt-2 w-72 p-1.5 shadow-xl">
@@ -360,12 +361,13 @@ function UserMenu({ user }: { user: AdminUser }) {
   }, []);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${user.name}`} className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 hover:border-gold/50">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 hover:border-gold/50">
+        <span className="sr-only">Account menu:</span>
         <span className="flex size-7 items-center justify-center rounded-full bg-gold/15 text-xs font-bold text-gold-bright" aria-hidden>
           {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
         </span>
-        <span className="hidden max-w-32 truncate text-sm font-medium md:block">{user.name}</span>
-        <ChevronRight className="hidden size-3.5 rotate-90 text-faint md:block" aria-hidden />
+        <span className="hidden max-w-32 truncate text-sm font-medium 2xl:block">{user.name}</span>
+        <ChevronRight className="hidden size-3.5 rotate-90 text-faint 2xl:block" aria-hidden />
       </button>
       {open ? (
         <div role="menu" className="card absolute right-0 z-50 mt-2 w-64 p-1.5 shadow-xl">
@@ -507,18 +509,22 @@ export function AdminShell({ user, permissions, alerts, children }: { user: Admi
         ) : null}
       </aside>
 
-      {/* Mobile drawer */}
-      {drawerOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
-          <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/60" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 overflow-y-auto border-r border-line bg-surface">
+      {/* Mobile drawer: focus-trapped, Escape-dismissible and screen-reader labelled. */}
+      <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden" />
+          <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-[86vw] max-w-72 overflow-y-auto border-r border-line bg-surface shadow-2xl outline-none lg:hidden">
+            <Dialog.Title className="sr-only">Admin navigation</Dialog.Title>
+            <Dialog.Description className="sr-only">Browse dashboard, sales, inventory, finance and system areas.</Dialog.Description>
             <div className="flex justify-end p-2">
-              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="btn btn-ghost btn-icon btn-sm"><X className="size-5" aria-hidden /></button>
+              <Dialog.Close asChild>
+                <button type="button" aria-label="Close navigation" className="btn btn-ghost btn-icon btn-sm"><X className="size-5" aria-hidden /></button>
+              </Dialog.Close>
             </div>
             {sidebarBody(() => setDrawerOpen(false))}
-          </div>
-        </div>
-      ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <div className="min-w-0">
         <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md supports-[backdrop-filter]:bg-bg/75">

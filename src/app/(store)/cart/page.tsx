@@ -50,7 +50,7 @@ export default async function CartPage() {
                 </div>
                 <p className="text-xs text-muted">
                   {money(l.unitPrice)} each
-                  {l.unitPrice < l.listPrice ? <span className="ml-1.5 text-gold">wholesale · retail {money(l.listPrice)}</span> : null}
+                  {l.unitPrice < l.listPrice ? <span className="ml-1.5 text-gold-bright">wholesale · retail {money(l.listPrice)}</span> : null}
                 </p>
                 {l.issue ? (
                   <p className="flex items-center gap-1.5 text-xs text-danger" role="alert">
@@ -81,7 +81,7 @@ export default async function CartPage() {
             {cart.coupon && !cart.coupon.valid ? <p className="field-error">{cart.coupon.message}</p> : null}
           </div>
           {cart.hasIssues ? (
-            <p className="mt-5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-[#ffc9c3]" role="alert">Please fix the highlighted items before checking out.</p>
+            <p className="mt-5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink" role="alert">Please fix the highlighted items before checking out.</p>
           ) : (
             <Link href="/checkout" className="btn btn-gold btn-lg mt-5 w-full" data-testid="checkout-link">
               <Lock className="size-4" aria-hidden /> Proceed to checkout

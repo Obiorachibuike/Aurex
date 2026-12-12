@@ -61,7 +61,7 @@ export default async function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-line">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_85%_10%,rgb(214_166_76/0.16),transparent_60%),radial-gradient(40%_60%_at_0%_100%,rgb(214_166_76/0.07),transparent_60%)]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(70%_70%_at_70%_30%,#000,transparent)]" />
+        <div aria-hidden className="site-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(70%_70%_at_70%_30%,#000,transparent)]" />
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
           <div className="animate-fade-up">
             <p className="eyebrow mb-4 inline-flex items-center gap-2">
@@ -76,7 +76,7 @@ export default async function HomePage() {
                 Shop parts <ArrowRight className="size-4" aria-hidden />
               </Link>
               <OpenChatButton className="btn btn-outline btn-lg" text="">
-                <Sparkles className="size-4 text-gold" aria-hidden /> <MetallicText variant="metallic-gold">Find my part with AI</MetallicText>
+                <Sparkles className="size-4 text-gold-bright" aria-hidden /> <MetallicText variant="metallic-gold">Find my part with AI</MetallicText>
               </OpenChatButton>
             </div>
             {rateNote ? <p className="mt-3 text-xs text-faint">{rateNote}</p> : null}
@@ -130,7 +130,7 @@ export default async function HomePage() {
             const I = Icon as ComponentType<{ className?: string }>;
             return (
               <li key={title as string} className="flex items-start gap-3">
-                <I className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden />
+                <I className="mt-0.5 size-5 shrink-0 text-gold-bright" aria-hidden />
                 <span>
                   <span className="block font-medium">{title as string}</span>
                   <span className="block text-xs text-muted">{sub as string}</span>
@@ -148,7 +148,7 @@ export default async function HomePage() {
             return (
               <li key={c.id}>
                 <Link href={`/products?category=${c.slug}`} className="card group flex h-full flex-col items-start gap-3 p-4 transition-colors hover:border-gold/60">
-                  <span className="flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-gold transition-colors group-hover:border-gold/60">
+                  <span className="flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-gold-bright transition-colors group-hover:border-gold/60">
                     <Icon className="size-5" />
                   </span>
                   <span className="text-sm leading-snug font-medium group-hover:text-gold-bright">{c.name}</span>
@@ -183,9 +183,9 @@ export default async function HomePage() {
             <ul className="grid gap-2.5">
               {["I need a screen for Samsung A15", "Do you have a battery for iPhone XR?", "How much is delivery to Abuja?"].map((q) => (
                 <li key={q}>
-                  <OpenChatButton text={q} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 text-left text-sm text-[#dcdcdc] transition-colors hover:border-gold/60 hover:text-gold-bright">
+                  <OpenChatButton text={q} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 text-left text-sm text-muted transition-colors hover:border-gold/60 hover:text-gold-bright">
                     <span>“{q}”</span>
-                    <ArrowRight className="size-4 shrink-0 text-gold" aria-hidden />
+                    <ArrowRight className="size-4 shrink-0 text-gold-bright" aria-hidden />
                   </OpenChatButton>
                 </li>
               ))}

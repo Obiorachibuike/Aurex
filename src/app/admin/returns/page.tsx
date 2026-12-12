@@ -26,7 +26,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
             <div className="grid gap-5 p-5 xl:grid-cols-[1.5fr_1fr]">
               <div>
                 <p className="text-sm text-muted">{customerName} · {formatDate(row.createdAt)} · {row.reason}</p>
-                <div className="mt-3 overflow-x-auto"><table className="table"><thead><tr><th>Item</th><th className="text-right">Qty</th><th className="text-right">Received</th><th className="text-right">Damaged</th><th className="text-right">Restocked</th><th>Condition</th></tr></thead><tbody>
+                <div className="mt-3 overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Item</th><th className="text-right">Qty</th><th className="text-right">Received</th><th className="text-right">Damaged</th><th className="text-right">Restocked</th><th>Condition</th></tr></thead><tbody>
                   {full?.items.map((item) => <tr key={item.id}><td className="font-mono text-xs">{item.sku}<div className="font-sans text-xs text-faint">{item.productName}</div></td><td className="text-right">{item.quantity}</td><td className="text-right">{item.receivedQuantity}</td><td className="text-right">{item.damagedQuantity}</td><td className="text-right">{item.restockedQuantity}</td><td>{item.condition.toLowerCase()}</td></tr>)}
                 </tbody></table></div>
               </div>

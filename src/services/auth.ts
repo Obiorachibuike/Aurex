@@ -5,6 +5,7 @@ import { getMainAdminEmail, isMainAdminEmail, PERMISSIONS, permissionGranted, SY
 import { hashPassword, randomToken, sha256, verifyPassword } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { AppError, AuthOperationError, classifyDatabaseError, ForbiddenError } from "@/lib/errors";
+import { parseThemePreference, type ThemePreference } from "@/lib/theme";
 import { queueNotification } from "./notifications";
 
 export const SESSION_TTL_DAYS = 30;
@@ -14,6 +15,7 @@ export type SessionUser = {
   email: string;
   name: string;
   phone: string | null;
+  themePreference: ThemePreference;
   roleKey: RoleKey;
   roleName: string;
   isStaff: boolean;
@@ -471,6 +473,7 @@ async function buildSessionUser(user: typeof users.$inferSelect, role: typeof ro
     email: user.email,
     name: user.name,
     phone: user.phone,
+    themePreference: parseThemePreference(user.themePreference),
     roleKey: role.key as RoleKey,
     roleName: role.name,
     isStaff: role.isStaff,

@@ -31,10 +31,10 @@ export default async function ContactPage() {
         </ActionForm>
         <aside className="space-y-4">
           <ul className="panel space-y-4 p-6 text-sm text-muted">
-            <li className="flex gap-3"><Mail className="size-4 shrink-0 text-gold" aria-hidden /><a href={`mailto:${store.supportEmail}`} className="link">{store.supportEmail}</a></li>
-            <li className="flex gap-3"><Phone className="size-4 shrink-0 text-gold" aria-hidden />{store.supportPhone}</li>
-            <li className="flex gap-3"><MapPin className="size-4 shrink-0 text-gold" aria-hidden />{store.address}</li>
-            <li className="flex gap-3"><Clock className="size-4 shrink-0 text-gold" aria-hidden />{store.businessHours}</li>
+            <li className="flex gap-3"><Mail className="size-4 shrink-0 text-gold-bright" aria-hidden /><a href={`mailto:${store.supportEmail}`} className="link">{store.supportEmail}</a></li>
+            <li className="flex gap-3"><Phone className="size-4 shrink-0 text-gold-bright" aria-hidden />{store.supportPhone}</li>
+            <li className="flex gap-3"><MapPin className="size-4 shrink-0 text-gold-bright" aria-hidden />{store.address}</li>
+            <li className="flex gap-3"><Clock className="size-4 shrink-0 text-gold-bright" aria-hidden />{store.businessHours}</li>
           </ul>
           <div className="panel p-6">
             <p className="font-medium">Need an answer now?</p>

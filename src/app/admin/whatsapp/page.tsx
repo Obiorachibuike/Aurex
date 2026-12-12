@@ -132,7 +132,7 @@ export default async function WhatsAppAdmin() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Section title="Approved templates">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table"><thead><tr><th>Name</th><th>Category</th><th>Language</th><th>Status</th></tr></thead>
               <tbody>{templates.map((t) => <tr key={t.id}><td>{t.name}</td><td>{t.category}</td><td>{t.language}</td><td><span className={`badge ${t.status === "APPROVED" ? "badge-green" : "badge-amber"}`}>{t.status}</span></td></tr>)}</tbody>
             </table>
@@ -160,7 +160,7 @@ export default async function WhatsAppAdmin() {
             <div className="flex items-end"><Submit className="btn-sm">Update consent</Submit></div>
           </JsonForm>
         ) : null}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table"><thead><tr><th>Phone</th><th>Service</th><th>Marketing</th><th>Source</th><th>Updated</th></tr></thead>
             <tbody>{consents.map((c) => <tr key={c.id}><td>{c.phone}</td><td>{c.status === "OPTED_OUT" ? "Opted out" : "Allowed"}</td><td>{c.marketingOptIn ? "Opted in" : "No consent"}</td><td className="text-muted">{c.source ?? "—"}</td><td className="text-muted">{c.updatedAt ? new Date(c.updatedAt).toLocaleDateString("en-NG") : "—"}</td></tr>)}</tbody>
           </table>

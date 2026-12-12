@@ -196,7 +196,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
       {/* Compatibility guidance from the structured device matcher */}
       {f.q && resolved.status === "exact" ? (
-        <p className="mt-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]" data-testid="compat-exact">
+        <p className="mt-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success-ink" data-testid="compat-exact">
           <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             Showing parts confirmed to fit the <strong>{deviceLabel(resolved.device)}</strong>
@@ -236,7 +236,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <details className="panel group lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="size-4 text-gold" aria-hidden /> Filters{chips.length ? ` (${chips.length})` : ""}
+                <SlidersHorizontal className="size-4 text-gold-bright" aria-hidden /> Filters{chips.length ? ` (${chips.length})` : ""}
               </span>
               <span className="text-xs text-faint group-open:hidden">Show</span>
               <span className="hidden text-xs text-faint group-open:inline">Hide</span>
@@ -247,6 +247,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </aside>
 
         <div>
+          <h2 className="sr-only">Product results</h2>
           {result.items.length ? (
             <>
               <ProductGrid products={result.items} fitsDevice={matchedDevice} priorityCount={4} display={display} />

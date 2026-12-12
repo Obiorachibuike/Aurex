@@ -44,11 +44,11 @@ export default async function InventoryReconciliationPage() {
           </ActionForm>
         </Section>
         <Section title="Recent runs">
-          <ul className="divide-y divide-line">{runs.map((run) => <li key={run.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{formatDate(run.createdAt)} · {run.scope}</span><span className={run.status === "MATCH" ? "text-[#b5efd2]" : "text-warning"}>{run.status.replace(/_/g, " ").toLowerCase()} ({run.discrepancyCount})</span></li>)}{!runs.length ? <li className="p-5 text-sm text-muted">No reconciliation runs yet.</li> : null}</ul>
+          <ul className="divide-y divide-line">{runs.map((run) => <li key={run.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{formatDate(run.createdAt)} · {run.scope}</span><span className={run.status === "MATCH" ? "text-success-ink" : "text-warning"}>{run.status.replace(/_/g, " ").toLowerCase()} ({run.discrepancyCount})</span></li>)}{!runs.length ? <li className="p-5 text-sm text-muted">No reconciliation runs yet.</li> : null}</ul>
         </Section>
       </div>
       <Section title="Latest reconciliation items">
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th>Variant</th><th className="text-right">Opening</th><th className="text-right">Movements</th><th className="text-right">Expected</th><th className="text-right">Actual</th><th className="text-right">Difference</th><th>Status</th></tr></thead><tbody>
+        <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Variant</th><th className="text-right">Opening</th><th className="text-right">Movements</th><th className="text-right">Expected</th><th className="text-right">Actual</th><th className="text-right">Difference</th><th>Status</th></tr></thead><tbody>
           {itemRows.map((item) => <tr key={item.id}><td className="font-mono text-xs">{item.variantId}</td><td className="text-right tabular-nums">{item.openingQuantity}</td><td className="text-right tabular-nums">{item.movementQuantity}</td><td className="text-right tabular-nums">{item.expectedQuantity}</td><td className="text-right tabular-nums">{item.actualQuantity}</td><td className="text-right tabular-nums">{item.difference}</td><td><span className={`badge ${item.status === "MATCH" ? "badge-green" : item.status === "DISCREPANCY" ? "badge-red" : "badge-amber"}`}>{item.status.replace(/_/g, " ").toLowerCase()}</span></td></tr>)}
           {!itemRows.length ? <tr><td colSpan={7} className="py-10 text-center text-muted">Run reconciliation to see item-level results.</td></tr> : null}
         </tbody></table></div>
