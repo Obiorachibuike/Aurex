@@ -40,7 +40,7 @@ export default async function WholesaleAdmin() {
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <Section title="Bulk price rules">
           {rules.length ? (
-            <div className="overflow-x-auto"><table className="table"><thead><tr><th>Rule</th><th>Applies to</th><th>Group</th><th className="text-right">From qty</th><th className="text-right">Price</th><th><span className="sr-only">Remove</span></th></tr></thead><tbody>
+            <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Rule</th><th>Applies to</th><th>Group</th><th className="text-right">From qty</th><th className="text-right">Price</th><th><span className="sr-only">Remove</span></th></tr></thead><tbody>
               {rules.map(({ rule: r, product, category, group }) => (<tr key={r.id}><td>{r.name}</td><td className="text-muted">{product ?? (category ? `Category: ${category}` : "All wholesale products")}</td><td className="text-muted">{group ?? "All wholesale"}</td><td className="text-right tabular-nums">{r.minQuantity}+</td><td className="text-right tabular-nums">{r.priceType === "FIXED" ? formatMoney(r.value) : `${r.value}% off`}</td><td><ActionForm action={deleteRuleAction} className="flex justify-end"><input type="hidden" name="id" value={r.id} /><SubmitButton className="btn-ghost btn-sm" confirm="Remove this price rule?">Remove</SubmitButton></ActionForm></td></tr>))}
             </tbody></table></div>
           ) : <p className="p-5 text-sm text-muted">No extra tiers yet.</p>}

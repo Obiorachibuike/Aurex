@@ -49,9 +49,9 @@ export default async function PurchaseOrdersAdmin({ searchParams }: { searchPara
       />
 
       <Section title="Purchase orders" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Status</th><th>Received</th><th>Total</th><th>Expected</th><th>Created</th><th /></tr></thead>
+            <thead><tr><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Status</th><th>Received</th><th>Total</th><th>Expected</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {pos.map((po) => (
                 <tr key={po.id}>
@@ -112,7 +112,7 @@ export default async function PurchaseOrdersAdmin({ searchParams }: { searchPara
           {detail.po.rejectedReason ? (
             <p className="mx-4 mb-4 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm">Rejected: {detail.po.rejectedReason}</p>
           ) : null}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Product</th><th>Ordered</th><th>Received</th><th>Damaged</th><th>Unit cost</th><th>Line total</th></tr></thead>
               <tbody>
@@ -201,7 +201,7 @@ export default async function PurchaseOrdersAdmin({ searchParams }: { searchPara
       </Section>
 
       <Section title="Recent goods receipts" className="mt-6" actions={<Link className="link text-sm" href="/admin/receiving">All receipts</Link>}>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>GRN</th><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Units</th><th>Damaged</th><th>Received by</th><th>When</th></tr></thead>
             <tbody>

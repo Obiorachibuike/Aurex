@@ -698,7 +698,7 @@ export function ImportWorkspace({
           </h2>
           <span className="text-xs text-muted">{initialBatches.length} recent batch(es)</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

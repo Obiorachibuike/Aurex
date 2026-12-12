@@ -269,9 +269,9 @@ export default async function FinanceAdmin({ searchParams }: { searchParams: Pro
       </div>
 
       <Section title="Income & expense records" className="mt-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Category</th><th>Method</th><th>Branch</th><th>Amount</th><th>Status</th><th>By</th><th /></tr></thead>
+            <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Category</th><th>Method</th><th>Branch</th><th>Amount</th><th>Status</th><th>By</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {transactions.map((t) => (
                 <tr key={t.id}>
@@ -302,7 +302,7 @@ export default async function FinanceAdmin({ searchParams }: { searchParams: Pro
 
       <div className="grid gap-6 xl:grid-cols-2 mt-6">
         <Section title="Customer balances" actions={<Link className="link text-sm" href="/admin/receivables">All receivables</Link>}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Customer</th><th>Outstanding</th><th>Credit limit</th><th>Oldest unpaid</th></tr></thead>
               <tbody>
@@ -324,7 +324,7 @@ export default async function FinanceAdmin({ searchParams }: { searchParams: Pro
         </Section>
 
         <Section title="Supplier balances" actions={<Link className="link text-sm" href="/admin/supplier-invoices">All payables</Link>}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Supplier</th><th>Open invoices</th><th>Overdue</th><th>Outstanding</th></tr></thead>
               <tbody>
@@ -347,7 +347,7 @@ export default async function FinanceAdmin({ searchParams }: { searchParams: Pro
       </div>
 
       <Section title="Payment provider reconciliations" className="mt-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>When</th><th>Provider</th><th>Period</th><th>Matched</th><th>Unmatched (provider)</th><th>Unmatched (local)</th><th>Amount differences</th><th>Duplicate refs</th><th>Status</th><th>Run by</th></tr></thead>
             <tbody>

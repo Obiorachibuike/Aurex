@@ -66,7 +66,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
         <div className="space-y-6">
           <Section title="Tool usage (30 days)"><BarList rows={usage.tools.map((t) => ({ label: t.tool, sub: `${t.avgMs ?? 0} ms avg${t.failed ? ` · ${t.failed} failed` : ""}`, value: t.calls }))} format={(n) => `${n} calls`} /></Section>
           <Section title="Replies by model">
-            {usage.byModel.length ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Provider</th><th>Model</th><th className="text-right">Replies</th><th className="text-right">Tokens</th></tr></thead><tbody>{usage.byModel.map((m) => (<tr key={m.provider + m.model}><td>{m.provider}</td><td className="font-mono text-xs">{m.model}</td><td className="text-right tabular-nums">{m.replies}</td><td className="text-right tabular-nums">{(m.prompt + m.completion).toLocaleString("en-NG")}</td></tr>))}</tbody></table></div> : <p className="p-5 text-sm text-muted">No replies yet.</p>}
+            {usage.byModel.length ? <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Provider</th><th>Model</th><th className="text-right">Replies</th><th className="text-right">Tokens</th></tr></thead><tbody>{usage.byModel.map((m) => (<tr key={m.provider + m.model}><td>{m.provider}</td><td className="font-mono text-xs">{m.model}</td><td className="text-right tabular-nums">{m.replies}</td><td className="text-right tabular-nums">{(m.prompt + m.completion).toLocaleString("en-NG")}</td></tr>))}</tbody></table></div> : <p className="p-5 text-sm text-muted">No replies yet.</p>}
           </Section>
         </div>
       </div>
@@ -92,7 +92,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">Conversations</h2>
       <Tabs current={base(view)} tabs={[[base("all"), "All"], [base("escalated"), "Handed to a person"], [base("unresolved"), "With unanswered questions"]]} />
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Conversation</th><th>Customer</th><th>Status</th><th className="text-right">Messages</th><th>Last activity</th></tr></thead>
           <tbody>

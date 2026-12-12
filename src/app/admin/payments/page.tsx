@@ -46,7 +46,7 @@ export default async function PaymentsAdmin() {
           </ul>
         </Section>
       ) : null}
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Reference</th><th>Order</th><th>Gateway</th><th>Status</th><th className="text-right">Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>

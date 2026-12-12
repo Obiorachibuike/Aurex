@@ -96,7 +96,7 @@ export default async function CustomerFinanceDetail({ params, searchParams }: { 
 
       {tab === "invoices" ? (
         <Section title="Outstanding invoices">
-          <div className="overflow-x-auto"><table className="table"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th className="text-right">Outstanding</th>{canPay ? <th>Allocate payment</th> : null}</tr></thead><tbody>
+          <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th className="text-right">Outstanding</th>{canPay ? <th>Allocate payment</th> : null}</tr></thead><tbody>
             {outstandingInvoices.map((charge) => (
               <tr key={charge.id}>
                 <td><span className="font-medium">{String((charge.metadata as Record<string, unknown>).orderNumber ?? charge.sourceId)}</span><div className="font-mono text-[11px] text-faint">{charge.entryNumber}</div></td>
@@ -125,7 +125,7 @@ export default async function CustomerFinanceDetail({ params, searchParams }: { 
 
       {tab === "payments" ? (
         <Section title="Payments">
-          <div className="overflow-x-auto"><table className="table"><thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Reference</th><th className="text-right">Amount</th><th>Evidence</th></tr></thead><tbody>
+          <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Reference</th><th className="text-right">Amount</th><th>Evidence</th></tr></thead><tbody>
             {payments.map((p) => <tr key={p.id}><td><span className="font-mono text-xs">{p.reference}</span></td><td className="text-muted">{formatDate(p.paidAt)}</td><td>{p.method.replace(/_/g, " ").toLowerCase()}</td><td className="font-mono text-xs">{p.providerReference ?? p.reference}</td><td className="text-right tabular-nums">{formatMoney(p.amount, p.currency)}</td><td>{p.evidenceUrl ? <a className="link" href={p.evidenceUrl} target="_blank" rel="noreferrer">View</a> : "—"}</td></tr>)}
             {!payments.length ? <tr><td colSpan={6} className="py-10 text-center text-muted">No payments recorded.</td></tr> : null}
           </tbody></table></div>
@@ -134,7 +134,7 @@ export default async function CustomerFinanceDetail({ params, searchParams }: { 
 
       {tab === "purchases" ? (
         <Section title="Purchases">
-          <div className="overflow-x-auto"><table className="table"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th><th>Finance</th></tr></thead><tbody>
+          <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th><th>Finance</th></tr></thead><tbody>
             {purchases.map((o) => <tr key={o.id}><td><Link className="link font-mono text-xs" href={`/admin/orders/${o.id}`}>{o.number}</Link><div className="text-xs text-faint">{o.source}</div></td><td className="text-muted">{formatDate(o.createdAt)}</td><td><StatusBadge status={o.status} /></td><td className="text-right tabular-nums">{formatMoney(o.baseTotal ?? o.total, o.baseCurrency)}</td><td><Link className="link text-xs" href={`/admin/orders/${o.id}`}>Finance & stock</Link></td></tr>)}
             {!purchases.length ? <tr><td colSpan={5} className="py-10 text-center text-muted">No purchases.</td></tr> : null}
           </tbody></table></div>
@@ -157,7 +157,7 @@ export default async function CustomerFinanceDetail({ params, searchParams }: { 
             </Section>
           ) : null}
           <Section title="Immutable ledger" actions={<a className="link text-xs" href={`${statementHref}&format=csv`}>Export CSV</a>}>
-            <div className="overflow-x-auto"><table className="table"><thead><tr><th>Entry</th><th>Date</th><th>Type</th><th>Description</th><th className="text-right">Debit</th><th className="text-right">Credit</th><th className="text-right">Balance</th>{canReverse ? <th>Reverse</th> : null}</tr></thead><tbody>
+            <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Entry</th><th>Date</th><th>Type</th><th>Description</th><th className="text-right">Debit</th><th className="text-right">Credit</th><th className="text-right">Balance</th>{canReverse ? <th>Reverse</th> : null}</tr></thead><tbody>
               {ledger.map((entry) => <tr key={entry.id}><td><span className="font-mono text-xs">{entry.entryNumber}</span><div className="font-mono text-[10px] text-faint">{entry.transactionRef}</div></td><td className="text-muted">{formatDate(entry.occurredAt)}</td><td><span className="badge">{entry.type.replace(/_/g, " ").toLowerCase()}</span>{entry.reversalOfId ? <div className="text-[10px] text-faint">reversal linked</div> : null}</td><td>{entry.description}{entry.reason ? <div className="text-xs text-faint">{entry.reason}</div> : null}</td><td className="text-right tabular-nums">{entry.debit ? formatMoney(entry.debit, entry.currency) : "—"}</td><td className="text-right tabular-nums">{entry.credit ? formatMoney(entry.credit, entry.currency) : "—"}</td><td className="text-right tabular-nums">{formatMoney(entry.balanceAfter, entry.currency)}</td>{canReverse ? <td>{!entry.reversalOfId && entry.type !== "PAYMENT_ALLOCATION" && entry.type !== "CREDIT_ALLOCATION" ? <ActionForm action={reverseEntryAction} className="flex gap-1"><input type="hidden" name="customerId" value={id} /><input type="hidden" name="entryId" value={entry.id} /><input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} /><label className="sr-only" htmlFor={`rev-${entry.id}`}>Reason</label><input id={`rev-${entry.id}`} name="reason" className="input input-sm w-28" placeholder="Reason" required minLength={3} /><SubmitButton className="btn-outline btn-sm">Reverse</SubmitButton></ActionForm> : <span className="text-xs text-faint">—</span>}</td> : null}</tr>)}
               {!ledger.length ? <tr><td colSpan={8} className="py-10 text-center text-muted">No ledger entries.</td></tr> : null}
             </tbody></table></div>

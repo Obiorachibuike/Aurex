@@ -42,7 +42,7 @@ export default async function WholesaleAccountPage() {
         <section className="panel" aria-labelledby="wo-h">
           <h2 id="wo-h" className="border-b border-line px-5 py-3.5 font-semibold">Wholesale order history</h2>
           {recent.length ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th></tr></thead>
                 <tbody>

@@ -53,7 +53,7 @@ export default async function CustomerFinancePage({ searchParams }: { searchPara
         <div><label className="label" htmlFor="sort">Sort</label><select id="sort" name="sort" defaultValue={filters.sort} className="input">{SORTS.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}</select></div>
         <div className="flex items-end gap-2"><label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="overdue" value="1" defaultChecked={filters.overdueOnly} /> Overdue only</label><button className="btn btn-gold">Apply</button></div>
       </form>
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Customer</th><th>Account</th><th>Status</th><th className="text-right">Balance</th><th className="text-right">Credit</th><th className="text-right">Unallocated</th><th>Last activity</th></tr></thead>
           <tbody>

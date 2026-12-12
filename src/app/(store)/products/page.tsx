@@ -247,6 +247,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </aside>
 
         <div>
+          <h2 className="sr-only">Product results</h2>
           {result.items.length ? (
             <>
               <ProductGrid products={result.items} fitsDevice={matchedDevice} priorityCount={4} display={display} />

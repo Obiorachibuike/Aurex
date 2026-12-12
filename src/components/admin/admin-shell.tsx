@@ -293,7 +293,7 @@ function QuickActions({ onNavigate }: { onNavigate?: () => void }) {
   ];
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="btn btn-gold btn-sm">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Quick actions" className="btn btn-gold btn-sm">
         <PlusCircle className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Quick actions</span>
       </button>
       {open ? (
@@ -361,7 +361,8 @@ function UserMenu({ user }: { user: AdminUser }) {
   }, []);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${user.name}`} className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 hover:border-gold/50">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 hover:border-gold/50">
+        <span className="sr-only">Account menu:</span>
         <span className="flex size-7 items-center justify-center rounded-full bg-gold/15 text-xs font-bold text-gold-bright" aria-hidden>
           {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
         </span>

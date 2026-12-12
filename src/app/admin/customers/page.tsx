@@ -21,7 +21,7 @@ export default async function CustomersAdmin({ searchParams }: { searchParams: P
       <AdminHeader title="Customers" description={`${r.total} account(s)`} />
       <Tabs current={base(segment)} tabs={[[base("all"), "Everyone"], [base("wholesale"), "Wholesale"], [base("pending"), "Wholesale pending"], [base("staff"), "Staff"]]} />
       <SearchForm action="/admin/customers" q={sp.q} placeholder="Name, email, phone or business">{segment !== "all" ? <input type="hidden" name="segment" value={segment} /> : null}</SearchForm>
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Customer</th><th>Role</th><th>Wholesale</th><th className="text-right">Orders</th><th className="text-right">Spent</th><th>Joined</th></tr></thead>
           <tbody>

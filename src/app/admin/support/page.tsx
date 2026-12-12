@@ -19,7 +19,7 @@ export default async function SupportAdmin({ searchParams }: { searchParams: Pro
     <>
       <AdminHeader title="Support tickets" description="Requests from the contact form and conversations the AI assistant handed over to a person." />
       <Tabs current={base(status)} tabs={[[base(), "All"], [base("OPEN"), "Open"], [base("IN_PROGRESS"), "In progress"], [base("RESOLVED"), "Resolved"]]} />
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Ticket</th><th>From</th><th>Source</th><th>Status</th><th>Assigned</th><th>Opened</th></tr></thead>
           <tbody>

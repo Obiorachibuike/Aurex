@@ -85,7 +85,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         {canInventory ? (
           <Section title="Low stock" actions={<Link href="/admin/inventory?view=low" className="link text-sm">View all</Link>}>
             {o.lowStock.length ? (
-              <div className="overflow-x-auto"><table className="table"><thead><tr><th>Product</th><th>SKU</th><th className="text-right">Available</th></tr></thead><tbody>
+              <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Product</th><th>SKU</th><th className="text-right">Available</th></tr></thead><tbody>
                 {o.lowStock.map((r) => (<tr key={r.variantId}><td><Link href={`/admin/products/${r.productId}`} className="hover:text-gold-bright">{r.productName}</Link></td><td className="font-mono text-xs text-muted">{r.sku}</td><td className="text-right"><span className={`badge ${r.available <= 0 ? "badge-red" : "badge-amber"}`}>{r.available}</span></td></tr>))}
               </tbody></table></div>
             ) : <p className="p-5 text-sm text-muted">Every active product is above its low-stock threshold.</p>}
@@ -93,7 +93,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         ) : null}
         <Section title="Recent orders" actions={<Link href="/admin/orders" className="link text-sm">View all</Link>}>
           {o.recentOrders.length ? (
-            <div className="overflow-x-auto"><table className="table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th></tr></thead><tbody>
+            <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th></tr></thead><tbody>
               {o.recentOrders.map((r) => (<tr key={r.id}><td><Link href={`/admin/orders/${r.id}`} className="link font-mono text-xs">{r.number}</Link><div className="text-[11px] text-faint">{formatDate(r.createdAt, true)}</div></td><td>{r.customerName}</td><td><StatusBadge status={r.status} /></td><td className="text-right tabular-nums">{formatMoney(r.total)}</td></tr>))}
             </tbody></table></div>
           ) : <p className="p-5 text-sm text-muted">No orders yet.</p>}
@@ -101,7 +101,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         {money ? (
           <Section title="Recent payments" actions={<Link href="/admin/payments" className="link text-sm">View all</Link>}>
             {o.recentPayments.length ? (
-              <div className="overflow-x-auto"><table className="table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Amount</th></tr></thead><tbody>
+              <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Amount</th></tr></thead><tbody>
                 {o.recentPayments.map((p) => (<tr key={p.id}><td><Link href={`/admin/orders?q=${p.orderNumber}`} className="link font-mono text-xs">{p.orderNumber}</Link><div className="text-[11px] text-faint">{formatDate(p.createdAt, true)}</div></td><td>{p.customer}</td><td><StatusBadge status={p.status} /></td><td className="text-right tabular-nums">{formatMoney(p.amount)}</td></tr>))}
               </tbody></table></div>
             ) : <p className="p-5 text-sm text-muted">No payments yet.</p>}

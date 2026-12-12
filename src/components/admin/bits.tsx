@@ -33,7 +33,7 @@ export function Section({ title, children, actions, className }: { title: string
         <h2 className="min-w-0 font-semibold">{title}</h2>
         {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      <div className="table-scroll">{children}</div>
+      {children}
     </section>
   );
 }

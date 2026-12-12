@@ -39,7 +39,7 @@ function safePreference(value: string | null | undefined): ThemePreference | nul
  */
 export function themeBootstrapScript(accountPreference?: string | null): string {
   const account = safePreference(accountPreference);
-  return `(function(){try{var a=${JSON.stringify(account)};var p=null;var m=document.cookie.match(/(?:^|; )aurex_theme=([^;]*)/);if(m)p=decodeURIComponent(m[1]);if(p!=="light"&&p!=="dark"&&p!=="system")p=localStorage.getItem("aurex-theme");if(p!=="light"&&p!=="dark"&&p!=="system")p=a||"dark";if(a)p=a;var dark=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var el=document.documentElement;el.dataset.theme=p;el.dataset.themeResolved=dark?"dark":"light";el.style.colorScheme=dark?"dark":"light";}catch(e){}})();`;
+  return `(function(){var el=document.documentElement;el.dataset.themeBooting="";var done=function(){delete el.dataset.themeBooting};try{var a=${JSON.stringify(account)};var p=null;var m=document.cookie.match(/(?:^|; )aurex_theme=([^;]*)/);if(m)p=decodeURIComponent(m[1]);if(p!=="light"&&p!=="dark"&&p!=="system")p=localStorage.getItem("aurex-theme");if(p!=="light"&&p!=="dark"&&p!=="system")p=a||"dark";if(a)p=a;var dark=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);el.dataset.theme=p;el.dataset.themeResolved=dark?"dark":"light";el.style.colorScheme=dark?"dark":"light";}catch(e){}if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimationFrame(done)});else setTimeout(done,0);})();`;
 }
 
 /** Backwards-compatible guest bootstrap (defaults to dark). */

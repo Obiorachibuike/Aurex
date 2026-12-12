@@ -474,7 +474,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
                     <th>SKU</th>
                     <th>Price</th>
                     <th>On device</th>
-                    <th />
+                    <th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -645,7 +645,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
             </span>
           ) : null}
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -655,7 +655,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
                 <th>Total</th>
                 <th>Status</th>
                 <th>Notes from AVALON</th>
-                <th />
+                <th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>

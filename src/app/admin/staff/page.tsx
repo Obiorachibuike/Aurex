@@ -28,7 +28,7 @@ export default async function StaffAdmin() {
         }
       />
       <Section title="Staff accounts">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th>Change role</th></tr></thead>
             <tbody>
@@ -69,7 +69,7 @@ export default async function StaffAdmin() {
         </div>
       </Section>
       <Section title="Role permissions" className="mt-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Role</th><th>Description</th><th>Permissions</th></tr></thead>
             <tbody>

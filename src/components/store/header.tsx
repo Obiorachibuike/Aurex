@@ -18,12 +18,12 @@ export async function Header() {
       </a>
       <div className="container-x flex h-16 items-center gap-2 sm:gap-4">
         <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} regional={<RegionalSelectorServer compact />} />
-        <Link href="/" aria-label="AVALON home" className="mr-auto shrink-0 lg:mr-2">
+        <Link href="/" className="mr-auto shrink-0 lg:mr-2">
           <Logo />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 md:block lg:mx-4" />
         <div className="hidden md:block"><RegionalSelectorServer compact /></div>
-        <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Account">
+        <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="User navigation">
           {user?.isStaff ? (
             <Link href="/admin" className="btn btn-ghost btn-sm hidden lg:inline-flex">
               <ShieldCheck className="size-4 text-gold-bright" aria-hidden /> Admin

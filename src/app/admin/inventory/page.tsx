@@ -28,7 +28,7 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
       </div>
       <Tabs current={base(view)} tabs={[[base("all"), "All"], [base("low"), "Low stock", r.summary.low], [base("out"), "Out of stock", r.summary.out]]} />
       <SearchForm action="/admin/inventory" q={sp.q} placeholder="Search product or SKU">{view !== "all" ? <input type="hidden" name="view" value={view} /> : null}</SearchForm>
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Product</th><th className="text-right">On hand</th><th className="text-right">Reserved</th><th className="text-right">Available</th><th>Adjust</th></tr></thead>
           <tbody>
@@ -55,7 +55,7 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
       </div>
       <div className="my-5"><Pagination page={r.page} pageCount={r.pageCount} hrefFor={(p) => `/admin/inventory?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(view !== "all" ? { view } : {}), page: String(p) })}`} /></div>
       <Section title="Recent stock movements">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>When</th><th>Product</th><th>Type</th><th className="text-right">Change</th><th>By</th><th>Note</th></tr></thead>
             <tbody>

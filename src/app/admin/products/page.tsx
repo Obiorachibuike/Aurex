@@ -37,7 +37,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
       <SearchForm action="/admin/products" q={sp.q} placeholder="Search by name or SKU">
         <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input w-auto"><option value="">All statuses</option>{STATUSES.map((s) => (<option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>))}</select>
       </SearchForm>
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Product</th><th>Status</th><th className="text-right">Retail from</th><th className="text-right">Wholesale from</th><th className="text-right">Available</th><th className="text-right">Sold</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>

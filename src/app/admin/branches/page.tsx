@@ -43,7 +43,7 @@ export default async function BranchesAdmin() {
           <div className="grid gap-6 p-4 xl:grid-cols-3">
             <div className="xl:col-span-2">
               <h3 className="text-sm font-semibold text-muted mb-2">Warehouses</h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th>Warehouse</th><th>Units</th><th>Reserved</th><th>Damaged</th><th>Cost value</th><th>Status</th></tr></thead>
                   <tbody>

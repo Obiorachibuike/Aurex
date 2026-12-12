@@ -63,7 +63,7 @@ export default async function RolesAdmin() {
       </div>
 
       <Section title="Role catalogue" className="mt-6">
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th>Role</th><th>Type</th><th>Users</th><th>Permissions</th><th>Limits</th></tr></thead>
+        <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Role</th><th>Type</th><th>Users</th><th>Permissions</th><th>Limits</th></tr></thead>
           <tbody>{roles.map((r) => <tr key={r.id}><td><span className="font-medium">{r.name}</span><span className="ml-2 font-mono text-xs text-faint">{r.key}</span>{r.description ? <p className="text-xs text-muted">{r.description}</p> : null}</td><td>{r.isSystem ? <span className="badge">System</span> : <span className="badge badge-green">Custom</span>}</td><td>{r.userCount}</td><td className="max-w-md"><details><summary className="link cursor-pointer text-xs">{r.permissions.length} permissions</summary><p className="mt-1 font-mono text-[11px] leading-5 text-faint">{r.permissions.join(", ") || "None"}</p></details></td><td className="text-xs text-muted">{r.restrictions ? `refund ${r.restrictions.maxRefundAmount ?? "∞"} · discount ${r.restrictions.maxDiscountBps ?? "∞"} bps · price ${r.restrictions.maxPriceOverrideBps ?? "∞"} bps` : "No limits"}</td></tr>)}</tbody>
         </table></div>
       </Section>

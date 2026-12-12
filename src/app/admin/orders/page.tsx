@@ -20,7 +20,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
       <SearchForm action="/admin/orders" q={sp.q} placeholder="Order number, name, email or phone">
         <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input w-auto"><option value="">All statuses</option>{Object.entries(ORDER_STATUS_LABELS).map(([k, l]) => (<option key={k} value={k}>{l}</option>))}</select>
       </SearchForm>
-      <div className="panel overflow-x-auto">
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Order</th><th>Customer</th><th>Destination</th><th>Status</th><th>Type</th><th className="text-right">Total</th></tr></thead>
           <tbody>

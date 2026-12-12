@@ -47,7 +47,7 @@ export default async function AnalystAdmin() {
 
         <div className="space-y-6">
           <Section title="Saved reports">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Report</th><th>Period</th><th>Generated</th><th>By</th></tr></thead>
                 <tbody>

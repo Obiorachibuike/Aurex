@@ -167,7 +167,7 @@ export default async function SettingsAdmin() {
         </Section>
 
         <Section title="Recent notifications" className="xl:col-span-2">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>When</th><th>Channel</th><th>Template</th><th>To</th><th>Status</th><th>Detail</th></tr></thead>
               <tbody>

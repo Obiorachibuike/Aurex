@@ -96,7 +96,7 @@
   --color-success-ink: #145C38;
   --color-danger-ink: #9E2C22;
   --color-warning-ink: #744300;
-  --color-on-gold: #171717;
+  --color-on-gold: #120D02;
   --color-track: #E5E5E0;
   --color-chart-grid: #E5E5E0;
   --color-chart-bar-from: #C65A0A;
@@ -125,6 +125,10 @@
   h1, h2, h3, h4 { letter-spacing: -0.02em; text-wrap: balance; }
   input, select, textarea, button { font: inherit; }
   input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+  /* Closed disclosures must not contribute hidden form/table layout overflow. */
+  details:not([open]) > :not(summary) { display: none !important; }
+  /* The first-paint bootstrap changes theme attributes before the app hydrates. */
+  html[data-theme-booting] *, html[data-theme-booting] *::before, html[data-theme-booting] *::after { transition: none !important; animation: none !important; }
   select option { background: var(--color-card); color: var(--color-ink); }
   img, video { max-width: 100%; }
   * { scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
@@ -147,7 +151,7 @@
   @media (min-width: 640px) { .container-x { padding-inline: 1.5rem; } }
   @media (min-width: 1024px) { .container-x { padding-inline: 2rem; } }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.15rem; border-radius: 0.6rem; font-size: 0.9rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s; cursor: pointer; user-select: none; border: 1px solid transparent; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.15rem; border-radius: 0.6rem; font-size: 0.9rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s; cursor: pointer; user-select: none; border: 1px solid transparent; }
   .btn:active:not(:disabled) { transform: translateY(1px); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
   .btn-gold { color: var(--color-on-gold); background: var(--color-gold); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
@@ -414,7 +418,7 @@
   .prose-policy { color: var(--color-muted); font-size: 0.95rem; line-height: 1.75; }
   .prose-policy p { margin-bottom: 1rem; }
   .table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
-  .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; contain: layout; }
   .chart-grid { background-image: linear-gradient(var(--color-chart-grid) 1px, transparent 1px); background-size: 100% 25%; }
   .chart-bar { background-image: linear-gradient(to top, var(--color-chart-bar-from), var(--color-chart-bar-to)); }
   .chart-track { background: var(--color-track); }
@@ -422,8 +426,8 @@
   .table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
   .table tbody tr:hover td { background: var(--color-raised); }
   .table tbody tr:last-child td { border-bottom: 0; }
-  .link { color: var(--color-gold-bright); text-underline-offset: 3px; }
-  .link:hover { text-decoration: underline; }
+  .link { color: var(--color-gold-bright); text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 3px; }
+  .link:hover { text-decoration-thickness: 0.12em; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }

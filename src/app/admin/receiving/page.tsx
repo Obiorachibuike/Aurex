@@ -89,7 +89,7 @@ export default async function ReceivingAdmin({ searchParams }: { searchParams: P
                 <div><label className="label" htmlFor="grn-inv-tax">Invoice VAT %</label><input id="grn-inv-tax" name="invoiceTaxPercent" type="number" min={0} max={100} step="0.01" className="input" /></div>
               </div>
             </LineForm>
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4 overflow-x-auto table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Product</th><th>Ordered</th><th>Received</th><th>Damaged</th><th>Outstanding</th><th>Unit cost</th></tr></thead>
                 <tbody>
@@ -114,9 +114,9 @@ export default async function ReceivingAdmin({ searchParams }: { searchParams: P
       ) : null}
 
       <Section title="Approved orders awaiting receipt" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Ordered / received</th><th>Total</th><th>Expected</th><th /></tr></thead>
+            <thead><tr><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Ordered / received</th><th>Total</th><th>Expected</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {openPos.map((po) => (
                 <tr key={po.id}>
@@ -136,7 +136,7 @@ export default async function ReceivingAdmin({ searchParams }: { searchParams: P
       </Section>
 
       <Section title="Goods received notes" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>GRN</th><th>PO</th><th>Supplier</th><th>Warehouse</th><th>Units</th><th>Damaged</th><th>Status</th><th>Received by</th><th>When</th></tr></thead>
             <tbody>

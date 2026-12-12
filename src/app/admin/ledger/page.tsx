@@ -52,7 +52,7 @@ export default async function LedgerAdmin({ searchParams }: { searchParams: Prom
       </form>
 
       <Section title="Journal entries" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Number</th><th>Date</th><th>Description</th><th>Source</th><th>Branch</th><th>Debit</th><th>Credit</th><th>Status</th><th>Posted by</th></tr></thead>
             <tbody>
@@ -77,7 +77,7 @@ export default async function LedgerAdmin({ searchParams }: { searchParams: Prom
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Trial balance">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
               <tbody>
@@ -98,7 +98,7 @@ export default async function LedgerAdmin({ searchParams }: { searchParams: Prom
         </Section>
 
         <Section title="Chart of accounts">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Normal</th><th>Status</th></tr></thead>
               <tbody>
@@ -144,7 +144,7 @@ export default async function LedgerAdmin({ searchParams }: { searchParams: Prom
 
       <div className="grid gap-6 xl:grid-cols-2 mt-6">
         <Section title="Income & expense categories">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Code</th><th>Name</th><th>Kind</th><th>Ledger account</th><th>Status</th></tr></thead>
               <tbody>
@@ -185,7 +185,7 @@ export default async function LedgerAdmin({ searchParams }: { searchParams: Prom
         </Section>
 
         <Section title="Tax rates">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Name</th><th>Rate</th><th>Prices include tax</th><th>From</th><th>Status</th></tr></thead>
               <tbody>

@@ -229,7 +229,7 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
             <input type="hidden" name="isActive" value="on" />
             <div className="self-end"><SubmitButton>Add device</SubmitButton></div>
           </ActionForm>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Device</th><th>Model numbers</th><th>Aliases</th><th><span className="sr-only">Edit</span></th></tr></thead>
               <tbody>

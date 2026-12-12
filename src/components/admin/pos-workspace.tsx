@@ -941,7 +941,7 @@ export function PosWorkspace({
             <p>Cashier: {receipt.cashierName}</p>
             <p>Time: {new Date(receipt.createdAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}</p>
           </div>
-          <div className="mt-4 overflow-x-auto border-y border-line">
+          <div className="mt-4 overflow-x-auto border-y border-line table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -1006,7 +1006,7 @@ export function PosWorkspace({
           <summary className="cursor-pointer text-sm font-semibold">
             Recent POS transactions ({dailySummary.recent.length})
           </summary>
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

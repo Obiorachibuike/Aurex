@@ -101,7 +101,7 @@ export default async function WarehouseAdmin() {
       </div>
 
       <Section title="Warehouse layout" className="mt-6">
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th>Warehouse</th><th>Zones</th><th>Locations</th><th>Units</th><th>Status</th></tr></thead>
+        <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Warehouse</th><th>Zones</th><th>Locations</th><th>Units</th><th>Status</th></tr></thead>
           <tbody>{layout.map((w) => <tr key={w.id}><td className="font-medium">{w.name}<span className="ml-2 text-xs text-faint">{w.code}</span></td><td>{w.zones}</td><td>{w.locations}</td><td>{w.units.toLocaleString("en-NG")}</td><td><span className={`badge ${w.isActive ? "badge-green" : ""}`}>{w.isActive ? "Active" : "Inactive"}</span></td></tr>)}</tbody>
         </table></div>
         {canLayout ? (
@@ -247,7 +247,7 @@ export default async function WarehouseAdmin() {
             <Submit className="btn-sm">Save rule</Submit>
           </JsonForm>
         ) : null}
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th>Product</th><th>Available</th><th>On order</th><th>Rule</th><th>Suggested</th><th>Action</th></tr></thead>
+        <div className="overflow-x-auto table-scroll" tabIndex={0}><table className="table"><thead><tr><th>Product</th><th>Available</th><th>On order</th><th>Rule</th><th>Suggested</th><th>Action</th></tr></thead>
           <tbody>{reorders.map((r) => <tr key={`${r.ruleId}-${r.variantId}`}><td className="font-medium">{r.productName}<span className="ml-2 font-mono text-xs text-faint">{r.sku}</span></td><td>{r.available}</td><td>{r.onOrder}</td><td className="text-xs text-muted">reorder ≤ {r.reorderPoint} · safety {r.safetyStock} · lead {r.leadTimeDays ?? "—"}d</td><td className="font-medium text-warning">{r.suggestedQuantity}</td><td>{canReorder ? <JsonForm action={notifyRestockAction}><input type="hidden" name="variantId" value={r.variantId} /><Submit className="btn-sm btn-outline">Notify subscribers</Submit></JsonForm> : null}</td></tr>)}</tbody>
         </table>{!reorders.length ? <p className="p-5 text-sm text-muted">No variants at or below their reorder point.</p> : null}</div>
       </Section>

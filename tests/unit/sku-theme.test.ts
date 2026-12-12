@@ -64,6 +64,7 @@ describe("theme preference helpers", () => {
     expect(themeBootstrapScript("system")).toContain('var a="system"');
     expect(themeBootstrapScript("neon")).toContain("var a=null");
     expect(themeBootstrapScript()).toContain('p=a||"dark"');
+    expect(themeBootstrapScript()).toContain('dataset.themeBooting');
   });
 
   it("resolves system from the OS preference", () => {

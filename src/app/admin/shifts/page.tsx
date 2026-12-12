@@ -102,7 +102,7 @@ export default async function ShiftsAdmin({ searchParams }: { searchParams: Prom
             <Fact label="Opening float" value={formatMoney(report.shift.openingCash)} />
             <Fact label="Branch" value={report.shift.branchName ?? "Head office"} />
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto table-scroll" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Cash sales</th><th>Cash refunds</th><th>Pay-ins</th><th>Pay-outs</th><th>Expected</th><th>Counted</th><th>Variance</th></tr></thead>
               <tbody>
@@ -153,9 +153,9 @@ export default async function ShiftsAdmin({ searchParams }: { searchParams: Prom
       ) : null}
 
       <Section title="Shifts" className="mb-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>Cashier</th><th>Branch</th><th>Opened</th><th>Closed</th><th>Opening</th><th>Expected</th><th>Counted</th><th>Variance</th><th>Sales</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Cashier</th><th>Branch</th><th>Opened</th><th>Closed</th><th>Opening</th><th>Expected</th><th>Counted</th><th>Variance</th><th>Sales</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {shifts.map((s) => (
                 <tr key={s.id}>
@@ -184,7 +184,7 @@ export default async function ShiftsAdmin({ searchParams }: { searchParams: Prom
         <p className="px-4 pt-3 text-xs text-muted">
           Sales captured while a terminal had no connection. Each one is applied independently on sync: a replayed sale returns the stored receipt without touching stock or the ledger, and a price change produces a conflict for review rather than silently rewriting the amount.
         </p>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Captured</th><th>Device</th><th>Cashier</th><th>Total</th><th>Tender</th><th>Status</th><th>Order</th><th>Note</th></tr></thead>
             <tbody>
@@ -214,7 +214,7 @@ export default async function ShiftsAdmin({ searchParams }: { searchParams: Prom
       </Section>
 
       <Section title="Registered POS devices">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th>Device</th><th>Key</th><th>Last seen</th><th>Status</th></tr></thead>
             <tbody>

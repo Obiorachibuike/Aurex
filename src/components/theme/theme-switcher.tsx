@@ -17,13 +17,19 @@ export function ThemeSwitcher({ className, align = "end" }: { className?: string
   const { preference, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
 
   useEffect(() => {
     const onClose = (event: MouseEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && open) {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onClose);
     document.addEventListener("keydown", onKey);
@@ -31,17 +37,42 @@ export function ThemeSwitcher({ className, align = "end" }: { className?: string
       document.removeEventListener("mousedown", onClose);
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]');
+    const selected = menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]');
+    (selected ?? items?.[0])?.focus();
+  }, [open]);
+
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []);
+    if (!items.length) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : event.key === "ArrowDown" ? (current + 1) % items.length : (current - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
 
   const ActiveIcon = OPTIONS.find((option) => option.value === preference)?.icon ?? Moon;
 
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div
+      ref={ref}
+      className={cn("relative", className)}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         aria-label={`Theme: ${preference}. Change theme`}
         className="btn btn-ghost btn-icon"
       >
@@ -49,8 +80,11 @@ export function ThemeSwitcher({ className, align = "end" }: { className?: string
       </button>
       {open ? (
         <div
+          ref={menuRef}
+          id={menuId}
           role="menu"
           aria-label="Choose theme"
+          onKeyDown={onMenuKeyDown}
           className={cn("card absolute z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] p-1.5 shadow-xl", align === "end" ? "right-0" : "left-0")}
         >
           {OPTIONS.map((option) => (
@@ -58,10 +92,12 @@ export function ThemeSwitcher({ className, align = "end" }: { className?: string
               key={option.value}
               type="button"
               role="menuitemradio"
+              tabIndex={-1}
               aria-checked={preference === option.value}
               onClick={() => {
                 setTheme(option.value);
                 setOpen(false);
+                triggerRef.current?.focus();
               }}
               className={cn(
                 "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
