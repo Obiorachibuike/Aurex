@@ -23,7 +23,7 @@ export default async function AiAdmin({ searchParams }: { searchParams: Promise<
   return (
     <>
       <AdminHeader title="AI assistant" description="The assistant only reads product, price, stock and order data through audited server tools, and cannot place an order without the customer's explicit confirmation." actions={<Link href="/admin/ai/knowledge" className="btn btn-gold">Knowledge base</Link>} />
-      {!keys[ai.provider] ? <p role="alert" className="mb-5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-[#f6d7a5]">The selected provider “{ai.provider}” has no API key on the server, so the assistant is running on the built-in engine. Add the key as an environment variable (see README) and redeploy.</p> : null}
+      {!keys[ai.provider] ? <p role="alert" className="mb-5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning-ink">The selected provider “{ai.provider}” has no API key on the server, so the assistant is running on the built-in engine. Add the key as an environment variable (see README) and redeploy.</p> : null}
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Conversations (30 days)" value={usage.conversations} hint={`${usage.questions} customer messages`} />
         <Stat label="Handed to a person" value={usage.escalated} tone={usage.escalated ? "warn" : undefined} href={base("escalated")} />

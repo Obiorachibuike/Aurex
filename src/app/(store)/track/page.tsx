@@ -11,7 +11,7 @@ export default async function TrackPage() {
   const { user } = await getViewer();
   return (
     <div className="container-x max-w-xl py-12 sm:py-16">
-      <div className="mb-6 flex size-12 items-center justify-center rounded-full border border-line bg-card text-gold"><PackageSearch className="size-5" aria-hidden /></div>
+      <div className="mb-6 flex size-12 items-center justify-center rounded-full border border-line bg-card text-gold-bright"><PackageSearch className="size-5" aria-hidden /></div>
       <h1 className="text-3xl font-semibold">Track your order</h1>
       <p className="mt-2 text-muted">Enter the order number from your confirmation email and the email address you used at checkout.</p>
       <ActionForm action={trackOrderAction} className="panel mt-7 space-y-4 p-5">

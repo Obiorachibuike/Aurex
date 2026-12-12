@@ -181,7 +181,7 @@ export const users = pgTable(
     emailVerifiedAt: ts("email_verified_at"),
     isSuspended: boolean("is_suspended").notNull().default(false),
     /** UI theme preference: "light" | "dark" | "system". Mirrored to a cookie for instant, flash-free rendering. */
-    themePreference: text("theme_preference").notNull().default("system"),
+    themePreference: text("theme_preference").notNull().default("dark"),
     /** Independent regional preferences. Null means "use the detected/default value". */
     locale: text("locale"),
     country: text("country"),

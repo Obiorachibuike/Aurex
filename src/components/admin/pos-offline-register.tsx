@@ -426,7 +426,7 @@ export function PosOfflineRegister({ canDiscount, defaultDeviceName }: { canDisc
       ) : null}
 
       {pauseAutoSync ? (
-        <p className="mx-4 mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-[#f6dfa8]">
+        <p className="mx-4 mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-ink">
           Automatic sync is paused — the server needs you to sign in again. The queue is safe; press <strong>Sync now</strong> after signing in.
         </p>
       ) : null}

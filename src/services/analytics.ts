@@ -684,9 +684,9 @@ export async function getPricingAnalysis(range: AnalyticsRange, limit = 20) {
       productName: sql<string>`p.name`,
       retailPrice: productVariants.retailPrice,
       costPrice: sql<number | null>`${productVariants.costPrice}`,
-      units: sql<number>`coalesce(sum(oi.quantity), 0)::int`,
-      revenue: sql<number>`coalesce(sum(oi.lineTotal), 0)::bigint`,
-      discountGiven: sql<number>`coalesce(sum(o.discount_total), 0)::bigint`,
+      units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
+      revenue: sql<number>`coalesce(sum(${orderItems.lineTotal}), 0)::bigint`,
+      discountGiven: sql<number>`coalesce(sum(${orders.discountTotal}), 0)::bigint`,
     })
     .from(productVariants)
     .innerJoin(sql`products p`, sql`p.id = ${productVariants.productId}`)
@@ -694,7 +694,7 @@ export async function getPricingAnalysis(range: AnalyticsRange, limit = 20) {
     .leftJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(isNull(productVariants.deletedAt), eq(productVariants.isActive, true), gte(orders.paidAt, range.from), lte(orders.paidAt, range.to)))
     .groupBy(productVariants.id, sql`p.name`)
-    .orderBy(desc(sql`coalesce(sum(oi.lineTotal), 0)`))
+    .orderBy(desc(sql`coalesce(sum(${orderItems.lineTotal}), 0)`))
     .limit(200);
 
   const analysed = rows

@@ -6,11 +6,11 @@ import { cn } from "@/lib/utils";
 export function AdminHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-semibold">{title}</h1>
         {description ? <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex w-full min-w-0 max-w-full flex-wrap gap-2 sm:w-auto">{actions}</div> : null}
     </header>
   );
 }
@@ -29,11 +29,11 @@ export function Stat({ label, value, hint, href, tone, metallic = false, metalli
 export function Section({ title, children, actions, className }: { title: string; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <section className={cn("panel", className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <h2 className="font-semibold">{title}</h2>
-        {actions}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <h2 className="min-w-0 font-semibold">{title}</h2>
+        {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      {children}
+      <div className="table-scroll">{children}</div>
     </section>
   );
 }
@@ -73,7 +73,7 @@ export function BarList({ rows, format = String }: { rows: { label: string; valu
             <span className="truncate">{r.label}{r.sub ? <span className="ml-2 text-xs text-faint">{r.sub}</span> : null}</span>
             <span className="tabular-nums text-muted">{format(r.value)}</span>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-gold" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} /></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full chart-track"><div className="h-full rounded-full bg-gold" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} /></div>
         </li>
       ))}
     </ul>
@@ -84,10 +84,10 @@ export function DailyChart({ days, format }: { days: { day: string; value: numbe
   const max = Math.max(1, ...days.map((d) => d.value));
   return (
     <div className="p-5">
-      <div className="flex h-40 items-end gap-1.5" role="img" aria-label={`Daily values: ${days.map((d) => `${d.day} ${format(d.value)}`).join(", ")}`}>
+      <div className="chart-grid flex h-40 items-end gap-1.5 border-b border-line" role="img" aria-label={`Daily values: ${days.map((d) => `${d.day} ${format(d.value)}`).join(", ")}`}>
         {days.map((d) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end" title={`${d.day}: ${format(d.value)}`}>
-            <div className="w-full rounded-t bg-gradient-to-t from-gold-deep to-gold-bright opacity-80 transition-opacity group-hover:opacity-100" style={{ height: `${Math.max(d.value ? 4 : 1, (d.value / max) * 100)}%` }} />
+            <div className="chart-bar w-full rounded-t opacity-85 transition-opacity group-hover:opacity-100" style={{ height: `${Math.max(d.value ? 4 : 1, (d.value / max) * 100)}%` }} />
           </div>
         ))}
       </div>

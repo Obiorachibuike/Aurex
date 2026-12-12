@@ -104,8 +104,8 @@ export function SearchBox({ className, defaultValue = "", autoFocus }: { classNa
         <ul id={listId} role="listbox" className="card absolute top-full right-0 left-0 z-50 mt-2 max-h-[60vh] animate-pop overflow-auto p-1.5 shadow-2xl shadow-black/60">
           {items.map((it, i) => (
             <li key={it.key} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
-              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => go(it.href)} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm", i === active ? "bg-raised text-ink" : "text-[#d4d4d4]")}>
-                {it.kind === "device" ? <Smartphone className="size-4 shrink-0 text-gold" aria-hidden /> : it.kind === "category" ? <Tag className="size-4 shrink-0 text-gold" aria-hidden /> : <Search className="size-4 shrink-0 text-faint" aria-hidden />}
+              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => go(it.href)} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm", i === active ? "bg-raised text-ink" : "text-ink")}>
+                {it.kind === "device" ? <Smartphone className="size-4 shrink-0 text-gold-bright" aria-hidden /> : it.kind === "category" ? <Tag className="size-4 shrink-0 text-gold-bright" aria-hidden /> : <Search className="size-4 shrink-0 text-faint" aria-hidden />}
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>
                 <span className="shrink-0 text-[0.65rem] tracking-wider text-faint uppercase">{it.kind === "device" ? "Parts for" : it.kind}</span>
               </button>

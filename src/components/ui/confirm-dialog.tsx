@@ -38,7 +38,7 @@ export function ConfirmDialog({
           onEscapeKeyDown={(event) => (busy ? event.preventDefault() : undefined)}
         >
           <div className="flex items-start gap-3.5">
-            <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border", tone === "danger" ? "border-danger/40 bg-danger/10 text-danger" : "border-gold/40 bg-gold/10 text-gold")}>
+            <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border", tone === "danger" ? "border-danger/40 bg-danger/10 text-danger" : "border-gold/40 bg-gold/10 text-gold-bright")}>
               <AlertTriangle className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">

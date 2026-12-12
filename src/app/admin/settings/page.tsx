@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { saveNotificationSettingsAction, savePaymentSettingsAction, saveStoreSettingsAction } from "@/actions/admin";
 import { AdminHeader, Section } from "@/components/admin/bits";
+import { ThemePreferencePicker } from "@/components/theme/theme-switcher";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
@@ -45,6 +46,12 @@ export default async function SettingsAdmin() {
     <>
       <AdminHeader title="Settings" description="Secret keys are never stored or shown here — they are read from the server's environment variables." />
       <div className="grid gap-6 xl:grid-cols-2">
+        <Section title="Your appearance" className="xl:col-span-2">
+          <div className="p-5">
+            <ThemePreferencePicker />
+          </div>
+        </Section>
+
         <Section title="System readiness & environment diagnostics" className="xl:col-span-2">
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

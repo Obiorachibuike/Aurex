@@ -44,7 +44,7 @@ export default async function InventoryReconciliationPage() {
           </ActionForm>
         </Section>
         <Section title="Recent runs">
-          <ul className="divide-y divide-line">{runs.map((run) => <li key={run.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{formatDate(run.createdAt)} · {run.scope}</span><span className={run.status === "MATCH" ? "text-[#b5efd2]" : "text-warning"}>{run.status.replace(/_/g, " ").toLowerCase()} ({run.discrepancyCount})</span></li>)}{!runs.length ? <li className="p-5 text-sm text-muted">No reconciliation runs yet.</li> : null}</ul>
+          <ul className="divide-y divide-line">{runs.map((run) => <li key={run.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{formatDate(run.createdAt)} · {run.scope}</span><span className={run.status === "MATCH" ? "text-success-ink" : "text-warning"}>{run.status.replace(/_/g, " ").toLowerCase()} ({run.discrepancyCount})</span></li>)}{!runs.length ? <li className="p-5 text-sm text-muted">No reconciliation runs yet.</li> : null}</ul>
         </Section>
       </div>
       <Section title="Latest reconciliation items">

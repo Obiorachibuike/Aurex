@@ -19,8 +19,8 @@ const RANGES: [string, string][] = [
 
 function RangeFilter({ current, from, to }: { current: string; from?: string; to?: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <nav aria-label="Date range" className="no-scrollbar flex gap-1 overflow-x-auto">
+    <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2">
+      <nav aria-label="Date range" className="no-scrollbar flex w-full min-w-0 max-w-full gap-1 overflow-x-auto sm:w-auto">
         {RANGES.map(([key, label]) => (
           <Link
             key={key}

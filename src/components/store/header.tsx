@@ -17,30 +17,30 @@ export async function Header() {
         Skip to content
       </a>
       <div className="container-x flex h-16 items-center gap-2 sm:gap-4">
-        <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} />
+        <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} regional={<RegionalSelectorServer compact />} />
         <Link href="/" aria-label="AVALON home" className="mr-auto shrink-0 lg:mr-2">
           <Logo />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 md:block lg:mx-4" />
-        <RegionalSelectorServer compact />
+        <div className="hidden md:block"><RegionalSelectorServer compact /></div>
         <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Account">
           {user?.isStaff ? (
             <Link href="/admin" className="btn btn-ghost btn-sm hidden lg:inline-flex">
-              <ShieldCheck className="size-4 text-gold" aria-hidden /> Admin
+              <ShieldCheck className="size-4 text-gold-bright" aria-hidden /> Admin
             </Link>
           ) : null}
           <Link href="/account/wishlist" className="btn btn-ghost btn-icon hidden sm:inline-flex" aria-label="Wishlist">
             <Heart className="size-5" />
           </Link>
-          <ThemeSwitcher />
-          <Link href={user ? "/account" : "/login"} className="btn btn-ghost btn-icon sm:w-auto sm:px-3" aria-label={user ? "My account" : "Sign in"}>
+          <ThemeSwitcher className="hidden sm:block" />
+          <Link href={user ? "/account" : "/login"} className="btn btn-ghost btn-icon hidden sm:inline-flex sm:w-auto sm:px-3" aria-label={user ? "My account" : "Sign in"}>
             <User className="size-5" />
             <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">{user ? user.name.split(" ")[0] : "Sign in"}</span>
           </Link>
           <Link href="/cart" className="btn btn-ghost btn-icon relative" aria-label={`Cart, ${cart.itemCount} item${cart.itemCount === 1 ? "" : "s"}`} data-testid="cart-link">
             <ShoppingBag className="size-5" />
             {cart.itemCount > 0 ? (
-              <span data-testid="cart-count" className="absolute top-1 right-0.5 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-gold px-1 text-[0.65rem] font-bold text-black tabular-nums">
+              <span data-testid="cart-count" className="absolute top-1 right-0.5 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-gold px-1 text-[0.65rem] font-bold text-on-gold tabular-nums">
                 {cart.itemCount > 99 ? "99+" : cart.itemCount}
               </span>
             ) : null}
@@ -61,7 +61,7 @@ export async function Header() {
             </Link>
           ))}
           <span className="ml-auto flex shrink-0 gap-6">
-            <Link href="/wholesale" className="text-gold hover:text-gold-bright">
+            <Link href="/wholesale" className="text-gold-bright hover:text-gold-bright">
               Wholesale
             </Link>
             <Link href="/track" className="hover:text-gold-bright">

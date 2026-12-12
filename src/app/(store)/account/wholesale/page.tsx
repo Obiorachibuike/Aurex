@@ -81,7 +81,7 @@ export default async function WholesaleAccountPage() {
     <section className="panel p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Apply for a wholesale account</h2>
       <p className="mt-1 text-sm text-muted">For repair shops, technicians and resellers. <Link href="/wholesale" className="link">How wholesale works</Link></p>
-      {user.wholesaleStatus === "REJECTED" ? <p className="mt-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6d7a5]">Your previous application was not approved{application?.reviewNote ? `: ${application.reviewNote}` : "."} You can apply again with updated details.</p> : null}
+      {user.wholesaleStatus === "REJECTED" ? <p className="mt-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">Your previous application was not approved{application?.reviewNote ? `: ${application.reviewNote}` : "."} You can apply again with updated details.</p> : null}
       <ActionForm action={wholesaleApplyAction} className="mt-5 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div><label htmlFor="businessName" className="label">Business name</label><input id="businessName" name="businessName" required maxLength={120} className="input" /></div>

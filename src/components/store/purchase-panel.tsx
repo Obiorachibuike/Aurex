@@ -42,7 +42,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
         <Price amount={unit} compareAt={variant.compareAtPrice} size="lg" display={display} />
         {variant.wholesale ? (
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted" data-testid="wholesale-note">
-            <Tag className="size-3.5 text-gold" aria-hidden />
+            <Tag className="size-3.5 text-gold-bright" aria-hidden />
             {unit < variant.price ? (
               <span>
                 Wholesale price applied · retail <span className="line-through">{money(variant.price)}</span>
@@ -61,7 +61,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
           <legend className="label">Option</legend>
           <div className="flex flex-wrap gap-2">
             {variants.map((v) => (
-              <label key={v.id} className={cn("cursor-pointer rounded-lg border px-3.5 py-2.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold-bright", v.id === variant.id ? "border-gold bg-gold/10 text-gold-bright" : "border-line hover:border-[#444]", !v.inStock && "opacity-55")}>
+              <label key={v.id} className={cn("cursor-pointer rounded-lg border px-3.5 py-2.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold-bright", v.id === variant.id ? "border-gold bg-gold/10 text-gold-bright" : "border-line hover:border-faint", !v.inStock && "opacity-55")}>
                 <input type="radio" name="variant" value={v.id} checked={v.id === variant.id} onChange={() => { setVariantId(v.id); setQty(1); }} className="sr-only" />
                 <span className="block font-medium">{v.name}</span>
                 <span className="block text-xs text-muted">{v.inStock ? money(v.price) : "Out of stock"}</span>
@@ -79,7 +79,7 @@ export function PurchasePanel({ productId, variants, defaultVariantId, saved, si
 
       {tiers.length ? (
         <div className="panel overflow-hidden" data-testid="wholesale-tiers">
-          <p className="border-b border-line px-4 py-2.5 text-xs font-medium tracking-wide text-gold uppercase">Your wholesale pricing</p>
+          <p className="border-b border-line px-4 py-2.5 text-xs font-medium tracking-wide text-gold-bright uppercase">Your wholesale pricing</p>
           <table className="w-full text-sm">
             <tbody>
               {tiers.map((t) => (
@@ -124,7 +124,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string |
         <ul className="mt-3 flex gap-2.5 overflow-x-auto pb-1" aria-label="Product images">
           {images.map((im, i) => (
             <li key={im.url + i}>
-              <button type="button" onClick={() => setActive(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-current={i === active} className={cn("relative block size-[4.5rem] overflow-hidden rounded-lg border bg-surface transition-colors", i === active ? "border-gold" : "border-line hover:border-[#444]")}>
+              <button type="button" onClick={() => setActive(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-current={i === active} className={cn("relative block size-[4.5rem] overflow-hidden rounded-lg border bg-surface transition-colors", i === active ? "border-gold" : "border-line hover:border-faint")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={im.url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
               </button>

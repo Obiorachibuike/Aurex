@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseThemePreference, resolveTheme } from "@/lib/theme";
+import { DEFAULT_THEME_PREFERENCE, parseThemePreference, resolveTheme, themeBootstrapScript } from "@/lib/theme";
 import { assertValidSku, AUTO_SKU_RE, deriveSkuPrefix, formatSku, isValidSku, normalizeSkuPrefix } from "@/services/sku";
 
 describe("SKU prefix derivation", () => {
@@ -49,13 +49,21 @@ describe("SKU formatting and validation", () => {
 });
 
 describe("theme preference helpers", () => {
-  it("parses only known preferences, defaulting to system", () => {
+  it("parses known preferences and defaults new visitors to dark", () => {
+    expect(DEFAULT_THEME_PREFERENCE).toBe("dark");
     expect(parseThemePreference("light")).toBe("light");
     expect(parseThemePreference("dark")).toBe("dark");
     expect(parseThemePreference("system")).toBe("system");
-    expect(parseThemePreference("neon")).toBe("system");
-    expect(parseThemePreference(null)).toBe("system");
-    expect(parseThemePreference(undefined)).toBe("system");
+    expect(parseThemePreference("neon")).toBe("dark");
+    expect(parseThemePreference(null)).toBe("dark");
+    expect(parseThemePreference(undefined)).toBe("dark");
+  });
+
+  it("embeds only a valid account preference in the first-paint bootstrap", () => {
+    expect(themeBootstrapScript("light")).toContain('var a="light"');
+    expect(themeBootstrapScript("system")).toContain('var a="system"');
+    expect(themeBootstrapScript("neon")).toContain("var a=null");
+    expect(themeBootstrapScript()).toContain('p=a||"dark"');
   });
 
   it("resolves system from the OS preference", () => {

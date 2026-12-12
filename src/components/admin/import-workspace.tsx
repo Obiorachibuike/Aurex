@@ -286,7 +286,7 @@ export function ImportWorkspace({
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
             <div>
-              <h2 className="font-semibold text-[#b5efd2]">Bulk import completed — {completedSummary.fileName}</h2>
+              <h2 className="font-semibold text-success-ink">Bulk import completed — {completedSummary.fileName}</h2>
               <p className="mt-1 text-sm text-muted">
                 <strong>{completedSummary.createdCount}</strong> product variant(s) created ·{" "}
                 <strong>{completedSummary.updatedCount}</strong> updated ·{" "}
@@ -302,7 +302,7 @@ export function ImportWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="imp-category-h" className="flex items-center gap-2 text-lg font-semibold">
-              <FileSpreadsheet className="size-5 text-gold" aria-hidden /> 1. Select category & brand
+              <FileSpreadsheet className="size-5 text-gold-bright" aria-hidden /> 1. Select category & brand
             </h2>
             <p className="mt-1 text-sm text-muted">
               Start by choosing where these products belong. Category is required; brand is optional.
@@ -381,7 +381,7 @@ export function ImportWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="imp-upload-h" className="flex items-center gap-2 text-lg font-semibold">
-              <Upload className="size-5 text-gold" aria-hidden /> 2. Upload & configure dry-run
+              <Upload className="size-5 text-gold-bright" aria-hidden /> 2. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
               Upload a product list with a name and selling price. SKU, barcode, and stock are optional; missing SKUs are generated automatically. If the file has a category column, every value must match the selected category. Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
@@ -406,7 +406,7 @@ export function ImportWorkspace({
                 categoryId ? "cursor-pointer hover:border-gold" : "cursor-not-allowed opacity-60",
               )}
             >
-              <Upload className="size-7 text-gold" aria-hidden />
+              <Upload className="size-7 text-gold-bright" aria-hidden />
               <span className="mt-2 text-sm font-medium">
                 {!categoryId
                   ? "Select a category above to enable file upload"
@@ -563,7 +563,7 @@ export function ImportWorkspace({
           </div>
 
           {preview.executionMode === "ATOMIC" && preview.errorCount > 0 ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-[#f6d7a5]" role="alert">
+            <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning-ink" role="alert">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               <p>
                 <strong>Atomic mode is active:</strong> {preview.errorCount} row(s) have validation errors, so execution is locked until errors are fixed or Execution Mode is switched to <strong>Partial</strong> and re-previewed.
@@ -668,7 +668,7 @@ export function ImportWorkspace({
                       ) : (
                         <ul className="space-y-1">
                           {r.issues.map((iss, idx) => (
-                            <li key={idx} className="text-[#ffc9c3]">
+                            <li key={idx} className="text-danger-ink">
                               <strong className="font-mono">[{iss.field}]</strong> {iss.problem}{" "}
                               <span className="text-muted">Fix: {iss.suggestedFix}</span>
                             </li>
@@ -694,7 +694,7 @@ export function ImportWorkspace({
       <section className="panel" aria-labelledby="imp-hist-h">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="imp-hist-h" className="flex items-center gap-2 font-semibold">
-            <History className="size-4 text-gold" aria-hidden /> Import history & batch rollback
+            <History className="size-4 text-gold-bright" aria-hidden /> Import history & batch rollback
           </h2>
           <span className="text-xs text-muted">{initialBatches.length} recent batch(es)</span>
         </div>

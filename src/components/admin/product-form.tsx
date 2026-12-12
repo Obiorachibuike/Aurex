@@ -233,7 +233,7 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
                 <img src={img.url} alt={img.alt} className="aspect-square w-full rounded object-cover" />
                 <input aria-label="Alt text" value={img.alt} onChange={(e) => set("images", v.images.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} placeholder="Alt text" className="input mt-2 px-2 py-1 text-xs" />
                 <div className="mt-1.5 flex justify-between text-xs">
-                  {i > 0 ? <button type="button" className="link" onClick={() => set("images", [img, ...v.images.filter((_, j) => j !== i)])}>Make main</button> : <span className="text-gold">Main</span>}
+                  {i > 0 ? <button type="button" className="link" onClick={() => set("images", [img, ...v.images.filter((_, j) => j !== i)])}>Make main</button> : <span className="text-gold-bright">Main</span>}
                   <button type="button" className="text-danger" onClick={() => set("images", v.images.filter((_, j) => j !== i))}>Remove</button>
                 </div>
               </li>

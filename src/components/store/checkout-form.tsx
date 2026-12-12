@@ -170,7 +170,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
         </section>
 
         <section className="panel p-5" aria-labelledby="co-address">
-          <h2 id="co-address" className="flex items-center gap-2 text-lg font-semibold"><MapPin className="size-4 text-gold" aria-hidden /> 2. Delivery address</h2>
+          <h2 id="co-address" className="flex items-center gap-2 text-lg font-semibold"><MapPin className="size-4 text-gold-bright" aria-hidden /> 2. Delivery address</h2>
           {addresses.length ? (
             <div className="mt-4">
               <label htmlFor="saved" className="label">Saved addresses</label>
@@ -228,7 +228,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
         </section>
 
         <section className="panel p-5" aria-labelledby="co-delivery">
-          <h2 id="co-delivery" className="flex items-center gap-2 text-lg font-semibold"><Truck className="size-4 text-gold" aria-hidden /> 3. Delivery method</h2>
+          <h2 id="co-delivery" className="flex items-center gap-2 text-lg font-semibold"><Truck className="size-4 text-gold-bright" aria-hidden /> 3. Delivery method</h2>
           <div className="mt-4" aria-live="polite">
             {!state ? (
               <p className="text-sm text-muted">Select your state to see delivery options and fees.</p>
@@ -238,7 +238,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
               <fieldset className="space-y-2.5">
                 <legend className="sr-only">Delivery method</legend>
                 {options.map((o) => (
-                  <label key={o.id} data-testid="shipping-option" className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border p-3.5 transition-colors", methodId === o.id ? "border-gold bg-gold/10" : "border-line hover:border-[#444]")}>
+                  <label key={o.id} data-testid="shipping-option" className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border p-3.5 transition-colors", methodId === o.id ? "border-gold bg-gold/10" : "border-line hover:border-faint")}>
                     <input type="radio" value={o.id} className="check" {...register("shippingMethodId")} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">{o.name}</span>
@@ -255,7 +255,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
         </section>
 
         <section className="panel p-5" aria-labelledby="co-pay">
-          <h2 id="co-pay" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold" aria-hidden /> 4. Payment</h2>
+          <h2 id="co-pay" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold-bright" aria-hidden /> 4. Payment</h2>
           {providers.length ? (
             <fieldset className="mt-4 space-y-2.5">
               <legend className="sr-only">Payment method</legend>
@@ -270,7 +270,7 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
               ))}
             </fieldset>
           ) : (
-            <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6d7a5]" role="alert">Online payment is not available right now. Please contact support to complete your order.</p>
+            <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink" role="alert">Online payment is not available right now. Please contact support to complete your order.</p>
           )}
           <p className="mt-3 text-xs text-faint">We never see or store your card details. Your order is confirmed once the payment provider verifies your payment.</p>
           <div className="mt-4">

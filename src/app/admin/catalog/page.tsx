@@ -241,7 +241,7 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
                     <td>
                       <details className="text-right">
                         <summary className="link cursor-pointer text-sm">Edit</summary>
-                        <ActionForm action={saveDeviceAction} className="mt-2 grid min-w-72 gap-2 text-left">
+                        <ActionForm action={saveDeviceAction} className="mt-2 grid w-64 max-w-[75vw] gap-2 text-left">
                           <input type="hidden" name="id" value={d.id} /><input type="hidden" name="brandId" value={d.brandId} />
                           <input name="name" aria-label="Model name" required defaultValue={d.name} className="input" />
                           <input name="modelNumbers" aria-label="Model numbers" defaultValue={d.modelNumbers.join(", ")} className="input" />

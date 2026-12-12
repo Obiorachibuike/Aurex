@@ -78,7 +78,7 @@ export function ErrorAlert({
       role="alert"
       data-testid={testId}
       className={cn(
-        "rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-[#ffc9c3]",
+        "rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger-ink",
         className,
       )}
     >
@@ -86,7 +86,7 @@ export function ErrorAlert({
         <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-medium leading-snug">{normalized.message}</p>
-          {showDescription ? <p className="text-xs text-[#f5b5ae]/90">{normalized.description}</p> : null}
+          {showDescription ? <p className="text-xs text-danger-ink/80">{normalized.description}</p> : null}
           {normalized.action ? <p className="text-xs text-muted">Next step: {normalized.action}</p> : null}
           {normalized.fieldErrors && Object.keys(normalized.fieldErrors).length > 0 ? (
             <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs">

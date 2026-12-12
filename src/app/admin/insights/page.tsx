@@ -484,10 +484,10 @@ export default async function InsightsAdmin({ searchParams }: { searchParams: Pr
         className="mt-6"
         title="Generated reports"
         actions={
-          <JsonForm action={generateBusinessReportAction} className="flex items-end gap-2">
-            <div>
+          <JsonForm action={generateBusinessReportAction} className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto">
+            <div className="min-w-0 flex-1 sm:flex-none">
               <label className="label" htmlFor="rp-kind">Report</label>
-              <select id="rp-kind" name="kind" className="input w-auto">
+              <select id="rp-kind" name="kind" className="input w-full min-w-0 sm:w-60">
                 <option value="DAILY_SUMMARY">Daily business summary</option>
                 <option value="WEEKLY_REPORT">Weekly performance report</option>
                 <option value="MONTHLY_SUMMARY">Monthly financial summary</option>

@@ -21,13 +21,13 @@ export async function Footer() {
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{store.tagline} Tested replacement parts and electronic components for technicians, repair shops and phone owners across Nigeria.</p>
           <ul className="mt-5 space-y-2 text-sm text-muted">
             <li className="flex items-center gap-2.5">
-              <MapPin className="size-4 text-gold" aria-hidden /> {store.address}
+              <MapPin className="size-4 text-gold-bright" aria-hidden /> {store.address}
             </li>
             <li className="flex items-center gap-2.5">
-              <Phone className="size-4 text-gold" aria-hidden /> <a href={`tel:${store.supportPhone.replace(/\s/g, "")}`}>{store.supportPhone}</a>
+              <Phone className="size-4 text-gold-bright" aria-hidden /> <a href={`tel:${store.supportPhone.replace(/\s/g, "")}`}>{store.supportPhone}</a>
             </li>
             <li className="flex items-center gap-2.5">
-              <Mail className="size-4 text-gold" aria-hidden /> <a href={`mailto:${store.supportEmail}`}>{store.supportEmail}</a>
+              <Mail className="size-4 text-gold-bright" aria-hidden /> <a href={`mailto:${store.supportEmail}`}>{store.supportEmail}</a>
             </li>
           </ul>
           <ActionForm action={newsletterAction} resetOnSuccess className="mt-6 max-w-sm">

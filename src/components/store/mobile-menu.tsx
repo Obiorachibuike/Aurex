@@ -3,12 +3,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ThemePreferencePicker } from "@/components/theme/theme-switcher";
 import { Logo } from "@/components/ui/bits";
 
-export function MobileMenu({ categories, signedIn, isStaff }: { categories: { name: string; slug: string }[]; signedIn: boolean; isStaff: boolean }) {
+export function MobileMenu({ categories, signedIn, isStaff, regional }: { categories: { name: string; slug: string }[]; signedIn: boolean; isStaff: boolean; regional?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const link = "block rounded-lg px-3 py-3 text-[0.95rem] text-[#e4e4e4] hover:bg-raised";
+  const link = "block rounded-lg px-3 py-3 text-[0.95rem] text-ink hover:bg-raised";
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu">
@@ -17,7 +18,7 @@ export function MobileMenu({ categories, signedIn, isStaff }: { categories: { na
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm" />
         <Dialog.Content onClickCapture={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }} className="fixed inset-y-0 left-0 z-[61] flex w-[86vw] max-w-sm flex-col border-r border-line bg-surface shadow-2xl outline-none">
-          <div className="flex items-center justify-between border-b border-line px-4 py-4">
+          <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-4">
             <Dialog.Title asChild>
               <span>
                 <Logo />
@@ -28,7 +29,8 @@ export function MobileMenu({ categories, signedIn, isStaff }: { categories: { na
               <X className="size-5" />
             </Dialog.Close>
           </div>
-          <nav className="flex-1 overflow-y-auto p-3" aria-label="Mobile">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+          <nav className="p-3" aria-label="Mobile">
             <p className="eyebrow px-3 pt-2 pb-1">Shop</p>
             <Link href="/products" className={link} onClick={() => setOpen(false)}>
               All products
@@ -51,7 +53,10 @@ export function MobileMenu({ categories, signedIn, isStaff }: { categories: { na
               </Link>
             ))}
           </nav>
-          <div className="grid gap-2 border-t border-line p-4">
+          <div className="space-y-4 border-t border-line p-4">
+            <ThemePreferencePicker />
+            {regional ? <div className="flex items-center justify-between gap-3 text-sm text-muted"><span>Region, language & currency</span>{regional}</div> : null}
+            <div className="grid gap-2">
             {isStaff ? (
               <Link href="/admin" className="btn btn-outline" onClick={() => setOpen(false)}>
                 Admin dashboard
@@ -60,6 +65,8 @@ export function MobileMenu({ categories, signedIn, isStaff }: { categories: { na
             <Link href={signedIn ? "/account" : "/login"} className="btn btn-gold" onClick={() => setOpen(false)}>
               {signedIn ? "My account" : "Sign in / Register"}
             </Link>
+            </div>
+          </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

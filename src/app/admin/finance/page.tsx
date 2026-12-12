@@ -102,7 +102,7 @@ export default async function FinanceAdmin({ searchParams }: { searchParams: Pro
       </div>
 
       {!dashboard.ledgerBalanced ? (
-        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6dfa8]">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">
           The ledger is not balanced for this period. Check the <Link className="link" href="/admin/ledger">journal entries</Link> before relying on these figures.
         </p>
       ) : null}

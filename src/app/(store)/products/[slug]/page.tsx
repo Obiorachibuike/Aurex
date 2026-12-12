@@ -116,7 +116,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {product.qualityGrade ? <span className="badge badge-gold">{product.qualityGrade}</span> : null}
             {product.warrantyMonths > 0 ? (
               <span className="badge">
-                <ShieldCheck className="size-3.5 text-gold" aria-hidden /> {product.warrantyMonths}-month warranty
+                <ShieldCheck className="size-3.5 text-gold-bright" aria-hidden /> {product.warrantyMonths}-month warranty
               </span>
             ) : null}
           </div>
@@ -131,14 +131,14 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <h2 id="compat-h" className="text-sm font-semibold">Compatible models</h2>
             {product.isUniversal ? (
               <p className="mt-2 flex items-center gap-2 text-sm text-muted">
-                <Globe className="size-4 text-gold" aria-hidden /> Universal — works with all phone models.
+                <Globe className="size-4 text-gold-bright" aria-hidden /> Universal — works with all phone models.
               </p>
             ) : product.compatibleDevices.length ? (
               <>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {product.compatibleDevices.map((d) => {
                     const conf = d.confidence === "VERIFIED" || d.confidence === "MANUFACTURER" ? "Verified" : d.confidence === "SELLER" ? "Seller confirmed" : d.confidence === "AI_SUGGESTED" ? "AI suggested" : "Unconfirmed";
-                    const confClass = d.confidence === "VERIFIED" || d.confidence === "MANUFACTURER" ? "text-success" : d.confidence === "AI_SUGGESTED" ? "text-amber-400" : "text-faint";
+                    const confClass = d.confidence === "VERIFIED" || d.confidence === "MANUFACTURER" ? "text-success" : d.confidence === "AI_SUGGESTED" ? "text-warning" : "text-faint";
                     return (
                       <li key={d.id}>
                         <Link href={`/products?device=${d.id}`} className="badge py-1.5 text-xs hover:border-gold/60 hover:text-gold-bright" title={`Compatibility: ${conf}`}>
@@ -167,9 +167,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </section>
 
           <ul className="mt-5 grid gap-3 text-sm text-muted sm:grid-cols-3">
-            <li className="flex items-start gap-2.5"><Truck className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden /><span>Lagos in 1–2 days, nationwide delivery. <Link href="/policies/shipping" className="link">Details</Link></span></li>
-            <li className="flex items-start gap-2.5"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden /><span>{product.warrantyMonths > 0 ? `${product.warrantyMonths}-month warranty.` : "Tested before dispatch."} <Link href="/policies/warranty" className="link">Policy</Link></span></li>
-            <li className="flex items-start gap-2.5"><RefreshCcw className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden /><span>Fair returns. <Link href="/policies/returns" className="link">How it works</Link></span></li>
+            <li className="flex items-start gap-2.5"><Truck className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>Lagos in 1–2 days, nationwide delivery. <Link href="/policies/shipping" className="link">Details</Link></span></li>
+            <li className="flex items-start gap-2.5"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>{product.warrantyMonths > 0 ? `${product.warrantyMonths}-month warranty.` : "Tested before dispatch."} <Link href="/policies/warranty" className="link">Policy</Link></span></li>
+            <li className="flex items-start gap-2.5"><RefreshCcw className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>Fair returns. <Link href="/policies/returns" className="link">How it works</Link></span></li>
           </ul>
         </div>
       </div>
@@ -180,7 +180,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <div className="prose-policy mt-4 whitespace-pre-line">{product.description || "No description has been added yet."}</div>
           {product.warrantyInfo ? (
             <div className="panel mt-6 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-gold" aria-hidden /> Warranty</h3>
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-gold-bright" aria-hidden /> Warranty</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{product.warrantyInfo}</p>
             </div>
           ) : null}

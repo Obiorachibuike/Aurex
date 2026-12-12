@@ -33,7 +33,7 @@ export default async function BranchesAdmin() {
       />
 
       {!scope.unrestricted ? (
-        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-[#f6dfa8]">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">
           You are scoped to {scope.branchIds.length} branch(es) — {branches.filter((b) => scope.branchIds.includes(b.id)).map((b) => b.name).join(", ") || "none"}. You can see all branches on this page, but sales and stock reports only cover yours.
         </p>
       ) : null}

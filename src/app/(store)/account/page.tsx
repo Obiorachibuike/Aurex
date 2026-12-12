@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { updateProfileAction } from "@/actions/account";
+import { ThemePreferencePicker } from "@/components/theme/theme-switcher";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
 import { requireUser } from "@/lib/auth/session";
@@ -13,7 +14,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const prefs = profile?.profile?.preferences ?? {};
   return (
     <div className="space-y-6">
-      {sp.welcome ? <p role="status" className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-[#b5efd2]">Welcome to AVALON! Your account is ready.</p> : null}
+      {sp.welcome ? <p role="status" className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success-ink">Welcome to AVALON! Your account is ready.</p> : null}
       <section className="panel p-5 sm:p-6" aria-labelledby="recent-h">
         <div className="flex items-center justify-between">
           <h2 id="recent-h" className="text-lg font-semibold">Recent orders</h2>
@@ -34,6 +35,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ) : (
           <p className="mt-3 text-sm text-muted">You haven&apos;t placed an order yet. <Link href="/products" className="link">Start shopping</Link></p>
         )}
+      </section>
+
+      <section className="panel p-5 sm:p-6" aria-labelledby="appearance-h">
+        <h2 id="appearance-h" className="text-lg font-semibold">Theme & appearance</h2>
+        <p className="mt-1 text-sm text-muted">Your preference follows you when you sign in on another device.</p>
+        <ThemePreferencePicker className="mt-4" />
       </section>
 
       <section className="panel p-5 sm:p-6" aria-labelledby="profile-h">

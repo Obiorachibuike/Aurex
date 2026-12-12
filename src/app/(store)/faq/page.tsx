@@ -20,7 +20,7 @@ export default async function FaqPage() {
               <details key={f.id} className="group px-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
                   {f.title}
-                  <span className="text-xl leading-none text-gold transition-transform group-open:rotate-45" aria-hidden>+</span>
+                  <span className="text-xl leading-none text-gold-bright transition-transform group-open:rotate-45" aria-hidden>+</span>
                 </summary>
                 <p className="pb-5 text-sm leading-relaxed whitespace-pre-line text-muted">{f.content}</p>
               </details>

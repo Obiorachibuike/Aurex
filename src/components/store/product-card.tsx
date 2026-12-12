@@ -17,14 +17,14 @@ export function ProductCard({ product, priority, fitsDevice, display, metallicNa
       <Link href={href} className="relative block aspect-square overflow-hidden bg-surface" tabIndex={-1} aria-hidden>
         <ProductImage src={product.imageUrl} alt="" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.04]" />
         <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
-          {onSale ? <span className="badge badge-gold bg-black/70 backdrop-blur">Save {Math.round((1 - product.price / product.compareAtPrice!) * 100)}%</span> : null}
-          {!product.inStock ? <span className="badge bg-black/70 backdrop-blur">Out of stock</span> : null}
+          {onSale ? <span className="badge border-white/20 bg-black/75 text-[#FFD700] backdrop-blur">Save {Math.round((1 - product.price / product.compareAtPrice!) * 100)}%</span> : null}
+          {!product.inStock ? <span className="badge border-white/20 bg-black/75 text-white backdrop-blur">Out of stock</span> : null}
         </span>
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
         <p className="text-[0.68rem] tracking-[0.14em] text-faint uppercase">
           {product.category.name}
-          {product.qualityGrade ? <span className="text-gold"> · {product.qualityGrade}</span> : null}
+          {product.qualityGrade ? <span className="text-gold-bright"> · {product.qualityGrade}</span> : null}
         </p>
         <h3 className="line-clamp-2 text-sm leading-snug font-medium sm:text-[0.95rem]">
           <Link href={href} className="after:absolute after:inset-0 hover:text-gold-bright">
@@ -42,7 +42,7 @@ export function ProductCard({ product, priority, fitsDevice, display, metallicNa
           {product.ratingCount > 0 ? <Stars value={product.ratingAvg} count={product.ratingCount} /> : null}
           {product.warrantyMonths > 0 ? (
             <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="size-3.5 text-gold" aria-hidden /> {product.warrantyMonths}-mo warranty
+              <ShieldCheck className="size-3.5 text-gold-bright" aria-hidden /> {product.warrantyMonths}-mo warranty
             </span>
           ) : null}
         </div>
