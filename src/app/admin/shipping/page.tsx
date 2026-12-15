@@ -6,12 +6,13 @@ import { requireStaffPage } from "@/lib/auth/session";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { formatMoney } from "@/lib/utils";
 import { listShipping } from "@/services/admin-catalog";
+import { listBranches } from "@/services/locations";
 
 export const metadata: Metadata = { title: "Delivery" };
 type Zone = Awaited<ReturnType<typeof listShipping>>[number];
 type Method = Zone["methods"][number];
 
-function MethodFields({ zoneId, m }: { zoneId: string; m?: Method }) {
+function MethodFields({ zoneId, m, branches }: { zoneId: string; m?: Method; branches: { id: string; name: string }[] }) {
   const k = m?.id ?? `new-${zoneId}`;
   return (
     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -22,6 +23,11 @@ function MethodFields({ zoneId, m }: { zoneId: string; m?: Method }) {
       <div><label className="label" htmlFor={`mf-${k}`}>Free above (₦)</label><input id={`mf-${k}`} name="freeAbove" inputMode="decimal" defaultValue={m?.freeAbove ? m.freeAbove / 100 : ""} className="input" /></div>
       <div className="flex gap-2"><div><label className="label" htmlFor={`m1-${k}`}>Days min</label><input id={`m1-${k}`} name="etaMinDays" type="number" min={0} required defaultValue={m?.etaMinDays ?? 1} className="input" /></div><div><label className="label" htmlFor={`m2-${k}`}>max</label><input id={`m2-${k}`} name="etaMaxDays" type="number" min={0} required defaultValue={m?.etaMaxDays ?? 3} className="input" /></div></div>
       <div className="sm:col-span-2 lg:col-span-4"><label className="label" htmlFor={`md-${k}`}>Description (optional)</label><input id={`md-${k}`} name="description" defaultValue={m?.description ?? ""} className="input" /></div>
+      <div><label className="label" htmlFor={`mt-${k}`}>Fulfilment</label><select id={`mt-${k}`} name="fulfilmentType" defaultValue={m?.fulfilmentType ?? "HOME_DELIVERY"} className="input"><option value="HOME_DELIVERY">Home delivery</option><option value="PICKUP">Customer pickup</option><option value="BRANCH_DISPATCH">Branch dispatch</option></select></div>
+      <div><label className="label" htmlFor={`mbr-${k}`}>Branch (pickup / dispatch)</label><select id={`mbr-${k}`} name="branchId" defaultValue={m?.branchId ?? ""} className="input"><option value="">No specific branch</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
+      <div><label className="label" htmlFor={`mmin-${k}`}>Minimum subtotal (₦)</label><input id={`mmin-${k}`} name="minSubtotal" inputMode="decimal" defaultValue={m?.minSubtotal != null ? m.minSubtotal / 100 : ""} className="input" /></div>
+      <div><label className="label" htmlFor={`mmax-${k}`}>Maximum subtotal (₦)</label><input id={`mmax-${k}`} name="maxSubtotal" inputMode="decimal" defaultValue={m?.maxSubtotal != null ? m.maxSubtotal / 100 : ""} className="input" /></div>
+      <div className="sm:col-span-2 lg:col-span-6"><label className="label" htmlFor={`mpi-${k}`}>Pickup / dispatch instructions</label><input id={`mpi-${k}`} name="pickupInstructions" maxLength={500} defaultValue={m?.pickupInstructions ?? ""} className="input" placeholder="Branch address, opening hours and collection requirements" /></div>
       <label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" name="isActive" defaultChecked={m?.isActive ?? true} className="check" /> Active</label>
     </div>
   );
@@ -54,7 +60,7 @@ function ZoneFields({ z }: { z?: Zone }) {
 
 export default async function ShippingAdmin() {
   await requireStaffPage("settings.manage");
-  const zones = await listShipping();
+  const [zones, branches] = await Promise.all([listShipping(), listBranches()]);
   return (
     <>
       <AdminHeader title="Delivery zones & fees" description="A customer's destination country and state/region decide the zone; the fee is the base fee plus the per-item fee for each item after the first. Nigerian zones are never used for a foreign address unless that country is listed. If no active zone matches, checkout says delivery is unavailable." />
@@ -67,12 +73,12 @@ export default async function ShippingAdmin() {
                 <li key={m.id} className="px-5 py-3 text-sm">
                   <details>
                     <summary className="flex cursor-pointer flex-wrap justify-between gap-3"><span>{m.name}{!m.isActive ? <span className="badge ml-2">Inactive</span> : null}</span><span className="text-muted tabular-nums">{formatMoney(m.baseFee)}{m.perItemFee ? ` + ${formatMoney(m.perItemFee)}/extra item` : ""}{m.freeAbove ? ` · free above ${formatMoney(m.freeAbove)}` : ""} · {m.etaMinDays}–{m.etaMaxDays} days</span></summary>
-                    <ActionForm action={saveMethodAction} className="mt-4 space-y-3"><MethodFields zoneId={z.id} m={m} /><SubmitButton className="btn-sm">Save method</SubmitButton></ActionForm>
+                    <ActionForm action={saveMethodAction} className="mt-4 space-y-3"><MethodFields zoneId={z.id} m={m} branches={branches} /><SubmitButton className="btn-sm">Save method</SubmitButton></ActionForm>
                   </details>
                 </li>
               ))}
             </ul>
-            <details className="border-t border-line px-5 py-3 text-sm"><summary className="link cursor-pointer">Add a delivery method</summary><ActionForm action={saveMethodAction} resetOnSuccess className="mt-4 space-y-3"><MethodFields zoneId={z.id} /><SubmitButton className="btn-sm">Add method</SubmitButton></ActionForm></details>
+            <details className="border-t border-line px-5 py-3 text-sm"><summary className="link cursor-pointer">Add a delivery method</summary><ActionForm action={saveMethodAction} resetOnSuccess className="mt-4 space-y-3"><MethodFields zoneId={z.id} branches={branches} /><SubmitButton className="btn-sm">Add method</SubmitButton></ActionForm></details>
             <details className="border-t border-line px-5 py-3 text-sm"><summary className="link cursor-pointer">Edit zone & states</summary><ActionForm action={saveZoneAction} className="mt-4 space-y-3"><ZoneFields z={z} /><SubmitButton className="btn-sm">Save zone</SubmitButton></ActionForm></details>
           </Section>
         ))}

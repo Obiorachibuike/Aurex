@@ -4,6 +4,8 @@ import { db } from "@/db";
 import {
   brands,
   categories,
+  customerAccountBalances,
+  customerCreditProfiles,
   customerProfiles,
   deviceModels,
   inventory,
@@ -26,7 +28,9 @@ import { audit } from "./audit";
 import { recordSaleCashMovement } from "./pos-shifts";
 import { clearCatalogCache } from "./catalog";
 import { commitReservation, reserveStock } from "./inventory";
-import { ensureOrderChargeTx, postRecordedPaymentTx } from "./customer-finance";
+import { assertCreditAvailableTx, ensureOrderChargeTx, postRecordedPaymentTx } from "./customer-finance";
+import { awardOrderPointsTx, processReferralForCompletedOrderTx } from "./loyalty";
+import { recordCustomerActivityForIdentity } from "./crm-directory";
 import { recordOrderCreation } from "./order-shared";
 import { getSetting } from "./settings";
 import { computeTotals, MAX_ORDER_TOTAL } from "./totals";
@@ -57,7 +61,7 @@ export const posCheckoutSchema = z.object({
   customerName: z.string().trim().min(2).max(120).default("Walk-in customer"),
   phone: z.string().trim().max(40).default(""),
   email: z.string().trim().max(254).default(""),
-  paymentMethod: z.enum(["CASH", "CARD_TERMINAL", "BANK_TRANSFER", "SPLIT"]).default("CASH"),
+  paymentMethod: z.enum(["CASH", "CARD_TERMINAL", "BANK_TRANSFER", "SPLIT", "CREDIT"]).default("CASH"),
   splitPayments: z.array(splitLegSchema).min(2).max(3).optional(),
   discountAmount: z.number().int().min(0).max(MAX_ORDER_TOTAL).default(0),
   note: z.string().trim().max(300).optional(),
@@ -133,6 +137,11 @@ export type PosCustomerSummary = {
   phone: string | null;
   wholesaleApproved: boolean;
   businessName: string | null;
+  creditStatus: "DISABLED" | "PENDING" | "APPROVED" | "SUSPENDED" | null;
+  creditLimit: number;
+  creditOutstanding: number;
+  creditAvailable: number;
+  creditTermsDays: number;
 };
 
 export async function searchPosCustomers(query: string): Promise<PosCustomerSummary[]> {
@@ -147,10 +156,16 @@ export async function searchPosCustomers(query: string): Promise<PosCustomerSumm
       phone: users.phone,
       wholesaleStatus: customerProfiles.wholesaleStatus,
       businessName: customerProfiles.businessName,
+      creditStatus: customerCreditProfiles.status,
+      creditLimit: customerCreditProfiles.creditLimit,
+      creditTermsDays: customerCreditProfiles.paymentTermsDays,
+      creditOutstanding: customerAccountBalances.currentBalance,
     })
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
     .leftJoin(customerProfiles, eq(customerProfiles.userId, users.id))
+    .leftJoin(customerCreditProfiles, eq(customerCreditProfiles.customerId, users.id))
+    .leftJoin(customerAccountBalances, eq(customerAccountBalances.customerId, users.id))
     .where(
       and(
         isNull(users.deletedAt),
@@ -173,6 +188,11 @@ export async function searchPosCustomers(query: string): Promise<PosCustomerSumm
     phone: r.phone,
     wholesaleApproved: r.wholesaleStatus === "APPROVED",
     businessName: r.businessName ?? null,
+    creditStatus: r.creditStatus ?? null,
+    creditLimit: Number(r.creditLimit ?? 0),
+    creditOutstanding: Math.max(0, Number(r.creditOutstanding ?? 0)),
+    creditAvailable: r.creditStatus === "APPROVED" ? Math.max(0, Number(r.creditLimit ?? 0) - Math.max(0, Number(r.creditOutstanding ?? 0))) : 0,
+    creditTermsDays: Number(r.creditTermsDays ?? 0),
   }));
 }
 
@@ -264,7 +284,7 @@ export type PosSaleReceipt = {
   total: number;
   status: string;
   pricingTier: "RETAIL" | "WHOLESALE";
-  paymentMethod: "CASH" | "CARD_TERMINAL" | "BANK_TRANSFER" | "SPLIT";
+  paymentMethod: "CASH" | "CARD_TERMINAL" | "BANK_TRANSFER" | "SPLIT" | "CREDIT";
   payments: { method: string; amount: number; reference: string }[];
   customerName: string;
   phone: string;
@@ -317,8 +337,9 @@ async function loadExistingPosSale(tx: Parameters<Parameters<typeof db.transacti
       .where(eq(payments.orderId, orderId)),
   ]);
 
-  const paymentMethod: PosSaleReceipt["paymentMethod"] =
-    payRows.length > 1
+  const paymentMethod: PosSaleReceipt["paymentMethod"] = !payRows.length
+    ? "CREDIT"
+    : payRows.length > 1
       ? "SPLIT"
       : ((payRows[0]?.method === "CARD_TERMINAL" || payRows[0]?.method === "BANK_TRANSFER" ? payRows[0].method : "CASH"));
 
@@ -456,9 +477,17 @@ export async function checkoutPos(
       throw new AppError("This sale total is outside the supported range.", "INVALID_TOTAL", 400);
     }
 
-    // Validate tender legs
+    const isCreditSale = input.paymentMethod === "CREDIT";
+    if (isCreditSale && !customerId) {
+      throw new AppError("Select an approved customer account before selling on credit.", "CREDIT_CUSTOMER_REQUIRED", 400);
+    }
+    const credit = isCreditSale ? await assertCreditAvailableTx(tx, { customerId: customerId!, amount: totals.total, currency: "NGN", branchId: options.branchId ?? null }) : null;
+
+    // Validate tender legs. Credit sales have no immediate tender and settle through receivables.
     let paymentLegs: { method: PosTenderMethod; amount: number }[];
-    if (input.paymentMethod === "SPLIT") {
+    if (isCreditSale) {
+      paymentLegs = [];
+    } else if (input.paymentMethod === "SPLIT") {
       if (!input.splitPayments || input.splitPayments.length < 2) {
         throw new AppError("Split payment requires at least two payment legs.", "POS_SPLIT_INVALID", 400);
       }
@@ -471,8 +500,10 @@ export async function checkoutPos(
         );
       }
       paymentLegs = input.splitPayments;
-    } else {
+    } else if (input.paymentMethod === "CASH" || input.paymentMethod === "CARD_TERMINAL" || input.paymentMethod === "BANK_TRANSFER") {
       paymentLegs = [{ method: input.paymentMethod, amount: totals.total }];
+    } else {
+      paymentLegs = [];
     }
 
     const number = newOrderNumber();
@@ -487,7 +518,7 @@ export async function checkoutPos(
         email: resolvedEmail || "walk-in@pos.aurex.invalid",
         phone: resolvedPhone,
         customerName: resolvedName,
-        status: "PAID",
+        status: isCreditSale ? "AWAITING_PAYMENT" : "PAID",
         pricingTier,
         currency: "NGN",
         subtotal: totals.subtotal,
@@ -509,7 +540,7 @@ export async function checkoutPos(
         branchId: options.branchId ?? null,
         posIdempotencyKey: input.idempotencyKey,
         inventoryState: "RESERVED",
-        paidAt: new Date(),
+        paidAt: isCreditSale ? null : new Date(),
       })
       .onConflictDoNothing({ target: orders.posIdempotencyKey })
       .returning();
@@ -526,7 +557,7 @@ export async function checkoutPos(
       return loadExistingPosSale(tx, existing.id, cashierName);
     }
 
-    await ensureOrderChargeTx(tx, order, { actorId: cashierId, branchId: options.branchId ?? null, sourceType: "POS_SALE" });
+    await ensureOrderChargeTx(tx, order, { actorId: cashierId, branchId: options.branchId ?? null, sourceType: "POS_SALE", dueAt: credit?.dueAt ?? null });
     await reserveStock(
       tx,
       pricedLines.map((line) => ({ variantId: line.variantId, quantity: line.quantity, productName: line.product.name })),
@@ -534,15 +565,29 @@ export async function checkoutPos(
       cashierId,
     );
 
-    const methodLabel =
-      input.paymentMethod === "SPLIT"
+    const methodLabel = isCreditSale
+      ? "Pay on account"
+      : input.paymentMethod === "SPLIT"
         ? `Split (${paymentLegs.map((l) => l.method.replace(/_/g, " ").toLowerCase()).join(" + ")})`
         : input.paymentMethod.replace(/_/g, " ").toLowerCase();
 
+    await recordCustomerActivityForIdentity({
+      userId: order.userId,
+      email: order.email.endsWith(".invalid") ? null : order.email,
+      phone: order.phone,
+      type: "PURCHASE",
+      title: `${isCreditSale ? "Credit sale" : "POS purchase"} ${order.number}`,
+      description: `${methodLabel} · ${totals.itemCount} item(s) · ${totals.total} NGN minor units`,
+      entityType: "order",
+      entityId: order.id,
+      branchId: order.branchId,
+      actorId: cashierId,
+      metadata: { source: "POS", creditSale: isCreditSale, total: totals.total, itemCount: totals.itemCount },
+    }, tx);
     await recordOrderCreation(tx, {
       orderId: order.id,
-      status: "PAID",
-      note: `POS sale completed (${methodLabel}).`,
+      status: isCreditSale ? "AWAITING_PAYMENT" : "PAID",
+      note: isCreditSale ? `Credit sale approved (${methodLabel}); due ${credit?.dueAt.toLocaleDateString("en-NG") ?? "on agreed terms"}.` : `POS sale completed (${methodLabel}).`,
       actorId: cashierId,
       items: pricedLines.map((line) => ({
         variantId: line.variantId,
@@ -597,6 +642,12 @@ export async function checkoutPos(
 
     await commitReservation(tx, order.id, cashierId);
 
+    // Only a completed paid POS sale earns points immediately; online orders earn on delivery.
+    if (!isCreditSale) {
+      await awardOrderPointsTx(tx, order.id, cashierId);
+      await processReferralForCompletedOrderTx(tx, order.id, cashierId);
+    }
+
     // Drawer reconciliation: only cash legs change the drawer.
     for (const p of recordedPayments) {
       await recordSaleCashMovement(tx, { shiftId: options.shiftId ?? null, type: "SALE", amount: p.method === "CASH" ? p.amount : 0, reference: p.reference, actorId: cashierId });
@@ -605,7 +656,7 @@ export async function checkoutPos(
     // Double-entry records for the sale. Idempotent on the order id, so an offline replay cannot
     // post the same sale twice.
     try {
-      await postSaleJournal(tx, order, { branchId: options.branchId ?? null, actorId: cashierId });
+      await postSaleJournal(tx, order, { branchId: options.branchId ?? null, actorId: cashierId, creditSale: isCreditSale });
     } catch (e) {
       reportError(e, { scope: "accounting.pos_sale_journal", orderId: order.id });
     }
@@ -620,6 +671,8 @@ export async function checkoutPos(
           number,
           paymentIds: recordedPayments.map((p) => p.id),
           paymentMethod: input.paymentMethod,
+          creditSale: isCreditSale,
+          paymentTermsDays: credit?.paymentTermsDays ?? null,
           pricingTier,
           discountTotal: totals.discountTotal,
           quantity: totals.itemCount,

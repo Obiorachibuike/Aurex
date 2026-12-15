@@ -775,6 +775,12 @@ export const carts = pgTable(
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     /** Hash of the guest cart cookie token. */
     tokenHash: text("token_hash").unique(),
+    /** Optional recovery contact captured from the guest; never used to merge an identity without verification. */
+    guestEmail: text("guest_email"),
+    guestPhone: text("guest_phone"),
+    /** Explicit guest recovery-channel consent captured on the cart. */
+    recoveryEmailOptIn: boolean("recovery_email_opt_in").notNull().default(false),
+    recoveryWhatsappOptIn: boolean("recovery_whatsapp_opt_in").notNull().default(false),
     status: text("status", { enum: ["ACTIVE", "CONVERTED"] }).notNull().default("ACTIVE"),
     couponCode: text("coupon_code"),
     createdAt: createdAt(),
@@ -873,6 +879,13 @@ export const shippingMethods = pgTable(
     freeAbove: integer("free_above"),
     etaMinDays: integer("eta_min_days").notNull(),
     etaMaxDays: integer("eta_max_days").notNull(),
+    /** HOME_DELIVERY, PICKUP or BRANCH_DISPATCH. Non-delivery methods never claim courier routing. */
+    fulfilmentType: text("fulfilment_type", { enum: ["HOME_DELIVERY", "PICKUP", "BRANCH_DISPATCH"] }).notNull().default("HOME_DELIVERY"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    pickupInstructions: text("pickup_instructions"),
+    /** Optional order-subtotal eligibility bounds in the store currency's minor units. */
+    minSubtotal: integer("min_subtotal"),
+    maxSubtotal: integer("max_subtotal"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),
   },
@@ -897,6 +910,9 @@ export type ShippingMethodSnapshot = {
   provider: string;
   etaMinDays: number;
   etaMaxDays: number;
+  fulfilmentType?: "HOME_DELIVERY" | "PICKUP" | "BRANCH_DISPATCH";
+  branchId?: string | null;
+  pickupInstructions?: string | null;
 };
 
 export const orders = pgTable(
@@ -939,7 +955,7 @@ export const orders = pgTable(
     shippingMethod: jsonb("shipping_method").$type<ShippingMethodSnapshot>().notNull(),
     notes: text("notes"),
     /** Online, AI-assisted, or physical point-of-sale origin. All channels share this order record. */
-    source: text("source", { enum: ["WEB", "AI", "POS"] }).notNull().default("WEB"),
+    source: text("source", { enum: ["WEB", "AI", "POS", "WHATSAPP"] }).notNull().default("WEB"),
     /** Stable client-generated key prevents a repeated POS checkout from creating another sale. */
     posIdempotencyKey: text("pos_idempotency_key"),
     conversationId: uuid("conversation_id").references((): AnyPgColumn => aiConversations.id, { onDelete: "set null" }),
@@ -1168,7 +1184,7 @@ export const campaigns = pgTable(
     completedAt: ts("completed_at"),
     /** Aggregate metrics (updated by delivery/track handlers). */
     metrics: jsonb("metrics").$type<{ sent: number; delivered: number; failed: number; clicks: number; conversions: number }>().notNull().default({ sent: 0, delivered: 0, failed: 0, clicks: 0, conversions: 0 }),
-    trigger: text("trigger", { enum: ["MANUAL", "POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull().default("MANUAL"),
+    trigger: text("trigger", { enum: ["MANUAL", "POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "ANNIVERSARY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull().default("MANUAL"),
     ruleId: uuid("rule_id"),
     frequencyCapHours: integer("frequency_cap_hours").notNull().default(72),
     requireConsent: boolean("require_consent").notNull().default(true),
@@ -1210,11 +1226,13 @@ export const abandonedCarts = pgTable(
     status: text("status", { enum: ["PENDING", "NOTIFIED", "RECOVERED", "EXPIRED"] }).notNull().default("PENDING"),
     lastNotifiedAt: ts("last_notified_at"),
     recoveredAt: ts("recovered_at"),
+    /** Legacy plaintext column retained for migration only; new links store only a SHA-256 hash. */
     recoveryToken: text("recovery_token").unique(),
+    recoveryTokenHash: text("recovery_token_hash"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("abandoned_carts_status_idx").on(t.status, t.createdAt), index("abandoned_carts_cart_idx").on(t.cartId)],
+  (t) => [index("abandoned_carts_status_idx").on(t.status, t.createdAt), index("abandoned_carts_cart_idx").on(t.cartId), uniqueIndex("abandoned_carts_recovery_token_hash_uq").on(t.recoveryTokenHash)],
 );
 
 /* ─────────────────────── Reviews & wholesale ─────────────────────── */
@@ -1840,6 +1858,12 @@ export const supplierInvoices = pgTable(
     /** Maintained by the payment recorder inside the same transaction as the payment rows. */
     paidTotal: integer("paid_total").notNull().default(0),
     status: supplierInvoiceStatus("status").notNull().default("OPEN"),
+    /** Three-way match evidence: purchase order + posted goods receipts + supplier invoice. */
+    matchStatus: text("match_status", { enum: ["UNMATCHED", "MATCHED", "VARIANCE", "APPROVED_OVERRIDE"] }).notNull().default("UNMATCHED"),
+    matchVariance: integer("match_variance").notNull().default(0),
+    matchDetail: jsonb("match_detail").$type<Record<string, unknown>>().notNull().default({}),
+    matchedAt: ts("matched_at"),
+    matchedBy: uuid("matched_by").references(() => users.id, { onDelete: "set null" }),
     notes: text("notes"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
@@ -2711,6 +2735,14 @@ export const whatsappAccounts = pgTable(
   {
     id: id(),
     name: text("name").notNull(),
+    /** META uses Graph Cloud API; OPENWA uses a self-hosted OpenWA gateway. */
+    provider: text("provider", { enum: ["META", "OPENWA"] }).notNull().default("META"),
+    /** OpenWA base URL ending in /api, stored without credentials. */
+    baseUrl: text("base_url"),
+    /** OpenWA session UUID used in /sessions/{id}/messages/*. */
+    sessionId: text("session_id"),
+    apiKeyEncrypted: text("api_key_encrypted"),
+    webhookSecretEncrypted: text("webhook_secret_encrypted"),
     phoneNumberId: text("phone_number_id").notNull(),
     wabaId: text("waba_id"),
     displayPhone: text("display_phone"),
@@ -2993,7 +3025,7 @@ export const campaignAutomationRules = pgTable(
   {
     id: id(),
     name: text("name").notNull(),
-    trigger: text("trigger", { enum: ["POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull(),
+    trigger: text("trigger", { enum: ["POST_PURCHASE", "ABANDONED_CART", "REACTIVATION", "RESTOCK", "WARRANTY", "BIRTHDAY", "ANNIVERSARY", "REPEAT_PURCHASE", "WHOLESALE"] }).notNull(),
     channel: campaignChannel("channel").notNull().default("EMAIL"),
     segmentId: uuid("segment_id"),
     templateKey: text("template_key"),
@@ -3312,4 +3344,357 @@ export const pricingRecommendations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("pricing_recommendations_variant_idx").on(t.variantId, t.createdAt)],
+);
+
+/* ═══════════════════════ Unified CRM, credit & demand expansion ═══════════════════════ */
+
+/** A person known through an account, guest checkout, WhatsApp or an authorised import. */
+export const customerContacts = pgTable(
+  "customer_contacts",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    whatsappPhone: text("whatsapp_phone"),
+    source: text("source", { enum: ["REGISTERED", "GUEST_ORDER", "WHATSAPP", "IMPORT", "MANUAL"] }).notNull().default("MANUAL"),
+    status: text("status", { enum: ["ACTIVE", "MERGED", "ARCHIVED"] }).notNull().default("ACTIVE"),
+    emailVerifiedAt: ts("email_verified_at"),
+    phoneVerifiedAt: ts("phone_verified_at"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    notes: text("notes"),
+    marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+    whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
+    firstSeenAt: ts("first_seen_at").notNull().defaultNow(),
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+    mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => customerContacts.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("customer_contacts_user_uq").on(t.userId),
+    index("customer_contacts_email_idx").on(sql`lower(${t.email})`),
+    index("customer_contacts_phone_idx").on(t.phone),
+    index("customer_contacts_status_idx").on(t.status, t.lastSeenAt),
+  ],
+);
+
+/** Reviewable identity candidates. Approval is required before combining two contacts. */
+export const customerIdentityLinks = pgTable(
+  "customer_identity_links",
+  {
+    id: id(),
+    primaryContactId: uuid("primary_contact_id").notNull().references(() => customerContacts.id, { onDelete: "cascade" }),
+    secondaryContactId: uuid("secondary_contact_id").notNull().references(() => customerContacts.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["PENDING", "APPROVED", "REJECTED"] }).notNull().default("PENDING"),
+    confidenceBps: integer("confidence_bps").notNull().default(0),
+    reason: text("reason").notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull().default({}),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: ts("reviewed_at"),
+    decisionNote: text("decision_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("customer_identity_pair_uq").on(t.primaryContactId, t.secondaryContactId),
+    index("customer_identity_status_idx").on(t.status, t.createdAt),
+    check("customer_identity_distinct", sql`${t.primaryContactId} <> ${t.secondaryContactId}`),
+  ],
+);
+
+/** Customer-facing and staff-only CRM activity. Derived records keep their source references. */
+export const customerTimelineEvents = pgTable(
+  "customer_timeline_events",
+  {
+    id: id(),
+    contactId: uuid("contact_id").references(() => customerContacts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["ORDER", "PURCHASE", "PAYMENT", "REFUND", "SUPPORT", "NOTE", "LOYALTY", "REFERRAL", "CREDIT", "PRODUCT_REQUEST", "CAMPAIGN", "IDENTITY", "IMPORT", "OTHER"] }).notNull().default("OTHER"),
+    title: text("title").notNull(),
+    description: text("description"),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    occurredAt: ts("occurred_at").notNull().defaultNow(),
+  },
+  (t) => [index("customer_timeline_contact_idx").on(t.contactId, t.occurredAt), index("customer_timeline_user_idx").on(t.userId, t.occurredAt)],
+);
+
+export const customerImportBatches = pgTable(
+  "customer_import_batches",
+  {
+    id: id(),
+    fileName: text("file_name").notNull(),
+    status: text("status", { enum: ["PREVIEW", "COMPLETED", "FAILED"] }).notNull().default("PREVIEW"),
+    totalRows: integer("total_rows").notNull().default(0),
+    createdRows: integer("created_rows").notNull().default(0),
+    skippedRows: integer("skipped_rows").notNull().default(0),
+    errorRows: integer("error_rows").notNull().default(0),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    completedAt: ts("completed_at"),
+  },
+  (t) => [index("customer_imports_created_idx").on(t.createdAt)],
+);
+
+export const customerImportRows = pgTable(
+  "customer_import_rows",
+  {
+    id: id(),
+    batchId: uuid("batch_id").notNull().references(() => customerImportBatches.id, { onDelete: "cascade" }),
+    rowNumber: integer("row_number").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status", { enum: ["VALID", "CREATED", "SKIPPED", "ERROR"] }).notNull(),
+    error: text("error"),
+    contactId: uuid("contact_id").references(() => customerContacts.id, { onDelete: "set null" }),
+  },
+  (t) => [index("customer_import_rows_batch_idx").on(t.batchId, t.rowNumber)],
+);
+
+/** Staff-approved credit facility. The immutable customer ledger remains the balance authority. */
+export const customerCreditProfiles = pgTable("customer_credit_profiles", {
+  customerId: uuid("customer_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["DISABLED", "PENDING", "APPROVED", "SUSPENDED"] }).notNull().default("DISABLED"),
+  creditLimit: bigint("credit_limit", { mode: "number" }).notNull().default(0),
+  currency: text("currency").notNull().default("NGN"),
+  paymentTermsDays: integer("payment_terms_days").notNull().default(0),
+  approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: ts("approved_at"),
+  riskNote: text("risk_note"),
+  updatedAt: updatedAt(),
+});
+
+export const customerCreditLimitRequests = pgTable(
+  "customer_credit_limit_requests",
+  {
+    id: id(),
+    customerId: uuid("customer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    currentLimit: bigint("current_limit", { mode: "number" }).notNull().default(0),
+    requestedLimit: bigint("requested_limit", { mode: "number" }).notNull(),
+    requestedTermsDays: integer("requested_terms_days").notNull().default(0),
+    reason: text("reason").notNull(),
+    status: text("status", { enum: ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] }).notNull().default("PENDING"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: ts("reviewed_at"),
+    decisionNote: text("decision_note"),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("credit_limit_requests_status_idx").on(t.status, t.createdAt), index("credit_limit_requests_customer_idx").on(t.customerId, t.createdAt)],
+);
+
+export const loyaltyRules = pgTable("loyalty_rules", {
+  id: id(),
+  name: text("name").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  /** Minor units of eligible completed spend required for one point (NGN by default). */
+  spendPerPoint: bigint("spend_per_point", { mode: "number" }).notNull().default(10_000),
+  minOrderTotal: bigint("min_order_total", { mode: "number" }).notNull().default(0),
+  /** One point is worth this many minor units when redeemed, subject to maxRedeemBps. */
+  pointValueMinor: bigint("point_value_minor", { mode: "number" }).notNull().default(100),
+  maxRedeemBps: integer("max_redeem_bps").notNull().default(2_000),
+  eligibleSources: text("eligible_sources").array().notNull().default(sql`'{WEB,AI,POS,WHATSAPP}'::text[]`),
+  referralRewardPoints: integer("referral_reward_points").notNull().default(0),
+  referralMinOrderTotal: bigint("referral_min_order_total", { mode: "number" }).notNull().default(0),
+  pointsExpiryDays: integer("points_expiry_days"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const loyaltyAccounts = pgTable("loyalty_accounts", {
+  customerId: uuid("customer_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  pointsBalance: bigint("points_balance", { mode: "number" }).notNull().default(0),
+  lifetimeEarned: bigint("lifetime_earned", { mode: "number" }).notNull().default(0),
+  lifetimeRedeemed: bigint("lifetime_redeemed", { mode: "number" }).notNull().default(0),
+  tier: text("tier").notNull().default("MEMBER"),
+  version: integer("version").notNull().default(0),
+  updatedAt: updatedAt(),
+});
+
+/** Immutable points ledger. Positive points credit the customer; negative points redeem/reverse. */
+export const loyaltyLedger = pgTable(
+  "loyalty_ledger",
+  {
+    id: id(),
+    customerId: uuid("customer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["EARN", "REDEEM", "REVERSAL", "ADJUSTMENT", "EXPIRY"] }).notNull(),
+    points: bigint("points", { mode: "number" }).notNull(),
+    balanceAfter: bigint("balance_after", { mode: "number" }).notNull(),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "restrict" }),
+    refundId: uuid("refund_id").references(() => refunds.id, { onDelete: "restrict" }),
+    reversalOfId: uuid("reversal_of_id").references((): AnyPgColumn => loyaltyLedger.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    reason: text("reason"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: ts("expires_at"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("loyalty_ledger_customer_idx").on(t.customerId, t.createdAt),
+    index("loyalty_ledger_order_idx").on(t.orderId),
+    check("loyalty_points_nonzero", sql`${t.points} <> 0`),
+  ],
+);
+
+export const referralCodes = pgTable("referral_codes", {
+  id: id(),
+  code: text("code").notNull().unique(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const referralClaims = pgTable(
+  "referral_claims",
+  {
+    id: id(),
+    codeId: uuid("code_id").notNull().references(() => referralCodes.id, { onDelete: "restrict" }),
+    referrerId: uuid("referrer_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    referredUserId: uuid("referred_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    referredOrderId: uuid("referred_order_id").references(() => orders.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["PENDING", "QUALIFIED", "REWARDED", "REJECTED"] }).notNull().default("PENDING"),
+    rewardPoints: integer("reward_points").notNull().default(0),
+    rejectionReason: text("rejection_reason"),
+    qualifiedAt: ts("qualified_at"),
+    rewardedAt: ts("rewarded_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("referral_claims_referred_user_uq").on(t.referredUserId),
+    index("referral_claims_referrer_idx").on(t.referrerId, t.createdAt),
+    check("referral_no_self", sql`${t.referrerId} <> ${t.referredUserId}`),
+  ],
+);
+
+/** A customer request for a product AVALON does not currently stock. */
+export const productRequests = pgTable(
+  "product_requests",
+  {
+    id: id(),
+    requestNumber: text("request_number").notNull().unique(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    contactId: uuid("contact_id").references(() => customerContacts.id, { onDelete: "set null" }),
+    customerName: text("customer_name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    productName: text("product_name").notNull(),
+    description: text("description"),
+    categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
+    quantity: integer("quantity").notNull().default(1),
+    budgetMinor: bigint("budget_minor", { mode: "number" }),
+    currency: text("currency").notNull().default("NGN"),
+    status: text("status", { enum: ["REQUESTED", "SOURCING", "ORDERED", "LISTED", "NOTIFIED", "FULFILLED", "REJECTED", "CANCELLED"] }).notNull().default("REQUESTED"),
+    source: text("source", { enum: ["WEB", "WHATSAPP", "ADMIN"] }).notNull().default("WEB"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    purchaseOrderId: uuid("purchase_order_id").references(() => purchaseOrders.id, { onDelete: "set null" }),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    expectedAt: ts("expected_at"),
+    staffNote: text("staff_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("product_requests_status_idx").on(t.status, t.createdAt), index("product_requests_customer_idx").on(t.userId, t.createdAt)],
+);
+
+export const productRequestEvents = pgTable(
+  "product_request_events",
+  {
+    id: id(),
+    requestId: uuid("request_id").notNull().references(() => productRequests.id, { onDelete: "cascade" }),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status").notNull(),
+    note: text("note"),
+    isCustomerVisible: boolean("is_customer_visible").notNull().default(true),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_request_events_request_idx").on(t.requestId, t.createdAt)],
+);
+
+export const purchaseRequisitions = pgTable(
+  "purchase_requisitions",
+  {
+    id: id(),
+    number: text("number").notNull().unique(),
+    status: text("status", { enum: ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "CONVERTED", "CANCELLED"] }).notNull().default("DRAFT"),
+    branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    warehouseId: uuid("warehouse_id").references(() => warehouses.id, { onDelete: "set null" }),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
+    neededBy: ts("needed_by"),
+    notes: text("notes"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    submittedAt: ts("submitted_at"),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: ts("approved_at"),
+    rejectedReason: text("rejected_reason"),
+    purchaseOrderId: uuid("purchase_order_id").references(() => purchaseOrders.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("purchase_requisitions_status_idx").on(t.status, t.createdAt)],
+);
+
+export const purchaseRequisitionItems = pgTable(
+  "purchase_requisition_items",
+  {
+    id: id(),
+    requisitionId: uuid("requisition_id").notNull().references(() => purchaseRequisitions.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id").references(() => productVariants.id, { onDelete: "set null" }),
+    description: text("description").notNull(),
+    quantity: integer("quantity").notNull(),
+    estimatedUnitCost: bigint("estimated_unit_cost", { mode: "number" }).notNull().default(0),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
+    productRequestId: uuid("product_request_id").references(() => productRequests.id, { onDelete: "set null" }),
+  },
+  (t) => [index("purchase_requisition_items_req_idx").on(t.requisitionId), check("purchase_requisition_qty_positive", sql`${t.quantity} > 0`)],
+);
+
+/** Moderated product questions; only PUBLISHED rows are visible on the storefront. */
+export const productQuestions = pgTable(
+  "product_questions",
+  {
+    id: id(),
+    productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    contactId: uuid("contact_id").references(() => customerContacts.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull(),
+    email: text("email"),
+    question: text("question").notNull(),
+    answer: text("answer"),
+    status: text("status", { enum: ["PENDING", "PUBLISHED", "REJECTED"] }).notNull().default("PENDING"),
+    isVerifiedPurchase: boolean("is_verified_purchase").notNull().default(false),
+    answeredBy: uuid("answered_by").references(() => users.id, { onDelete: "set null" }),
+    answeredAt: ts("answered_at"),
+    moderatedBy: uuid("moderated_by").references(() => users.id, { onDelete: "set null" }),
+    moderatedAt: ts("moderated_at"),
+    moderationNote: text("moderation_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_questions_product_idx").on(t.productId, t.status, t.createdAt), index("product_questions_status_idx").on(t.status, t.createdAt)],
+);
+
+export const supplierPriceHistory = pgTable(
+  "supplier_price_history",
+  {
+    id: id(),
+    supplierId: uuid("supplier_id").notNull().references(() => suppliers.id, { onDelete: "cascade" }),
+    variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+    unitCost: bigint("unit_cost", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("NGN"),
+    source: text("source", { enum: ["SUPPLIER_PRODUCT", "PURCHASE_ORDER", "SUPPLIER_INVOICE", "MANUAL"] }).notNull(),
+    sourceId: text("source_id"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+  },
+  (t) => [index("supplier_price_variant_idx").on(t.variantId, t.recordedAt), index("supplier_price_supplier_idx").on(t.supplierId, t.recordedAt)],
 );

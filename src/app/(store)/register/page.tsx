@@ -8,11 +8,12 @@ import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Create an account", robots: { index: false } };
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
   const sp = await searchParams;
   const { user } = await getViewer();
   if (user) redirect(user.isStaff ? "/admin" : "/account");
   const next = safeNext(sp.next, "");
+  const prefillEmail = typeof sp.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sp.email) ? sp.email : "";
   return (
     <div className="container-x max-w-md py-12 sm:py-16">
       <h1 className="text-3xl font-semibold">Create your account</h1>
@@ -25,7 +26,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         </div>
         <div>
           <label htmlFor="email" className="label">Email address</label>
-          <input id="email" name="email" type="email" required autoComplete="email" className="input" />
+          <input id="email" name="email" type="email" required autoComplete="email" defaultValue={prefillEmail} className="input" />
         </div>
         <div>
           <label htmlFor="phone" className="label">Phone number (optional)</label>

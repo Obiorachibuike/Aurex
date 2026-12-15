@@ -8,19 +8,30 @@ import { normalizeNigerianPhone } from "@/lib/nigeria";
 import { addressSchema, emailSchema, nameSchema, phoneSchema, stateSchema, type AddressInput } from "@/lib/validation";
 import { audit } from "./audit";
 import { getProductCards, clearCatalogCache } from "./catalog";
+import { recordCustomerActivityForIdentity } from "./crm-directory";
 import { queueNotification } from "./notifications";
 import type { PricingContext } from "./pricing";
 
 /* ───────────────────────────── Profile ───────────────────────────── */
 
-export const profileSchema = z.object({ name: nameSchema, phone: phoneSchema.optional().or(z.literal("")), marketingOptIn: z.boolean().default(false), orderUpdatesByEmail: z.boolean().default(true), primaryDevice: z.string().trim().max(80).optional() });
+export const profileSchema = z.object({
+  name: nameSchema,
+  phone: phoneSchema.optional().or(z.literal("")),
+  marketingOptIn: z.boolean().default(false),
+  whatsappOptIn: z.boolean().default(false),
+  orderUpdatesByEmail: z.boolean().default(true),
+  primaryDevice: z.string().trim().max(80).optional(),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+});
 export async function updateProfile(userId: string, raw: z.input<typeof profileSchema>): Promise<void> {
   const v = profileSchema.parse(raw);
   const phone = v.phone ? normalizeNigerianPhone(v.phone) : null;
+  const dateOfBirth = v.dateOfBirth ? new Date(`${v.dateOfBirth}T00:00:00Z`) : null;
+  if (dateOfBirth && (Number.isNaN(dateOfBirth.getTime()) || dateOfBirth > new Date())) throw new AppError("Enter a valid date of birth.", "DATE_OF_BIRTH_INVALID", 400);
   await db.transaction(async (tx) => {
     await tx.update(users).set({ name: v.name, phone }).where(eq(users.id, userId));
     const prefs = { orderUpdatesByEmail: v.orderUpdatesByEmail, primaryDevice: v.primaryDevice || undefined };
-    await tx.insert(customerProfiles).values({ userId, marketingOptIn: v.marketingOptIn, preferences: prefs }).onConflictDoUpdate({ target: customerProfiles.userId, set: { marketingOptIn: v.marketingOptIn, preferences: prefs } });
+    await tx.insert(customerProfiles).values({ userId, marketingOptIn: v.marketingOptIn, whatsappOptIn: v.whatsappOptIn, dateOfBirth, preferences: prefs }).onConflictDoUpdate({ target: customerProfiles.userId, set: { marketingOptIn: v.marketingOptIn, whatsappOptIn: v.whatsappOptIn, dateOfBirth, preferences: prefs } });
   });
 }
 export async function getProfile(userId: string) {
@@ -153,6 +164,7 @@ export async function createSupportTicket(raw: z.input<typeof contactSchema>, us
   const number = `SUP-${randomToken(4).toUpperCase().replace(/[^A-Z0-9]/g, "X").slice(0, 6)}`;
   await db.transaction(async (tx) => {
     const [t] = await tx.insert(supportTickets).values({ number, userId, name: v.name, email: v.email, phone: v.phone || null, subject: v.subject, message: v.message, source: "CONTACT_FORM" }).returning({ id: supportTickets.id });
+    await recordCustomerActivityForIdentity({ userId, email: v.email, phone: v.phone, type: "SUPPORT", title: `Support ticket ${number} opened`, description: v.subject, entityType: "support_ticket", entityId: t!.id, metadata: { source: "CONTACT_FORM" } }, tx);
     await queueNotification({ template: "support_ticket", recipient: v.email, userId, payload: { ticketNumber: number, subject: v.subject, name: v.name }, dedupeKey: `ticket:${t!.id}` }, tx);
   });
   return number;

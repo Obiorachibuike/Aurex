@@ -134,6 +134,20 @@
       "when": 1797058056161,
       "tag": "0018_default_theme_dark",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797146279800,
+      "tag": "0019_unified_crm_credit_demand",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797147207397,
+      "tag": "0020_crm_credit_loyalty_engagement",
+      "breakpoints": true
     }
   ]
 }

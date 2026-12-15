@@ -51,9 +51,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <div><label htmlFor="phone" className="label">Phone number</label><input id="phone" name="phone" type="tel" defaultValue={profile?.phone ?? ""} autoComplete="tel" placeholder="0803 123 4567" className="input" /></div>
             <div><label htmlFor="email" className="label">Email address</label><input id="email" value={profile?.email ?? ""} readOnly className="input opacity-70" /></div>
             <div><label htmlFor="primaryDevice" className="label">Phone you repair or use most (optional)</label><input id="primaryDevice" name="primaryDevice" defaultValue={prefs.primaryDevice ?? ""} maxLength={80} placeholder="e.g. Samsung Galaxy A15 4G" className="input" /></div>
+            <div><label htmlFor="dateOfBirth" className="label">Date of birth (optional)</label><input id="dateOfBirth" name="dateOfBirth" type="date" defaultValue={profile?.profile?.dateOfBirth ? new Date(profile.profile.dateOfBirth).toISOString().slice(0, 10) : ""} className="input" /><p className="mt-1 text-xs text-faint">Only used for birthday rewards when marketing consent is enabled.</p></div>
           </div>
           <label className="flex items-center gap-2.5 text-sm text-muted"><input type="checkbox" name="orderUpdatesByEmail" defaultChecked={prefs.orderUpdatesByEmail !== false} className="check" /> Email me updates about my orders</label>
           <label className="flex items-center gap-2.5 text-sm text-muted"><input type="checkbox" name="marketingOptIn" defaultChecked={profile?.profile?.marketingOptIn ?? false} className="check" /> Send me new arrivals and offers</label>
+          <label className="flex items-center gap-2.5 text-sm text-muted"><input type="checkbox" name="whatsappOptIn" defaultChecked={profile?.profile?.whatsappOptIn ?? false} className="check" /> Allow WhatsApp offers and cart reminders (approved templates only)</label>
           <SubmitButton>Save changes</SubmitButton>
         </ActionForm>
       </section>

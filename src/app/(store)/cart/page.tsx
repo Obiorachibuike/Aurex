@@ -3,14 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CartLineControls, CouponBox } from "@/components/store/cart-buttons";
 import { EmptyState, ProductImage } from "@/components/ui/bits";
-import { getCurrentCart } from "@/lib/viewer";
+import { getCurrentCart, getViewer } from "@/lib/viewer";
+import { saveGuestCartRecoveryAction } from "@/actions/cart";
+import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { getStorefrontMoney } from "@/services/display-money";
 import { displayRateNote, formatDisplayMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Your cart", robots: { index: false } };
 
 export default async function CartPage() {
-  const [cart, display] = await Promise.all([getCurrentCart(), getStorefrontMoney()]);
+  const [cart, display, { user }] = await Promise.all([getCurrentCart(), getStorefrontMoney(), getViewer()]);
   const money = (minor: number) => formatDisplayMoney(minor, display);
   const rateNote = displayRateNote(display);
   if (!cart.lines.length) {
@@ -87,6 +89,19 @@ export default async function CartPage() {
               <Lock className="size-4" aria-hidden /> Proceed to checkout
             </Link>
           )}
+          {!user ? (
+            <details className="mt-4 rounded-xl border border-line bg-card/40 p-4">
+              <summary className="cursor-pointer text-sm font-medium">Email me a cart reminder</summary>
+              <p className="mt-2 text-xs text-muted">Optional. We only use this contact for the reminder preference you choose, and every marketing message includes an unsubscribe option.</p>
+              <ActionForm action={saveGuestCartRecoveryAction} className="mt-3 space-y-3">
+                <div><label className="label" htmlFor="cart-recovery-email">Email</label><input id="cart-recovery-email" name="email" type="email" className="input" autoComplete="email" /></div>
+                <label className="flex items-center gap-2 text-xs"><input name="emailOptIn" type="checkbox" className="check" /> Email me about this cart</label>
+                <div><label className="label" htmlFor="cart-recovery-phone">WhatsApp number</label><input id="cart-recovery-phone" name="phone" type="tel" className="input" autoComplete="tel" placeholder="0803 000 0000" /></div>
+                <label className="flex items-center gap-2 text-xs"><input name="whatsappOptIn" type="checkbox" className="check" /> WhatsApp me about this cart (approved template required)</label>
+                <SubmitButton className="btn-sm btn-outline">Save reminder preference</SubmitButton>
+              </ActionForm>
+            </details>
+          ) : null}
           <Link href="/products" className="btn btn-ghost mt-2 w-full">Continue shopping</Link>
         </aside>
       </div>

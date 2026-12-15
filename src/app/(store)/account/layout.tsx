@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: { default: "My account", template: "%
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/account");
-  const links: [string, string][] = [["/account", "Profile"], ["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/wishlist", "Wishlist"], ["/account/wholesale", "Wholesale"], ["/account/security", "Security"]];
+  const links: [string, string][] = [["/account", "Profile"], ["/account/orders", "Orders"], ["/account/requests", "Requests"], ["/account/credit", "Credit"], ["/account/rewards", "Rewards"], ["/account/addresses", "Addresses"], ["/account/wishlist", "Wishlist"], ["/account/wholesale", "Wholesale"], ["/account/security", "Security"]];
   return (
     <div className="container-x py-8 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">

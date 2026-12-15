@@ -4,6 +4,7 @@ import {
   retryWhatsAppQueueAction,
   saveWhatsAppAccountAction,
   saveWhatsAppConsentAction,
+  saveWhatsAppTemplateAction,
   saveWhatsAppSettingsAction,
   syncWhatsAppTemplatesAction,
   testWhatsAppAction,
@@ -46,7 +47,7 @@ export default async function WhatsAppAdmin() {
     <>
       <AdminHeader
         title="WhatsApp commerce"
-        description="Cloud API messaging for orders, support, carts and opt-in campaigns. Secrets are encrypted at rest and never displayed. Marketing always requires consent; STOP opts out immediately."
+        description="Meta Cloud API or self-hosted OpenWA messaging for orders, support, carts and opt-in campaigns. Secrets are encrypted at rest and never displayed. Marketing always requires consent; STOP opts out immediately."
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Conversations" value={metrics.conversations} hint="All time" />
@@ -62,14 +63,16 @@ export default async function WhatsAppAdmin() {
               Webhook: <code className="text-xs">{`${process.env.NEXT_PUBLIC_APP_URL ?? "https://your-domain"}/api/webhooks/whatsapp`}</code>
               <span className={`badge ml-2 ${(webhook.verifyTokenConfigured || accounts.length) ? "badge-green" : "badge-amber"}`}>{(webhook.verifyTokenConfigured || accounts.length) ? "Configured" : "Needs credentials"}</span>
             </p>
-            <p className="text-xs text-faint">Verify token env: WHATSAPP_VERIFY_TOKEN · App secret signature: {webhook.appSecretConfigured ? "required" : "required — configure an app secret"}</p>
+            <p className="text-xs text-faint">Meta verify token env: WHATSAPP_VERIFY_TOKEN · App secret signature: {webhook.appSecretConfigured ? "required" : "required — configure an app secret"}. OpenWA posts signed events to this same URL using X-OpenWA-Signature.</p>
             {accounts.map((a) => (
               <div key={a.id} className="rounded-xl border border-line p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-medium">{a.name} <span className="badge badge-green ml-1">{a.status}</span></p>
-                    <p className="text-xs text-faint">{a.displayPhone} · phone ID {a.phoneNumberId} · {a.apiVersion}</p>
-                    {!a.hasAccessToken ? <p className="mt-1 text-xs text-warning">No access token stored; environment token may be used.</p> : null}
+                    <p className="font-medium">{a.name} <span className="badge ml-1">{a.provider === "OPENWA" ? "OpenWA" : "Meta Cloud"}</span> <span className="badge badge-green ml-1">{a.status}</span></p>
+                    <p className="text-xs text-faint">{a.provider === "OPENWA" ? `${a.baseUrl ?? "No base URL"} · session ${a.sessionId ?? "missing"}` : `${a.displayPhone} · phone ID ${a.phoneNumberId} · ${a.apiVersion}`}</p>
+                    {a.provider === "META" && !a.hasAccessToken ? <p className="mt-1 text-xs text-warning">No access token stored; environment token may be used.</p> : null}
+                    {a.provider === "OPENWA" && !a.hasApiKey ? <p className="mt-1 text-xs text-warning">No OpenWA API key stored. Add one to send messages.</p> : null}
+                    {a.provider === "OPENWA" && !a.hasWebhookSecret ? <p className="mt-1 text-xs text-warning">No webhook secret stored. Inbound OpenWA events are rejected until one is configured.</p> : null}
                   </div>
                   {canConfigure || canSync ? (
                     <div className="flex gap-2">
@@ -139,6 +142,18 @@ export default async function WhatsAppAdmin() {
             {!templates.length ? <p className="p-5 text-sm text-muted">Sync to load Meta-approved templates. Free-form marketing is never sent.</p> : null}
           </div>
         </Section>
+        {accounts.some((a) => a.provider === "OPENWA") ? (
+          <Section title="Create OpenWA template">
+            <p className="px-4 pt-3 text-xs text-muted">OpenWA templates are approved locally for business-initiated sends. Meta templates must be synced from Meta Business Manager.</p>
+            <JsonForm action={saveWhatsAppTemplateAction} className="grid gap-3 p-4" resetOnSuccess>
+              <div><label className="label">OpenWA account</label><select name="accountId" className="input" required>{accounts.filter((a) => a.provider === "OPENWA").map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+              <div><label className="label">Template name</label><input name="name" required pattern="[a-z0-9_]+" placeholder="order_update" className="input" /></div>
+              <div className="grid gap-3 sm:grid-cols-2"><div><label className="label">Language</label><input name="language" defaultValue="en" className="input" /></div><div><label className="label">Category</label><select name="category" className="input"><option value="UTILITY">Utility</option><option value="MARKETING">Marketing</option><option value="AUTHENTICATION">Authentication</option></select></div></div>
+              <div><label className="label">Body</label><textarea name="body" rows={3} required className="input" placeholder="Hello {{1}}, your order {{2}} is ready." /></div>
+              <Submit className="btn-sm">Approve template</Submit>
+            </JsonForm>
+          </Section>
+        ) : null}
         <Section title="Delivery logs">
           <div className="divide-y divide-line">
             {logs.map((l) => (
@@ -172,13 +187,19 @@ export default async function WhatsAppAdmin() {
         <Section title="Connect WhatsApp account" className="mt-6">
           <JsonForm action={saveWhatsAppAccountAction} className="grid gap-3 p-5 sm:grid-cols-2">
             <div><label className="label">Account name</label><input name="name" defaultValue="AVALON" className="input" required /></div>
-            <div><label className="label">Phone number ID</label><input name="phoneNumberId" className="input" required /></div>
-            <div><label className="label">WhatsApp Business Account ID</label><input name="wabaId" className="input" required /></div>
-            <div><label className="label">Display phone</label><input name="displayPhone" placeholder="+234 800 000 0000" className="input" required /></div>
+            <div><label className="label">Provider</label><select name="provider" className="input" defaultValue="META"><option value="META">Meta Cloud API</option><option value="OPENWA">OpenWA self-hosted gateway</option></select></div>
+            <p className="sm:col-span-2 rounded-lg border border-line p-3 text-xs text-muted">Choose Meta for Graph Cloud API credentials, or OpenWA for a self-hosted gateway. Only fields for the selected provider are required; secrets are encrypted and never returned.</p>
+            <div><label className="label">Meta phone number ID</label><input name="phoneNumberId" className="input" /></div>
+            <div><label className="label">Meta WhatsApp Business Account ID</label><input name="wabaId" className="input" /></div>
+            <div><label className="label">Display phone</label><input name="displayPhone" placeholder="+234 800 000 0000" className="input" /></div>
             <div><label className="label">Graph API version</label><input name="apiVersion" defaultValue="v23.0" className="input" /></div>
-            <div><label className="label">Webhook verify token</label><input name="webhookVerifyToken" className="input" required /></div>
-            <div><label className="label">Access token (encrypted)</label><input name="accessToken" type="password" autoComplete="new-password" className="input" /></div>
-            <div><label className="label">App secret (encrypted)</label><input name="appSecret" type="password" autoComplete="new-password" className="input" /></div>
+            <div><label className="label">Webhook verify token (Meta)</label><input name="webhookVerifyToken" className="input" minLength={8} /><p className="mt-1 text-xs text-faint">Required for Meta only. OpenWA uses its signed webhook secret instead.</p></div>
+            <div><label className="label">Meta access token (encrypted)</label><input name="accessToken" type="password" autoComplete="new-password" className="input" /></div>
+            <div><label className="label">Meta app secret (encrypted)</label><input name="appSecret" type="password" autoComplete="new-password" className="input" /></div>
+            <div className="sm:col-span-2"><label className="label">OpenWA base URL (ends in /api)</label><input name="baseUrl" type="url" placeholder="https://wa-gateway.example.com/api" className="input" /></div>
+            <div><label className="label">OpenWA session ID</label><input name="sessionId" className="input" /></div>
+            <div><label className="label">OpenWA API key (encrypted)</label><input name="apiKey" type="password" autoComplete="new-password" className="input" /></div>
+            <div className="sm:col-span-2"><label className="label">OpenWA webhook secret (encrypted)</label><input name="webhookSecret" type="password" autoComplete="new-password" className="input" /><p className="mt-1 text-xs text-faint">Set the same secret on the OpenWA webhook subscription. AVALON rejects unsigned or incorrectly signed OpenWA events.</p></div>
             <div className="sm:col-span-2"><label className="label">Welcome message</label><input name="welcomeMessage" defaultValue={settings.welcomeMessage} className="input" /></div>
             <div><label className="label">Business hours</label><input name="businessHours" defaultValue="Mon–Sat 8:00–18:00 WAT" className="input" /></div>
             <div className="flex flex-wrap items-end gap-4">

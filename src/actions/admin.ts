@@ -340,7 +340,24 @@ export async function saveMethodAction(_p: S, fd: FormData): Promise<S> {
     const actor = await requirePermission("settings.manage");
     const base = kobo(fd, "baseFee"), per = kobo(fd, "perItemFee"), free = kobo(fd, "freeAbove");
     if (base === null || [base, per ?? 0, free ?? 1].some((v) => !Number.isFinite(v))) throw new AppError("Enter fees as numbers, e.g. 2500.");
-    await saveMethod({ zoneId: str(fd, "zoneId"), name: str(fd, "name"), description: optStr(fd, "description"), baseFee: base, perItemFee: per ?? 0, freeAbove: free, etaMinDays: int(fd, "etaMinDays"), etaMaxDays: int(fd, "etaMaxDays"), isActive: bool(fd, "isActive") }, actor.id, optStr(fd, "id"));
+    const minSubtotal = kobo(fd, "minSubtotal");
+    const maxSubtotal = kobo(fd, "maxSubtotal");
+    await saveMethod({
+      zoneId: str(fd, "zoneId"),
+      name: str(fd, "name"),
+      description: optStr(fd, "description"),
+      baseFee: base,
+      perItemFee: per ?? 0,
+      freeAbove: free,
+      etaMinDays: int(fd, "etaMinDays"),
+      etaMaxDays: int(fd, "etaMaxDays"),
+      fulfilmentType: (str(fd, "fulfilmentType") || "HOME_DELIVERY") as "HOME_DELIVERY" | "PICKUP" | "BRANCH_DISPATCH",
+      branchId: optStr(fd, "branchId") || null,
+      pickupInstructions: optStr(fd, "pickupInstructions"),
+      minSubtotal,
+      maxSubtotal,
+      isActive: bool(fd, "isActive"),
+    }, actor.id, optStr(fd, "id"));
     revalidatePath("/admin/shipping");
     return { message: "Delivery method saved" };
   });

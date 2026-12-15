@@ -14,6 +14,9 @@ export type ShippingOption = {
   etaMinDays: number;
   etaMaxDays: number;
   etaText: string;
+  fulfilmentType: "HOME_DELIVERY" | "PICKUP" | "BRANCH_DISPATCH";
+  branchId: string | null;
+  pickupInstructions: string | null;
 };
 
 type MethodRow = typeof shippingMethods.$inferSelect;
@@ -56,9 +59,26 @@ export async function getShippingOptions(ctx: QuoteContext, conn: DbOrTx = db): 
   const methods = await conn.select().from(shippingMethods).where(eq(shippingMethods.zoneId, zone.id)).orderBy(asc(shippingMethods.baseFee));
   const out: ShippingOption[] = [];
   for (const m of methods.filter((x) => x.isActive)) {
+    // Eligibility bounds are evaluated server-side against the same discounted subtotal
+    // used to quote the fee. An unavailable method can never be selected at checkout.
+    if (m.minSubtotal !== null && ctx.subtotal < m.minSubtotal) continue;
+    if (m.maxSubtotal !== null && ctx.subtotal > m.maxSubtotal) continue;
     const provider = providers.get(m.provider) ?? manualProvider;
     const q = await provider.quote(m, ctx);
-    out.push({ id: m.id, name: m.name, description: m.description, zone: zone.name, provider: m.provider, fee: q.fee, etaMinDays: q.etaMinDays, etaMaxDays: q.etaMaxDays, etaText: etaText(q.etaMinDays, q.etaMaxDays) });
+    out.push({
+      id: m.id,
+      name: m.name,
+      description: m.description,
+      zone: zone.name,
+      provider: m.provider,
+      fee: q.fee,
+      etaMinDays: q.etaMinDays,
+      etaMaxDays: q.etaMaxDays,
+      etaText: etaText(q.etaMinDays, q.etaMaxDays),
+      fulfilmentType: m.fulfilmentType,
+      branchId: m.branchId,
+      pickupInstructions: m.pickupInstructions,
+    });
   }
   return out;
 }

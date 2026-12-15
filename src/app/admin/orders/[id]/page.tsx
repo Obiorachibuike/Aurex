@@ -49,7 +49,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
         title={`Order ${o.number}`}
         description={
           <>
-            Placed {formatDate(o.createdAt, true)} · {o.source === "POS" ? "in-store POS" : o.source === "AI" ? "via AI assistant" : "via website"} ·{" "}
+            Placed {formatDate(o.createdAt, true)} · {o.source === "POS" ? "in-store POS" : o.source === "AI" ? "via AI assistant" : o.source === "WHATSAPP" ? "via WhatsApp" : "via website"} ·{" "}
             {o.pricingTier === "WHOLESALE" ? "wholesale pricing" : "retail pricing"}
           </>
         }

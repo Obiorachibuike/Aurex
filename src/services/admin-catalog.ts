@@ -527,11 +527,27 @@ export async function saveZone(raw: z.input<typeof zoneSchema>, actorId: string 
   await audit({ actorId, action: id ? "shipping_zone.update" : "shipping_zone.create", entityType: "shipping_zone", entityId: id ?? null, metadata: { name: v.name, countries: v.countries } });
 }
 export const methodSchema = z
-  .object({ zoneId: z.string().uuid(), name: z.string().trim().min(2).max(80), description: z.string().trim().max(200).optional(), baseFee: z.number().int().min(0).max(100_000_000), perItemFee: z.number().int().min(0).max(10_000_000).default(0), freeAbove: z.number().int().positive().nullable().optional(), etaMinDays: z.number().int().min(0).max(60), etaMaxDays: z.number().int().min(0).max(90), isActive: z.boolean().default(true) })
-  .refine((v) => v.etaMaxDays >= v.etaMinDays, { message: "Maximum days must not be less than minimum days", path: ["etaMaxDays"] });
+  .object({
+    zoneId: z.string().uuid(),
+    name: z.string().trim().min(2).max(80),
+    description: z.string().trim().max(200).optional(),
+    baseFee: z.number().int().min(0).max(100_000_000),
+    perItemFee: z.number().int().min(0).max(10_000_000).default(0),
+    freeAbove: z.number().int().positive().nullable().optional(),
+    etaMinDays: z.number().int().min(0).max(60),
+    etaMaxDays: z.number().int().min(0).max(90),
+    fulfilmentType: z.enum(["HOME_DELIVERY", "PICKUP", "BRANCH_DISPATCH"]).default("HOME_DELIVERY"),
+    branchId: z.string().uuid().nullable().optional(),
+    pickupInstructions: z.string().trim().max(500).optional(),
+    minSubtotal: z.number().int().min(0).nullable().optional(),
+    maxSubtotal: z.number().int().min(0).nullable().optional(),
+    isActive: z.boolean().default(true),
+  })
+  .refine((v) => v.etaMaxDays >= v.etaMinDays, { message: "Maximum days must not be less than minimum days", path: ["etaMaxDays"] })
+  .refine((v) => v.minSubtotal == null || v.maxSubtotal == null || v.maxSubtotal >= v.minSubtotal, { message: "Maximum subtotal must not be below the minimum", path: ["maxSubtotal"] });
 export async function saveMethod(raw: z.input<typeof methodSchema>, actorId: string | null, id?: string) {
   const v = methodSchema.parse(raw);
-  const values = { ...v, description: v.description || null, freeAbove: v.freeAbove ?? null };
+  const values = { ...v, description: v.description || null, freeAbove: v.freeAbove ?? null, branchId: v.branchId || null, pickupInstructions: v.pickupInstructions || null, minSubtotal: v.minSubtotal ?? null, maxSubtotal: v.maxSubtotal ?? null };
   if (id) await db.update(shippingMethods).set(values).where(eq(shippingMethods.id, id));
   else await db.insert(shippingMethods).values(values);
   await audit({ actorId, action: id ? "shipping_method.update" : "shipping_method.create", entityType: "shipping_method", entityId: id ?? null, metadata: { name: v.name, baseFee: v.baseFee } });

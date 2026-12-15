@@ -69,6 +69,7 @@ const TENDER_LABELS: Record<string, string> = {
   CARD_TERMINAL: "POS Card Terminal",
   BANK_TRANSFER: "Bank Transfer",
   SPLIT: "Split Tender",
+  CREDIT: "Pay on Account",
 };
 
 export function PosWorkspace({
@@ -96,7 +97,7 @@ export function PosWorkspace({
   const [email, setEmail] = useState("");
 
   // Payment tender & discount
-  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "CARD_TERMINAL" | "BANK_TRANSFER" | "SPLIT">("CASH");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "CARD_TERMINAL" | "BANK_TRANSFER" | "SPLIT" | "CREDIT">("CASH");
   const [splitMethodA, setSplitMethodA] = useState<PosTenderMethod>("CASH");
   const [splitAmountANaira, setSplitAmountANaira] = useState("");
   const [splitMethodB, setSplitMethodB] = useState<PosTenderMethod>("CARD_TERMINAL");
@@ -303,6 +304,7 @@ export function PosWorkspace({
     setCustomerName("Walk-in customer");
     setPhone("");
     setEmail("");
+    setPaymentMethod((current) => current === "CREDIT" ? "CASH" : current);
   }
 
   function changeQuantity(variantId: string, step: number) {
@@ -782,6 +784,27 @@ export function PosWorkspace({
               </div>
             </fieldset>
 
+            {attachedCustomer?.creditStatus === "APPROVED" ? (
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("CREDIT")}
+                className={cn(
+                  "flex min-h-11 w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors",
+                  paymentMethod === "CREDIT" ? "border-gold bg-gold/10 text-gold-bright" : "border-line text-muted hover:border-faint",
+                )}
+              >
+                <UserCheck className="size-3.5 shrink-0" aria-hidden />
+                <span>Pay on account · available {formatMoney(attachedCustomer.creditAvailable)} · {attachedCustomer.creditTermsDays} day terms</span>
+              </button>
+            ) : null}
+
+            {paymentMethod === "CREDIT" && attachedCustomer ? (
+              <p className="rounded-lg border border-line bg-card/40 p-3 text-xs text-muted">
+                This creates a credit invoice for <strong className="text-ink">{attachedCustomer.name}</strong>. No cash is collected now.
+                Outstanding {formatMoney(attachedCustomer.creditOutstanding)} of {formatMoney(attachedCustomer.creditLimit)}; the sale is rejected if it exceeds the approved limit.
+              </p>
+            ) : null}
+
             {paymentMethod === "CASH" && cart.length > 0 ? (
               <div>
                 <label htmlFor="pos-cash-tendered" className="label">
@@ -910,8 +933,8 @@ export function PosWorkspace({
         <section id="pos-receipt" className="panel p-5 print:border-0 print:p-0" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="badge badge-green">
-                Paid · {TENDER_LABELS[receipt.paymentMethod] ?? receipt.paymentMethod}
+              <p className={`badge ${receipt.paymentMethod === "CREDIT" ? "badge-gold" : "badge-green"}`}>
+                {receipt.paymentMethod === "CREDIT" ? "On account" : "Paid"} · {TENDER_LABELS[receipt.paymentMethod] ?? receipt.paymentMethod}
                 {receipt.pricingTier === "WHOLESALE" ? " · Wholesale" : ""}
               </p>
               <h2 className="mt-2 text-lg font-semibold">AVALON · Receipt {receipt.number}</h2>

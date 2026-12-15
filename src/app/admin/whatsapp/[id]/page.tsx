@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { replyWhatsAppAction, updateWhatsAppConversationAction } from "@/actions/whatsapp-admin";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { JsonForm, Submit } from "@/components/admin/json-form";
+import { WhatsAppCustomerLink, WhatsAppOrderBuilder } from "@/components/admin/whatsapp-commerce";
 import { requireStaffPage } from "@/lib/auth/session";
 import { permissionGranted } from "@/lib/auth/permissions";
+import { listShipping } from "@/services/admin-catalog";
+import { getWhatsAppCustomer } from "@/services/whatsapp/commerce";
 import { getWhatsAppConversation, listWhatsAppTemplates } from "@/services/whatsapp/service";
 
 export const metadata: Metadata = { title: "WhatsApp conversation" };
@@ -13,11 +16,23 @@ export const metadata: Metadata = { title: "WhatsApp conversation" };
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireStaffPage("whatsapp.view");
   const { id } = await params;
-  const [conversation, templates] = await Promise.all([getWhatsAppConversation(id), listWhatsAppTemplates()]);
+  const [conversation, templates, shippingZones] = await Promise.all([
+    getWhatsAppConversation(id),
+    listWhatsAppTemplates(),
+    listShipping(),
+  ]);
   if (!conversation?.conversation) notFound();
   const detail = conversation.conversation;
   const canReply = permissionGranted(user.permissions, "whatsapp.create");
+  const canLinkCustomer = ["whatsapp.edit", "whatsapp.create", "customers.edit", "customers.manage"].some((permission) => permissionGranted(user.permissions, permission));
+  const canCreateOrder = ["whatsapp.create", "orders.create", "orders.manage"].some((permission) => permissionGranted(user.permissions, permission));
   const messages = conversation.messages;
+  const linkedCustomer = detail.customerId ? await getWhatsAppCustomer(detail.customerId, user) : null;
+  const shippingMethods = shippingZones.flatMap((zone) =>
+    zone.methods
+      .filter((method) => method.isActive)
+      .map((method) => ({ id: method.id, name: method.name, zone: zone.name, fulfilmentType: method.fulfilmentType })),
+  );
 
   return (
     <>
@@ -55,7 +70,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             </JsonForm>
           ) : null}
         </Section>
-        <Section title="Manage">
+        <div className="space-y-6">
+          <Section title="Customer account">
+            <div className="p-5">
+              <WhatsAppCustomerLink conversationId={detail.id} customer={linkedCustomer} canLink={canLinkCustomer} />
+            </div>
+          </Section>
+          <Section title="Manage">
           <JsonForm action={updateWhatsAppConversationAction} className="grid gap-3 p-5">
             <input type="hidden" name="conversationId" value={detail.id} />
             <div><label className="label">Status</label><select name="status" className="input" defaultValue={detail.status}><option value="OPEN">Open</option><option value="PENDING">Pending</option><option value="RESOLVED">Resolved</option><option value="ARCHIVED">Archived</option></select></div>
@@ -63,8 +84,22 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="markRead" className="check" /> Mark as read</label>
             <Submit className="btn-sm">Save</Submit>
           </JsonForm>
-        </Section>
+          </Section>
+        </div>
       </div>
+
+      {canCreateOrder ? (
+        <Section title="Create WhatsApp order" className="mt-6">
+          <WhatsAppOrderBuilder
+            key={linkedCustomer?.id ?? "guest"}
+            conversationId={detail.id}
+            contactName={detail.contactName ?? linkedCustomer?.name ?? "WhatsApp customer"}
+            phone={detail.phone}
+            customer={linkedCustomer}
+            shippingMethods={shippingMethods}
+          />
+        </Section>
+      ) : null}
     </>
   );
 }

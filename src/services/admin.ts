@@ -7,6 +7,7 @@ import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { isMainAdminEmail, ROLE_KEYS, type RoleKey } from "@/lib/auth/permissions";
 import { escapeLike } from "@/lib/utils";
 import { audit } from "./audit";
+import { recordCustomerActivity } from "./crm-directory";
 import { hasPermission, setUserRole, type SessionUser } from "./auth";
 import { queueNotification } from "./notifications";
 import { getSetting } from "./settings";
@@ -362,6 +363,18 @@ export async function updateTicket(id: string, actor: SessionUser, patch: { stat
   const [t] = await db.update(supportTickets).set({ ...(patch.status ? { status: patch.status } : {}), ...(patch.internalNotes !== undefined ? { internalNotes: patch.internalNotes.slice(0, 4000) } : {}), ...(patch.assignToMe ? { assignedTo: actor.id } : {}) }).where(eq(supportTickets.id, id)).returning();
   if (!t) throw new NotFoundError("Ticket not found.");
   if (patch.status === "RESOLVED" && t.conversationId) await db.update(aiConversations).set({ status: "CLOSED" }).where(and(eq(aiConversations.id, t.conversationId), eq(aiConversations.status, "ESCALATED")));
+  if (t.userId) {
+    await recordCustomerActivity({
+      userId: t.userId,
+      type: "SUPPORT",
+      title: patch.status ? `Support ticket ${t.number} ${patch.status.toLowerCase().replace(/_/g, " ")}` : `Support ticket ${t.number} updated`,
+      description: patch.internalNotes?.slice(0, 500) ?? (patch.assignToMe ? `Assigned to ${actor.name}` : null),
+      entityType: "support_ticket",
+      entityId: id,
+      actorId: actor.id,
+      metadata: { status: t.status, assignedTo: t.assignedTo },
+    });
+  }
   await audit({ actorId: actor.id, action: "ticket.update", entityType: "support_ticket", entityId: id, metadata: { status: patch.status, assigned: !!patch.assignToMe } });
 }
 

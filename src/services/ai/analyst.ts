@@ -38,6 +38,7 @@ import {
 } from "../accounting";
 import { getProcurementReport } from "../procurement";
 import { forecastCashFlow, getBusinessHealth } from "./business-health";
+import { getCreditExposure, getCustomerInsight, getPurchasingRecommendations } from "./intelligence";
 import { resolveAiProvider, type AiProvider, type ProviderMessage } from "./provider";
 
 /**
@@ -89,6 +90,9 @@ type ToolDef<S extends z.ZodType> = {
   description: string;
   permission: Parameters<typeof hasPermission>[1];
   schema: S;
+  /** Source records used by the tool; runtime results repeat this with a freshness timestamp. */
+  dataSources?: string[];
+  freshness?: "LIVE_QUERY";
   run(args: z.infer<S>, ctx: AnalystContext): Promise<unknown>;
   /** Renders the tool result as text for the deterministic fallback. */
   narrate?(data: unknown): string;
@@ -101,8 +105,10 @@ const invalid = (message: string): AnalystToolResult => ({ ok: false, data: { er
 
 export const ANALYST_TOOLS = {
   get_business_health: tool({
-    description: "Deterministic executive business health score across revenue, margin, stock, receivables, payables and anomaly signals. Includes actionable recommendations and data-sufficiency caveats.",
+    description: "Deterministic executive business health score across revenue, margin, stock, receivables, payables and anomaly signals. Includes evidence, confidence, limitations and authorised next actions.",
     permission: "ai.analyst",
+    dataSources: ["orders", "order_items", "refunds", "inventory", "customer_ledger_entries", "supplier_invoices", "anomaly_flags"],
+    freshness: "LIVE_QUERY",
     schema: rangeSchema,
     async run(a, ctx) {
       const range = resolveRange(a, ctx);
@@ -114,7 +120,7 @@ export const ANALYST_TOOLS = {
       const headline = r.grade === "INSUFFICIENT_DATA"
         ? `There are not enough paid orders in ${r.period.from}–${r.period.to} for a trading-health verdict.`
         : `Business health is ${r.grade} (${r.score}/100) for ${r.period.from}–${r.period.to}.`;
-      return `${headline} Revenue ${money(r.metrics.revenue)}, gross margin ${(r.metrics.grossMarginBps / 100).toFixed(1)}%, ${r.metrics.outOfStock} variant(s) out of stock, ${money(r.metrics.receivablesOverdue)} overdue from customers. ${r.recommendations.slice(0, 3).map((rec) => `${rec.priority}: ${rec.title}`).join("; ")}. ${r.scoreNote}`;
+      return `${headline} Revenue ${money(r.metrics.revenue)}, gross margin ${(r.metrics.grossMarginBps / 100).toFixed(1)}%, ${r.metrics.outOfStock} variant(s) out of stock, ${money(r.metrics.receivablesOverdue)} overdue from customers. ${r.recommendations.slice(0, 3).map((rec) => `${rec.priority}: ${rec.title} (confidence ${(rec.confidenceBps / 100).toFixed(0)}%; evidence: ${(rec.evidence ?? [rec.detail]).join(" ")}; next: ${rec.nextAuthorisedAction ?? rec.action})`).join("; ")}. Evidence: ${r.evidence.observations.join(" ")} ${r.limitations} Sources: ${r.dataSources.join(" + ")}, fresh at ${r.freshness}. ${r.scoreNote}`;
     },
   }),
 
@@ -449,6 +455,71 @@ export const ANALYST_TOOLS = {
       const r = d as Awaited<ReturnType<typeof detectAnomalies>>;
       if (!r.findings.length) return "No unusual patterns were found in this period.";
       return `${r.findings.length} pattern(s) need a human look (${Object.entries(r.counts).map(([k, v]) => `${k.replace(/_/g, " ").toLowerCase()}: ${v}`).join(", ")}). ${r.findings.slice(0, 5).map((f) => f.title).join("; ")}. ${r.disclaimer}`;
+    },
+  }),
+
+  get_customer_insight: tool({
+    description: "Branch-scoped customer intelligence. With customer_id, returns one customer's real paid-order history, favourite products and recency. Without it, returns active/new/returning customers, repeat rate, channel mix and top customers. Includes evidence, confidence, sources and limitations.",
+    permission: "customers.view",
+    dataSources: ["orders", "order_items", "users"],
+    freshness: "LIVE_QUERY",
+    schema: z.object({
+      customerId: z.string().uuid().optional().describe("Optional customer id; omit for a portfolio view"),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      branchId: z.string().uuid().optional(),
+    }),
+    async run(a, ctx) {
+      return getCustomerInsight(a, ctx.user);
+    },
+    narrate: (d) => {
+      const r = d as Awaited<ReturnType<typeof getCustomerInsight>>;
+      const fmt = (minor: number) => formatMoney(minor, r.baseCurrency);
+      if (r.mode === "CUSTOMER") {
+        return `Customer insight for ${r.customer.name} (${r.period.from}–${r.period.to}): ${r.metrics.orderCount} paid order(s), ${fmt(r.metrics.revenue)} revenue, average order ${fmt(r.metrics.averageOrderValue)}. Last paid order: ${r.metrics.lastOrderAt ? new Date(r.metrics.lastOrderAt).toISOString().slice(0, 10) : "none in scope"}. ${r.favouriteProducts.length ? `Most-bought: ${r.favouriteProducts.slice(0, 3).map((p) => `${p.productName} (${p.units})`).join(", ")}.` : "No product history in this period."} Confidence ${r.confidence}; evidence: ${r.evidence.join(" ")} ${r.limitations} Sources: ${r.dataSource}, fresh at ${r.freshness}. Next: ${r.nextAuthorisedAction}`;
+      }
+      return `Customer insight (${r.period.from}–${r.period.to}): ${r.metrics.activeCustomers} active customer(s), ${r.metrics.newCustomers} new and ${r.metrics.returningCustomers} returning (${(r.metrics.repeatRateBps / 100).toFixed(1)}% repeat rate), ${r.metrics.orderCount} paid order(s), ${fmt(r.metrics.revenue)} revenue. ${r.topCustomers.length ? `Top: ${r.topCustomers.slice(0, 5).map((c) => `${c.name} ${fmt(c.revenue)}`).join(", ")}.` : "No paid customer activity."} Confidence ${r.confidence}; evidence: ${r.evidence.join(" ")} ${r.limitations} Sources: ${r.dataSource}, fresh at ${r.freshness}. Next: ${r.nextAuthorisedAction}`;
+    },
+  }),
+
+  get_credit_exposure: tool({
+    description: "Branch-safe customer credit exposure from the immutable ledger: outstanding and overdue balances, ageing buckets, credit-limit utilisation and accounts over limit. Read-only; never changes a facility or allocation.",
+    permission: "customer_finance.view",
+    dataSources: ["customer_ledger_entries", "customer_ledger_allocations", "customer_account_balances", "customer_credit_profiles"],
+    freshness: "LIVE_QUERY",
+    schema: z.object({ branchId: z.string().uuid().optional() }),
+    async run(a, ctx) {
+      return getCreditExposure(a, ctx.user);
+    },
+    narrate: (d) => {
+      const r = d as Awaited<ReturnType<typeof getCreditExposure>>;
+      const fmt = (minor: number) => formatMoney(minor, r.baseCurrency);
+      const utilisation = r.metrics.utilisationBps == null ? "no approved-limit base" : `${(r.metrics.utilisationBps / 100).toFixed(1)}% of approved limits used`;
+      return `Credit exposure: ${fmt(r.metrics.totalOutstanding)} outstanding across ${r.metrics.accountsWithExposure} account(s), ${fmt(r.metrics.totalOverdue)} overdue, ${r.metrics.overLimitAccounts} over limit; ${utilisation}. Ageing: current ${fmt(r.aging.current)}, 1–30 days ${fmt(r.aging.days1To30)}, 31–60 ${fmt(r.aging.days31To60)}, 61–90 ${fmt(r.aging.days61To90)}, over 90 ${fmt(r.aging.over90)}. ${r.accounts.length ? `Largest: ${r.accounts.slice(0, 5).map((a) => `${a.name} ${fmt(a.outstanding)}${a.overdue > 0 ? ` (${fmt(a.overdue)} overdue)` : ""}`).join(", ")}.` : "No open exposure."} Confidence ${r.confidence}; evidence: ${r.evidence.join(" ")} ${r.limitations} Sources: ${r.dataSource}, fresh at ${r.freshness}. Next: ${r.nextAuthorisedAction}`;
+    },
+  }),
+
+  get_purchasing_recommendations: tool({
+    description: "Read-only purchasing recommendations from branch-scoped demand, current stock, supplier lead times, reorder thresholds and open purchase orders. Explains quantity, supplier evidence, confidence and the human approval required; never creates spend.",
+    permission: "procurement.manage",
+    dataSources: ["orders", "order_items", "inventory", "product_variants", "supplier_products", "purchase_orders"],
+    freshness: "LIVE_QUERY",
+    schema: z.object({
+      days: z.number().int().min(7).max(180).default(30),
+      reviewDays: z.number().int().min(1).max(60).default(14),
+      limit: z.number().int().min(1).max(50).default(12),
+      branchId: z.string().uuid().optional(),
+    }),
+    async run(a, ctx) {
+      return getPurchasingRecommendations(a, ctx.user);
+    },
+    narrate: (d) => {
+      const r = d as Awaited<ReturnType<typeof getPurchasingRecommendations>>;
+      const fmt = (minor: number) => formatMoney(minor, r.baseCurrency);
+      if (!r.recommendations.length) {
+        return `Purchasing review: no active variant met the reorder rule in the selected ${r.sampleDays}-day scope. ${r.evidence.join(" ")} ${r.limitations} Sources: ${r.dataSource}, fresh at ${r.freshness}. Next: ${r.nextAuthorisedAction}`;
+      }
+      return `Purchasing recommendations (${r.sampleDays}-day demand, ${r.recommendations.length} of ${r.metrics.candidates} candidate(s)): ${r.recommendations.slice(0, 6).map((p) => `${p.product} (${p.sku}) — buy ${p.suggestedQuantity} unit(s), ${p.available} available, ${p.soldInSample} sold, lead ${p.leadTimeDays} day(s), ${p.confidence} confidence${p.supplier ? `, supplier ${p.supplier.name}` : ", no linked supplier"}`).join("; ")}. Estimated recorded cost ${fmt(r.metrics.estimatedCostForReturned)} where currency matches. ${r.limitations} Sources: ${r.dataSource}, fresh at ${r.freshness}. Next: ${r.nextAuthorisedAction}`;
     },
   }),
 

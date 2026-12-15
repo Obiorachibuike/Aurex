@@ -249,12 +249,27 @@ async function consumeTokenDetailed(token: string, type: "VERIFY_EMAIL" | "RESET
 }
 
 export async function verifyEmailDetailed(token: string): Promise<{ ok: true } | { ok: false; code: "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_INVALID"; reason: "expired" | "already_used" | "not_found" }> {
-  return db.transaction(async (tx) => {
+  const verified = await db.transaction(async (tx) => {
     const res = await consumeTokenDetailed(token, "VERIFY_EMAIL", tx);
     if (!res.ok) return res;
     await tx.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, res.userId));
-    return { ok: true };
+    return { ok: true as const, userId: res.userId };
   });
+  if (!verified.ok) return verified;
+  // Account conversion is safe only after the mailbox has been proven. Historical guest orders
+  // and product questions are linked to this verified identity without changing their amounts.
+  try {
+    const [{ linkVerifiedGuestOrders }, { linkGuestQuestionsToVerifiedUser }] = await Promise.all([
+      import("./crm-directory"),
+      import("./product-questions"),
+    ]);
+    await linkVerifiedGuestOrders(verified.userId);
+    await linkGuestQuestionsToVerifiedUser(verified.userId);
+  } catch {
+    // Verification itself has succeeded. Any linking failure is surfaced through audit/monitoring
+    // on the next staff-initiated sync rather than invalidating the customer's verified session.
+  }
+  return { ok: true };
 }
 
 export async function verifyEmail(token: string): Promise<boolean> {

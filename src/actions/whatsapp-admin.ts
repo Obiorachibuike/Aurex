@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction, str, bool, type ActionState } from "@/lib/action";
-import { requirePermission } from "@/lib/auth/session";
+import { requireAnyPermission, requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import {
   createWhatsAppAccount,
@@ -22,6 +22,7 @@ export async function saveWhatsAppAccountAction(_p: ActionState, fd: FormData): 
     const actor = await requirePermission("configuration.manage");
     await createWhatsAppAccount({
       name: str(fd, "name"),
+      provider: str(fd, "provider") || "META",
       phoneNumberId: str(fd, "phoneNumberId"),
       wabaId: str(fd, "wabaId"),
       displayPhone: str(fd, "displayPhone"),
@@ -29,6 +30,10 @@ export async function saveWhatsAppAccountAction(_p: ActionState, fd: FormData): 
       webhookVerifyToken: str(fd, "webhookVerifyToken"),
       accessToken: str(fd, "accessToken"),
       appSecret: str(fd, "appSecret"),
+      baseUrl: str(fd, "baseUrl"),
+      sessionId: str(fd, "sessionId"),
+      apiKey: str(fd, "apiKey"),
+      webhookSecret: str(fd, "webhookSecret"),
       autoReply: bool(fd, "autoReply"),
       aiAssistant: bool(fd, "aiAssistant"),
       welcomeMessage: str(fd, "welcomeMessage"),
@@ -64,6 +69,22 @@ export async function testWhatsAppAction(_p: ActionState, fd: FormData): Promise
     const health = await testWhatsAppConnection(str(fd, "accountId") || null, actor.id);
     revalidatePath("/admin/whatsapp");
     return { message: `Connected to ${String(health.verifiedName ?? health.displayPhoneNumber ?? "WhatsApp")}.` };
+  });
+}
+
+export async function saveWhatsAppTemplateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("configuration.manage");
+    const { saveWhatsAppTemplate } = await import("@/services/whatsapp/service");
+    await saveWhatsAppTemplate({
+      accountId: str(fd, "accountId"),
+      name: str(fd, "name"),
+      language: str(fd, "language") || "en",
+      category: str(fd, "category") || "UTILITY",
+      body: str(fd, "body"),
+    }, actor.id);
+    revalidatePath("/admin/whatsapp");
+    return { message: "Template approved for this OpenWA account." };
   });
 }
 
@@ -131,4 +152,49 @@ export async function saveWhatsAppConsentAction(_p: ActionState, fd: FormData): 
     revalidatePath("/admin/whatsapp");
     return { message: "WhatsApp consent updated." };
   });
+}
+
+export async function searchWhatsAppCustomersAction(query: string): Promise<ActionState<{ customers: { id: string; name: string; email: string; phone: string | null }[] }>> {
+  return runAction(async () => {
+    const actor = await requirePermission("whatsapp.view");
+    const { searchWhatsAppCustomers } = await import("@/services/whatsapp/commerce");
+    return { data: { customers: await searchWhatsAppCustomers(query, actor) } };
+  }, { scope: "whatsapp.customer_search", audience: "admin" });
+}
+
+export async function linkWhatsAppCustomerAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requireAnyPermission("whatsapp.edit", "whatsapp.create", "customers.edit", "customers.manage");
+    const { linkWhatsAppConversationCustomer } = await import("@/services/whatsapp/commerce");
+    const conversationId = z.string().uuid().parse(str(fd, "conversationId"));
+    const rawCustomer = str(fd, "customerId");
+    const customerId = rawCustomer ? z.string().uuid().parse(rawCustomer) : null;
+    await linkWhatsAppConversationCustomer(conversationId, customerId, actor);
+    revalidatePath(`/admin/whatsapp/${conversationId}`);
+    return { message: customerId ? "Customer linked to this conversation." : "Customer unlinked from this conversation." };
+  }, { scope: "whatsapp.customer_link", audience: "admin" });
+}
+
+export async function searchWhatsAppProductsAction(query: string): Promise<ActionState<{ products: Awaited<ReturnType<typeof import("@/services/whatsapp/commerce").searchWhatsAppProducts>> }>> {
+  return runAction(async () => {
+    const actor = await requireAnyPermission("whatsapp.view", "orders.view");
+    const { searchWhatsAppProducts } = await import("@/services/whatsapp/commerce");
+    return { data: { products: await searchWhatsAppProducts(query, actor) } };
+  }, { scope: "whatsapp.product_search", audience: "admin" });
+}
+
+export async function createWhatsAppOrderAction(_prev: ActionState, fd: FormData): Promise<ActionState<{ orderNumber: string; trackingUrl: string; paymentUrl: string | null; messageSent: boolean }>> {
+  return runAction(async () => {
+    const actor = await requireAnyPermission("whatsapp.create", "orders.create", "orders.manage");
+    const payload = JSON.parse(str(fd, "payload") || "{}");
+    const { createWhatsAppOrder } = await import("@/services/whatsapp/commerce");
+    const result = await createWhatsAppOrder(payload, actor);
+    revalidatePath(`/admin/whatsapp/${String(payload.conversationId)}`);
+    revalidatePath("/admin/orders");
+    const sent = result.messageSent ? " The payment and tracking links were sent in the conversation." : ` Order created, but WhatsApp did not send: ${result.messageError ?? "unknown error"}`;
+    return {
+      message: `Order ${result.order.number} created.${sent}`,
+      data: { orderNumber: result.order.number, trackingUrl: result.trackingUrl, paymentUrl: result.paymentUrl, messageSent: result.messageSent },
+    };
+  }, { scope: "whatsapp.order_create", audience: "admin" });
 }

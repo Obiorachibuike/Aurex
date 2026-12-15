@@ -993,7 +993,7 @@ export async function getReceivablesSummary(branchId: string | null = null) {
       u.id as "customerId",
       u.name,
       u.email,
-      cp.credit_limit as "creditLimit",
+      case when ccp.status = 'APPROVED' then ccp.credit_limit else null end as "creditLimit",
       coalesce((
         select sum(coalesce(o.base_total, o.total))
         from orders o
@@ -1014,7 +1014,7 @@ export async function getReceivablesSummary(branchId: string | null = null) {
         where o.user_id = u.id and o.status <> 'CANCELLED' ${branchClause}
       ) as "oldestUnpaid"
     from users u
-    left join customer_profiles cp on cp.user_id = u.id
+    left join customer_credit_profiles ccp on ccp.customer_id = u.id
     where exists (
       select 1 from orders o where o.user_id = u.id and o.status <> 'CANCELLED' ${branchClause}
     )

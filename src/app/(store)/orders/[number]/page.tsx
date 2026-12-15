@@ -84,11 +84,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       ) : null}
 
+      {!user && !order.userId ? (
+        <section className="mb-6 rounded-xl border border-gold/40 bg-card p-5" aria-labelledby="convert-h">
+          <h2 id="convert-h" className="font-semibold">Keep this order in an account</h2>
+          <p className="mt-1 text-sm text-muted">Create an account with <strong>{order.email}</strong> and verify the email. Your guest order history will be linked automatically without changing any payment or order amounts.</p>
+          <Link href={`/register?email=${encodeURIComponent(order.email)}&next=${encodeURIComponent("/account/orders")}`} className="btn btn-gold btn-sm mt-4">Create account</Link>
+        </section>
+      ) : null}
+
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow mb-1.5">Order</p>
           <h1 className="font-mono text-2xl font-semibold sm:text-3xl" data-testid="order-number">{order.number}</h1>
-          <p className="mt-1.5 text-sm text-muted">Placed {formatDate(order.createdAt, true)}{order.source === "AI" ? " · via AVALON Assistant" : ""}</p>
+          <p className="mt-1.5 text-sm text-muted">Placed {formatDate(order.createdAt, true)}{order.source === "AI" ? " · via AVALON Assistant" : order.source === "WHATSAPP" ? " · via WhatsApp" : ""}</p>
         </div>
         <StatusBadge status={order.status} className="px-3 py-1.5 text-sm" />
       </div>
