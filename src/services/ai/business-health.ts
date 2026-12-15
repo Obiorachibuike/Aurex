@@ -35,7 +35,28 @@ export type HealthRecommendation = {
   confidenceBps: number;
   entityType?: string;
   entityId?: string;
+  /** The observations behind the recommendation, its uncertainty and the next human action. */
+  evidence?: string[];
+  limitations?: string;
+  nextAuthorisedAction?: string;
 };
+
+const CHANGE_PERMISSION: Record<HealthRecommendation["domain"], string> = {
+  INVENTORY: "inventory.manage / procurement.manage",
+  SALES: "reports.view",
+  RISK: "orders.manage / finance.manage",
+  PRICING: "products.manage",
+  CRM: "customers.view / customer_finance.manage",
+};
+
+function withAdvisoryContract(rec: HealthRecommendation): HealthRecommendation {
+  return {
+    ...rec,
+    evidence: rec.evidence?.length ? rec.evidence : [rec.detail],
+    limitations: rec.limitations ?? "This is a deterministic rule-based signal over recorded data, not a guarantee or an automated decision. Source records may be incomplete or late.",
+    nextAuthorisedAction: rec.nextAuthorisedAction ?? `${rec.action} at ${rec.href}. Any change requires an authorised staff member (${CHANGE_PERMISSION[rec.domain]}) and is audited.`,
+  };
+}
 
 /**
  * A deterministic executive health assessment. Every metric comes from the shared analytics,
@@ -177,8 +198,22 @@ export async function getBusinessHealth(range: AnalyticsRange, scope: BranchScop
     });
   }
 
+  const generatedAt = new Date();
+  const advisorRecommendations = recommendations.map(withAdvisoryContract);
+  const evidence = {
+    dataSources: ["orders", "order_items", "refunds", "inventory", "customer_ledger_entries", "supplier_invoices", "anomaly_flags"],
+    freshness: generatedAt.toISOString(),
+    observations: [
+      `${revenue.orderCount} paid order(s) and ${formatMoney(revenue.revenue, baseCurrency.code)} revenue in ${revenue.period.from}–${revenue.period.to}.`,
+      `${health.outOfStock} variant(s) out of stock and ${health.lowStock} at/below reorder point.`,
+      `${formatMoney(receivables.overdue, baseCurrency.code)} overdue customer receivables; ${anomalies.length} open anomaly flag(s) in scope.`,
+    ],
+  };
   return {
-    generatedAt: new Date(),
+    generatedAt,
+    dataSources: evidence.dataSources,
+    freshness: evidence.freshness,
+    evidence,
     period: revenue.period,
     baseCurrency: baseCurrency.code,
     baseCurrencySymbol: baseCurrency.symbol,
@@ -205,7 +240,7 @@ export async function getBusinessHealth(range: AnalyticsRange, scope: BranchScop
     },
     components: { marginPoints, trendPoints, stockPoints, liquidityPoints, anomalyPoints },
     topProducts: topProducts.products.map((p) => ({ productName: p.productName, units: p.units, revenue: p.revenue, profit: p.profit, marginBps: p.marginBps })),
-    recommendations,
+    recommendations: advisorRecommendations,
     limitations: "The assessment uses recorded orders, stock and ledger data only. Missing costs, unrecorded expenses, seasonality, external market conditions and future FX moves can change the result. Recommendations require human review.",
   };
 }
@@ -228,7 +263,7 @@ export async function generateBusinessHealthReport(raw: unknown, actor: SessionU
       kind: "CUSTOM",
       title: `Business health — ${report.grade} (${report.score}/100)`,
       summary,
-      payload: { metrics: report.metrics, components: report.components, topProducts: report.topProducts, recommendations: report.recommendations, limitations: report.limitations, scoreNote: report.scoreNote },
+      payload: { metrics: report.metrics, components: report.components, topProducts: report.topProducts, recommendations: report.recommendations, evidence: report.evidence, dataSources: report.dataSources, freshness: report.freshness, limitations: report.limitations, scoreNote: report.scoreNote },
       periodStart: from,
       periodEnd: to,
       branchId: scope.unrestricted ? null : scope.branchIds[0] ?? null,

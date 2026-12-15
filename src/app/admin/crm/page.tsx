@@ -16,6 +16,7 @@ import { requireStaffPage } from "@/lib/auth/session";
 import { permissionGranted } from "@/lib/auth/permissions";
 import { getRecoveryAnalytics, listAutomationRules, listCampaigns, listSegments } from "@/services/crm";
 import { db } from "@/db";
+import { formatMoney } from "@/lib/utils";
 import { abandonedCarts, campaignRecipients } from "@/db/schema";
 import { count, desc, sql } from "drizzle-orm";
 
@@ -47,6 +48,7 @@ export default async function CrmAdmin() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Abandoned carts" value={carts.length} hint={`${recovery.conversions} recovered`} />
         <Stat label="Recovery rate" value={`${(recovery.conversionRateBps / 100).toFixed(1)}%`} tone="gold" hint={`${recovery.clicks} clicks`} />
+        <Stat label="Recovered revenue" value={formatMoney(recovery.recoveredRevenue)} tone="gold" hint={`${recovery.conversions} converted orders`} />
         <Stat label="Campaign recipients" value={rs.total} hint={`${rs.sent} delivered · ${rs.failed} failed`} />
         <Stat label="Active rules" value={rules.filter((r) => r.isActive).length} hint={`${rules.length} configured`} />
       </div>
@@ -110,7 +112,7 @@ export default async function CrmAdmin() {
         {canCreate ? (
           <JsonForm action={createAutomationRuleAction} className="grid gap-2 border-b border-line p-5 sm:grid-cols-3">
             <div><label className="label">Name</label><input name="name" className="input" required /></div>
-            <div><label className="label">Trigger</label><select name="trigger" className="input"><option value="ABANDONED_CART">Abandoned cart</option><option value="POST_PURCHASE">Post purchase</option><option value="REACTIVATION">Reactivation / win back</option><option value="WARRANTY">Warranty expiry</option><option value="REPEAT_PURCHASE">Repeat purchase</option><option value="WHOLESALE">Wholesale</option><option value="BIRTHDAY">Customer birthday</option></select></div>
+            <div><label className="label">Trigger</label><select name="trigger" className="input"><option value="ABANDONED_CART">Abandoned cart</option><option value="POST_PURCHASE">Post purchase</option><option value="REACTIVATION">Reactivation / win back</option><option value="WARRANTY">Warranty expiry</option><option value="REPEAT_PURCHASE">Repeat purchase</option><option value="WHOLESALE">Wholesale</option><option value="BIRTHDAY">Customer birthday</option><option value="ANNIVERSARY">Purchase anniversary</option></select></div>
             <div><label className="label">Channel</label><select name="channel" className="input"><option value="EMAIL">Email</option><option value="WHATSAPP">WhatsApp</option></select></div>
             <div><label className="label">Delay (minutes)</label><input name="delayMinutes" type="number" defaultValue={0} className="input" /></div>
             <div><label className="label">Cooldown (hours)</label><input name="cooldownHours" type="number" defaultValue={72} className="input" /></div>

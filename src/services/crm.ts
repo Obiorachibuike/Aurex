@@ -18,7 +18,7 @@ import {
   users,
   whatsappTemplates,
 } from "@/db/schema";
-import { randomToken } from "@/lib/crypto";
+import { randomToken, sha256 } from "@/lib/crypto";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { hasPermission, type SessionUser } from "./auth";
 import { audit } from "./audit";
@@ -188,9 +188,9 @@ export async function setMarketingSubscription(input: { userId?: string | null; 
     await db.update(customerProfiles).set(input.channel === "EMAIL" ? { marketingOptIn: input.subscribed } : { whatsappOptIn: input.subscribed }).where(eq(customerProfiles.userId, input.userId));
   }
   if (input.channel === "WHATSAPP" && normalizedPhone) {
-    const { setWhatsAppMarketingConsent, setWhatsAppOptOut } = await import("./whatsapp/service");
-    if (input.subscribed) await setWhatsAppMarketingConsent(normalizedPhone, true, "ACCOUNT");
-    else await setWhatsAppOptOut(normalizedPhone, false, "UNSUBSCRIBE", true);
+    const { setWhatsAppMarketingConsent } = await import("./whatsapp/service");
+    // Marketing opt-out must not globally opt a customer out of service messages.
+    await setWhatsAppMarketingConsent(normalizedPhone, input.subscribed, "ACCOUNT");
   }
   return { subscribed: input.subscribed };
 }
@@ -411,19 +411,27 @@ export async function detectAbandonedCarts(): Promise<{ detected: number }> {
   const settings = await getSetting("crm");
   const cutoff = new Date(Date.now() - settings.abandonedCartDelayMinutes * 60_000);
   const rows = await db.execute(sql`
-    select c.id, c.user_id, u.email, u.phone
+    select c.id, c.user_id,
+           coalesce(u.email, c.guest_email) as email,
+           coalesce(u.phone, c.guest_phone) as phone
     from carts c
-    join users u on u.id = c.user_id
+    left join users u on u.id = c.user_id
+    left join customer_profiles cp on cp.user_id = u.id
     where c.status = 'ACTIVE' and c.updated_at <= ${cutoff}
       and exists (select 1 from cart_items ci where ci.cart_id = c.id)
       and not exists (select 1 from abandoned_carts a where a.cart_id = c.id and a.status in ('PENDING','NOTIFIED'))
+      and (
+        (c.user_id is not null and (cp.marketing_opt_in = true or cp.whatsapp_opt_in = true))
+        or (c.user_id is null and (c.recovery_email_opt_in = true or c.recovery_whatsapp_opt_in = true))
+      )
+      and (coalesce(u.email, c.guest_email) is not null or coalesce(u.phone, c.guest_phone) is not null)
     order by c.updated_at asc
     limit 500
   `);
-  const cartsFound = ((rows as unknown as { rows?: { id: string; user_id: string; email: string; phone: string | null }[] }).rows ?? (rows as unknown as { id: string; user_id: string; email: string; phone: string | null }[]));
+  const cartsFound = ((rows as unknown as { rows?: { id: string; user_id: string | null; email: string; phone: string | null }[] }).rows ?? (rows as unknown as { id: string; user_id: string | null; email: string; phone: string | null }[]));
   let detected = 0;
   for (const cart of cartsFound) {
-    await db.insert(abandonedCarts).values({ cartId: cart.id, userId: cart.user_id, email: cart.email, phone: cart.phone, status: "PENDING", recoveryToken: randomToken(24) }).onConflictDoNothing();
+    await db.insert(abandonedCarts).values({ cartId: cart.id, userId: cart.user_id, email: cart.email, phone: cart.phone, status: "PENDING", recoveryTokenHash: sha256(randomToken(24)) }).onConflictDoNothing();
     detected++;
   }
   return { detected };
@@ -452,15 +460,23 @@ export async function sendCartRecoveryReminders(actorId: string | null = null): 
     const reminders = await db.select({ c: count() }).from(cartRecoveryEvents).where(eq(cartRecoveryEvents.abandonedCartId, cart.id));
     if (Number(reminders[0]?.c ?? 0) >= settings.maxRecoveryMessages) { skipped++; continue; }
     const token = randomToken(24);
+    const tokenHash = sha256(token);
     const url = `${env.appUrl}/api/cart/recover?token=${encodeURIComponent(token)}`;
     const rule = (await db.select().from(campaignAutomationRules).where(and(eq(campaignAutomationRules.trigger, "ABANDONED_CART"), eq(campaignAutomationRules.isActive, true))).limit(1))[0];
-    const channel = rule?.channel ?? (cart.phone ? "WHATSAPP" : "EMAIL");
+    const [cartConsent] = await db.select({
+      userId: carts.userId,
+      recoveryEmailOptIn: carts.recoveryEmailOptIn,
+      recoveryWhatsappOptIn: carts.recoveryWhatsappOptIn,
+      marketingOptIn: customerProfiles.marketingOptIn,
+    }).from(carts).leftJoin(customerProfiles, eq(customerProfiles.userId, carts.userId)).where(eq(carts.id, cart.cartId)).limit(1);
+    const emailAllowed = cart.userId ? Boolean(cartConsent?.marketingOptIn) : Boolean(cartConsent?.recoveryEmailOptIn);
+    const channel = rule?.channel ?? (cart.email && emailAllowed ? "EMAIL" : cart.phone ? "WHATSAPP" : "EMAIL");
     let delivered = false;
     let error: string | null = null;
-    if (channel === "EMAIL" && cart.email) {
-      await queueNotification({ template: "crm_message", recipient: cart.email, userId: cart.userId, payload: { name: "there", subject: rule?.subject ?? "You left something in your AVALON cart", message: rule?.body ?? "Your selected items are still in your cart. Return when you are ready — stock is only reserved after checkout.", url, ctaLabel: "Return to my cart" }, dedupeKey: `recovery:${cart.id}:${token}` });
+    if (channel === "EMAIL" && cart.email && emailAllowed) {
+      await queueNotification({ template: "crm_message", recipient: cart.email, userId: cart.userId, payload: { name: "there", subject: rule?.subject ?? "You left something in your AVALON cart", message: rule?.body ?? "Your selected items are still in your cart. Return when you are ready — stock is only reserved after checkout.", url, ctaLabel: "Return to my cart" }, dedupeKey: `recovery:${cart.id}:${tokenHash}` });
       delivered = true;
-    } else if (channel === "WHATSAPP" && cart.phone) {
+    } else if (channel === "WHATSAPP" && cart.phone && (cart.userId || cartConsent?.recoveryWhatsappOptIn)) {
       const { canSendWhatsApp, listWhatsAppConversations, phoneForStorage, sendConversationMessage } = await import("./whatsapp/service");
       const allowed = await canSendWhatsApp(cart.phone, "MARKETING");
       if (allowed.allowed) {
@@ -479,19 +495,21 @@ export async function sendCartRecoveryReminders(actorId: string | null = null): 
       } else error = allowed.reason ?? "WhatsApp marketing consent missing.";
     }
     if (delivered) {
-      await db.insert(cartRecoveryEvents).values({ abandonedCartId: cart.id, token, channel, ruleId: rule?.id ?? null, recipient: channel === "EMAIL" ? cart.email ?? "" : cart.phone ?? "", status: "SENT" });
-      await db.update(abandonedCarts).set({ status: "NOTIFIED", lastNotifiedAt: new Date(), updatedAt: new Date() }).where(eq(abandonedCarts.id, cart.id));
+      await db.insert(cartRecoveryEvents).values({ abandonedCartId: cart.id, token: tokenHash, channel, ruleId: rule?.id ?? null, recipient: channel === "EMAIL" ? cart.email ?? "" : cart.phone ?? "", status: "SENT" });
+      await db.update(abandonedCarts).set({ status: "NOTIFIED", lastNotifiedAt: new Date(), recoveryTokenHash: tokenHash, updatedAt: new Date() }).where(eq(abandonedCarts.id, cart.id));
       sent++;
     } else {
       skipped++;
-      if (error) await audit({ actorId, action: "crm.recovery_skipped", entityType: "abandoned_cart", entityId: cart.id, metadata: { reason: error } });
+      error = error ?? (!emailAllowed && channel === "EMAIL" ? "Recovery email consent is not recorded." : "No consented recovery channel is available.");
+      await audit({ actorId, action: "crm.recovery_skipped", entityType: "abandoned_cart", entityId: cart.id, metadata: { reason: error } });
     }
   }
   return { sent, skipped, stopped };
 }
 
 export async function trackRecoveryToken(token: string, event: "CLICKED" | "CONVERTED", orderId?: string | null) {
-  const [row] = await db.select().from(cartRecoveryEvents).where(eq(cartRecoveryEvents.token, token)).limit(1);
+  const tokenHash = sha256(token);
+  const [row] = await db.select().from(cartRecoveryEvents).where(sql`${cartRecoveryEvents.token} in (${tokenHash}, ${token})`).limit(1);
   if (!row) return null;
   const now = new Date();
   if (event === "CLICKED" && row.status === "SENT") {
@@ -511,10 +529,34 @@ export async function markCartRecovered(cartId: string, orderId: string, tx: DbO
 }
 
 export async function getRecoveryAnalytics() {
-  const rows = await db.select({ status: cartRecoveryEvents.status, c: count() }).from(cartRecoveryEvents).groupBy(cartRecoveryEvents.status);
+  const [rows, revenueRows, abandonedRows] = await Promise.all([
+    db.select({ status: cartRecoveryEvents.status, c: count() }).from(cartRecoveryEvents).groupBy(cartRecoveryEvents.status),
+    db
+      .select({
+        channel: cartRecoveryEvents.channel,
+        revenue: sql<number>`coalesce(sum(coalesce(${orders.baseTotal}, ${orders.total})), 0)::bigint`,
+        orders: sql<number>`count(distinct ${orders.id})::int`,
+      })
+      .from(cartRecoveryEvents)
+      .innerJoin(orders, eq(orders.id, cartRecoveryEvents.orderId))
+      .where(and(eq(cartRecoveryEvents.status, "CONVERTED"), sql`${orders.status} not in ('CANCELLED','REFUNDED')`))
+      .groupBy(cartRecoveryEvents.channel),
+    db.select({ status: abandonedCarts.status, c: count() }).from(abandonedCarts).groupBy(abandonedCarts.status),
+  ]);
   const counts = Object.fromEntries(rows.map((r) => [r.status, Number(r.c)]));
   const sent = (counts.SENT ?? 0) + (counts.CLICKED ?? 0) + (counts.CONVERTED ?? 0);
-  return { counts, sent, clicks: counts.CLICKED ?? 0, conversions: counts.CONVERTED ?? 0, conversionRateBps: sent ? Math.round(((counts.CONVERTED ?? 0) / sent) * 10_000) : 0 };
+  const conversions = counts.CONVERTED ?? 0;
+  const recoveredRevenue = revenueRows.reduce((sum, row) => sum + Number(row.revenue), 0);
+  return {
+    counts,
+    sent,
+    clicks: counts.CLICKED ?? 0,
+    conversions,
+    conversionRateBps: sent ? Math.round((conversions / sent) * 10_000) : 0,
+    recoveredRevenue,
+    recoveredRevenueByChannel: revenueRows.map((row) => ({ channel: row.channel, revenue: Number(row.revenue), orders: Number(row.orders) })),
+    abandoned: Object.fromEntries(abandonedRows.map((r) => [r.status, Number(r.c)])),
+  };
 }
 
 /* ─────────────────────────── Automation runner ─────────────────────────── */
@@ -528,6 +570,10 @@ async function ruleRecipientIds(rule: typeof campaignAutomationRules.$inferSelec
   }
   if (rule.trigger === "BIRTHDAY") {
     const rows = await db.execute(sql`select u.id as "userId", u.email, u.phone from users u join customer_profiles p on p.user_id = u.id where p.date_of_birth is not null and extract(month from p.date_of_birth) = extract(month from now()) and extract(day from p.date_of_birth) = extract(day from now()) and u.deleted_at is null limit 2000`);
+    return ((rows as unknown as { rows?: { userId: string; email: string; phone: string | null }[] }).rows ?? (rows as unknown as { userId: string; email: string; phone: string | null }[]));
+  }
+  if (rule.trigger === "ANNIVERSARY") {
+    const rows = await db.execute(sql`select u.id as "userId", u.email, u.phone from users u join customer_metrics m on m.user_id = u.id where m.first_order_at is not null and extract(month from m.first_order_at) = extract(month from now()) and extract(day from m.first_order_at) = extract(day from now()) and u.deleted_at is null limit 2000`);
     return ((rows as unknown as { rows?: { userId: string; email: string; phone: string | null }[] }).rows ?? (rows as unknown as { userId: string; email: string; phone: string | null }[]));
   }
   if (rule.trigger === "REPEAT_PURCHASE") {
@@ -562,7 +608,7 @@ type AutomationRecipient = { userId: string; email: string; phone: string | null
 
 /** One logical send per rule, recipient and cooldown bucket. */
 function automationBucket(rule: typeof campaignAutomationRules.$inferSelect, now = new Date()): string {
-  if (rule.trigger === "BIRTHDAY") return `year-${now.getUTCFullYear()}`;
+  if (rule.trigger === "BIRTHDAY" || rule.trigger === "ANNIVERSARY") return `year-${now.getUTCFullYear()}`;
   const hours = rule.cooldownHours > 0 ? rule.cooldownHours : 24;
   return `window-${Math.floor(now.getTime() / (hours * 3_600_000))}`;
 }

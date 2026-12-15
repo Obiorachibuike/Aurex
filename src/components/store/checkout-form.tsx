@@ -243,6 +243,8 @@ export function CheckoutForm({ user, addresses, providers, summary, countries, t
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">{o.name}</span>
                       <span className="block text-xs text-muted">{o.etaText}{o.description ? ` · ${o.description}` : ""}</span>
+                      {o.fulfilmentType !== "HOME_DELIVERY" ? <span className="badge mt-1">{o.fulfilmentType === "PICKUP" ? "Pickup" : "Branch dispatch"}</span> : null}
+                      {o.pickupInstructions ? <span className="mt-1 block text-xs text-faint">{o.pickupInstructions}</span> : null}
                     </span>
                     <span className="shrink-0 text-sm font-semibold tabular-nums">{o.fee === 0 ? "Free" : money(o.fee)}</span>
                   </label>

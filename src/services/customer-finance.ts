@@ -7,6 +7,7 @@ import {
   customerLedgerAllocations,
   customerLedgerEntries,
   customerLedgerReconciliations,
+  customerCreditProfiles,
   customerNotes,
   orderItems,
   orders,
@@ -20,6 +21,7 @@ import {
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { randomToken } from "@/lib/crypto";
 import { audit } from "./audit";
+import { recordCustomerActivity } from "./crm-directory";
 import { type BranchScope, scopeAllowsBranch } from "./locations";
 import { getSetting } from "./settings";
 import type { SessionUser } from "./auth";
@@ -100,11 +102,12 @@ type AllocationWithSource = {
   sourceType: EntryRow["type"];
 };
 
-function ledgerBranchCondition(column: typeof customerLedgerEntries.branchId, scope?: BranchScope) {
+function ledgerBranchCondition(column: typeof customerLedgerEntries.branchId, scope?: BranchScope, includeUnassigned = true) {
   if (!scope || scope.unrestricted) return undefined;
-  return scope.branchIds.length
+  if (!scope.branchIds.length) return includeUnassigned ? sql`${column} is null` : sql`false`;
+  return includeUnassigned
     ? or(inArray(column, scope.branchIds), sql`${column} is null`)
-    : sql`${column} is null`;
+    : inArray(column, scope.branchIds);
 }
 
 function foldAccountBalances(entries: EntryRow[], allocations: AllocationWithSource[], currency: string) {
@@ -142,19 +145,21 @@ function foldAccountBalances(entries: EntryRow[], allocations: AllocationWithSou
 }
 
 /** Batched balance calculation used by customer lists; one pair of queries serves the whole page. */
-async function computeAccountBalanceMapTx(
+export async function computeAccountBalanceMapTx(
   tx: DbOrTx,
   customerIds: string[],
   currencies: Map<string, string>,
   scope?: BranchScope,
+  opts: { includeUnassigned?: boolean } = {},
 ) {
   const result = new Map<string, ReturnType<typeof foldAccountBalances>>();
   if (!customerIds.length) return result;
+  const includeUnassigned = opts.includeUnassigned ?? true;
   const [entries, allocations] = await Promise.all([
     tx
       .select()
       .from(customerLedgerEntries)
-      .where(and(inArray(customerLedgerEntries.customerId, customerIds), ledgerBranchCondition(customerLedgerEntries.branchId, scope))),
+      .where(and(inArray(customerLedgerEntries.customerId, customerIds), ledgerBranchCondition(customerLedgerEntries.branchId, scope, includeUnassigned))),
     tx
       .select({
         customerId: customerLedgerAllocations.customerId,
@@ -163,7 +168,7 @@ async function computeAccountBalanceMapTx(
       })
       .from(customerLedgerAllocations)
       .innerJoin(customerLedgerEntries, eq(customerLedgerEntries.id, customerLedgerAllocations.sourceEntryId))
-      .where(and(inArray(customerLedgerAllocations.customerId, customerIds), ledgerBranchCondition(customerLedgerEntries.branchId, scope))),
+      .where(and(inArray(customerLedgerAllocations.customerId, customerIds), ledgerBranchCondition(customerLedgerEntries.branchId, scope, includeUnassigned))),
   ]);
   const entriesByCustomer = new Map<string, EntryRow[]>();
   for (const entry of entries) {
@@ -208,6 +213,40 @@ export async function getOrCreateCustomerAccount(customerId: string, currency = 
     const refreshed = await refreshAccountBalancesTx(tx, customerId, account.currency);
     return { ...account, ...refreshed };
   });
+}
+
+/**
+ * Locks the approved facility and the account before a pay-on-account sale is posted. The
+ * immutable ledger is the balance authority; callers must use the returned due date and post
+ * the order charge in the same transaction.
+ */
+export async function assertCreditAvailableTx(
+  tx: DbOrTx,
+  input: { customerId: string; amount: number; currency?: string; branchId?: string | null },
+): Promise<{ creditLimit: number; availableBefore: number; dueAt: Date; paymentTermsDays: number }> {
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+    throw new AppError("Credit sale amount must be a positive whole amount in minor units.", "CREDIT_AMOUNT_INVALID", 400);
+  }
+  const [profile] = await tx.select().from(customerCreditProfiles).where(eq(customerCreditProfiles.customerId, input.customerId)).for("update").limit(1);
+  if (!profile || profile.status !== "APPROVED") {
+    throw new AppError("This customer does not have an approved credit facility.", "CREDIT_NOT_APPROVED", 409);
+  }
+  const currency = input.currency ?? profile.currency;
+  if (profile.currency !== currency) {
+    throw new AppError(`Credit is approved in ${profile.currency}, not ${currency}.`, "CREDIT_CURRENCY_MISMATCH", 409);
+  }
+  const account = await accountRow(tx, input.customerId, currency);
+  const availableBefore = profile.creditLimit - account.currentBalance;
+  if (profile.creditLimit <= 0 || input.amount > availableBefore) {
+    throw new AppError("This sale exceeds the customer's available credit limit.", "CREDIT_LIMIT_EXCEEDED", 409, {
+      creditLimit: profile.creditLimit,
+      currentBalance: account.currentBalance,
+      availableBefore: Math.max(0, availableBefore),
+      requested: input.amount,
+    });
+  }
+  const dueAt = new Date(Date.now() + profile.paymentTermsDays * DAY);
+  return { creditLimit: profile.creditLimit, availableBefore, dueAt, paymentTermsDays: profile.paymentTermsDays };
 }
 
 async function findIdempotentEntry(tx: DbOrTx, key: string) {
@@ -768,6 +807,16 @@ export async function postVerifiedGatewayPaymentTx(
     remaining -= allocatedAmount;
   }
   await refreshAccountBalancesTx(tx, order.userId, currency);
+  await recordCustomerActivity({
+    userId: order.userId,
+    type: "PAYMENT",
+    title: `Payment verified for ${order.number}`,
+    description: `${payment.provider ?? "Gateway"} · ${payment.reference} · ${amount} ${currency} minor units`,
+    entityType: "payment",
+    entityId: payment.id,
+    branchId: order.branchId,
+    metadata: { provider: payment.provider, reference: payment.reference, amount, currency, orderId: order.id },
+  }, tx);
   return posted.entry;
 }
 
@@ -868,6 +917,17 @@ export async function postCreditOrAdjustment(raw: unknown, actor: SessionUser, s
         metadata: { targetEntryId: charge.id, amount: input.amount },
       });
     }
+    await recordCustomerActivity({
+      userId: input.customerId,
+      type: "CREDIT",
+      title: `${type.replace(/_/g, " ").toLowerCase()} recorded`,
+      description: input.reason,
+      entityType: "customer_ledger_entry",
+      entityId: posted.entry.id,
+      branchId,
+      actorId: actor.id,
+      metadata: { type, amount: input.amount, orderId: input.orderId || null, chargeEntryId: input.chargeEntryId || null },
+    }, tx);
     await audit({
       actorId: actor.id,
       action: `customer_finance.${type.toLowerCase()}`,
@@ -998,21 +1058,39 @@ export type DebtFilters = {
   pageSize?: number;
 };
 
-async function scopedCustomerIds(scope: BranchScope, branchId?: string): Promise<string[] | null> {
+export async function scopedCustomerIds(
+  scope: BranchScope,
+  branchId?: string,
+  opts: { includeUnassigned?: boolean } = {},
+): Promise<string[] | null> {
   if (scope.unrestricted && !branchId) return null;
+  const includeUnassigned = opts.includeUnassigned ?? true;
   const conditions = [];
-  if (branchId) conditions.push(or(eq(customerLedgerEntries.branchId, branchId), sql`${customerLedgerEntries.branchId} is null`));
+  if (branchId) {
+    conditions.push(includeUnassigned
+      ? or(eq(customerLedgerEntries.branchId, branchId), sql`${customerLedgerEntries.branchId} is null`)
+      : eq(customerLedgerEntries.branchId, branchId));
+  }
   // A caller-supplied branch narrows the assigned scope; it must never widen it.
-  if (!scope.unrestricted) conditions.push(scope.branchIds.length ? or(inArray(customerLedgerEntries.branchId, scope.branchIds), sql`${customerLedgerEntries.branchId} is null`) : sql`${customerLedgerEntries.branchId} is null`);
+  if (!scope.unrestricted) {
+    conditions.push(includeUnassigned
+      ? scope.branchIds.length
+        ? or(inArray(customerLedgerEntries.branchId, scope.branchIds), sql`${customerLedgerEntries.branchId} is null`)
+        : sql`${customerLedgerEntries.branchId} is null`
+      : scope.branchIds.length
+        ? inArray(customerLedgerEntries.branchId, scope.branchIds)
+        : sql`false`);
+  }
   const rows = await db.selectDistinct({ customerId: customerLedgerEntries.customerId }).from(customerLedgerEntries).where(and(...conditions));
   return rows.map((r) => r.customerId);
 }
 
-function branchVisibility(column: typeof customerLedgerEntries.branchId, scope?: BranchScope) {
+function branchVisibility(column: typeof customerLedgerEntries.branchId, scope?: BranchScope, includeUnassigned = true) {
   if (!scope || scope.unrestricted) return undefined;
-  return scope.branchIds.length
+  if (!scope.branchIds.length) return includeUnassigned ? sql`${column} is null` : sql`false`;
+  return includeUnassigned
     ? or(inArray(column, scope.branchIds), sql`${column} is null`)
-    : sql`${column} is null`;
+    : inArray(column, scope.branchIds);
 }
 
 async function deriveStatus(customerId: string, balance: number, credit: number, unallocated: number, scope?: BranchScope): Promise<CustomerAccountStatus> {
@@ -1036,14 +1114,15 @@ async function deriveStatus(customerId: string, balance: number, credit: number,
   return "CLEAR";
 }
 
-async function deriveStatusesForCustomers(
+export async function deriveStatusesForCustomers(
   customerIds: string[],
   balances: Map<string, { currentBalance: number; creditBalance: number; unallocatedPayments: number }>,
   scope?: BranchScope,
+  opts: { includeUnassigned?: boolean } = {},
 ) {
   const statuses = new Map<string, CustomerAccountStatus>();
   if (!customerIds.length) return statuses;
-  const visible = branchVisibility(customerLedgerEntries.branchId, scope);
+  const visible = branchVisibility(customerLedgerEntries.branchId, scope, opts.includeUnassigned ?? true);
   const charges = await db
     .select({
       id: customerLedgerEntries.id,
@@ -1289,6 +1368,7 @@ export async function addCustomerNote(raw: unknown, actor: SessionUser, scope: B
   const branchId = input.branchId || null;
   assertFinanceBranch(scope, branchId);
   const [note] = await db.insert(customerNotes).values({ customerId: input.customerId, note: input.note, actorId: actor.id, branchId }).returning();
+  await recordCustomerActivity({ userId: input.customerId, type: "NOTE", title: "Customer note added", description: input.note, entityType: "customer_note", entityId: note!.id, branchId, actorId: actor.id });
   await audit({ actorId: actor.id, action: "customer.note_added", entityType: "customer", entityId: input.customerId, branchId, newValues: { noteId: note!.id } });
   return note!;
 }
@@ -1490,6 +1570,17 @@ export async function postExistingReceivablePaymentTx(
     }
   }
   await refreshAccountBalancesTx(tx, customerId, currency);
+  await recordCustomerActivity({
+    userId: customerId,
+    type: "PAYMENT",
+    title: `Payment received · ${payment.method.replace(/_/g, " ")}`,
+    description: `${payment.reference} · ${payment.amount} ${currency} minor units${order ? ` · ${order.number}` : ""}`,
+    entityType: "receivable_payment",
+    entityId: payment.id,
+    branchId: payment.branchId ?? order?.branchId ?? null,
+    actorId: opts.actorId ?? null,
+    metadata: { method: payment.method, reference: payment.reference, amount: payment.amount, currency, orderId: payment.orderId },
+  }, tx);
   return posted.entry;
 }
 

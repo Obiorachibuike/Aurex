@@ -24,6 +24,8 @@ import { markCartRecovered } from "./crm";
 import { getCountry, normalizeInternationalPhone } from "./regional";
 import { gatewaySupportsCurrency } from "./currency";
 import { ensureOrderChargeTx, postRefundFinancialsTx } from "./customer-finance";
+import { awardOrderPointsTx, processReferralForCompletedOrderTx, reverseOrderPointsForRefundTx } from "./loyalty";
+import { recordCustomerActivityForIdentity } from "./crm-directory";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: "Pending",
@@ -63,7 +65,7 @@ export type CreateOrderInput = {
   shippingMethodId: string;
   notes?: string | null;
   provider?: ProviderKey | null;
-  source?: "WEB" | "AI";
+  source?: "WEB" | "AI" | "WHATSAPP";
   conversationId?: string | null;
   saveAddress?: boolean;
   /** Shopper's independent currency/locale/country selections; defaults preserve legacy NGN checkout. */
@@ -172,7 +174,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           freeShipping = res.evaluation.freeShipping;
           couponId = res.couponId;
         }
-        const shipping = await quoteShipping(input.shippingMethodId, { state: input.address.state, country: countryCode, itemCount: pre.itemCount, subtotal: pre.subtotal, freeShipping }, tx);
+        const shipping = await quoteShipping(input.shippingMethodId, { state: input.address.state, country: countryCode, itemCount: pre.itemCount, subtotal: pre.subtotal - discount, freeShipping }, tx);
         const baseTotals = computeTotals(lines, { discount, shippingFee: shipping.fee, tax: effectiveTax });
         if (baseTotals.total <= 0) throw new AppError("Order total must be greater than zero.", "INVALID_TOTAL");
         if (baseTotals.total > MAX_ORDER_TOTAL) throw new AppError("This order exceeds the online order limit. Please contact our wholesale team.", "ORDER_TOO_LARGE");
@@ -207,12 +209,24 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
             baseTotal: baseTotalsSnapshot.total,
             couponCode: couponId ? cart.couponCode : null,
             shippingMethodId: shipping.id,
-            shippingMethod: { id: shipping.id, name: shipping.name, zone: shipping.zone, provider: shipping.provider, etaMinDays: shipping.etaMinDays, etaMaxDays: shipping.etaMaxDays },
+            shippingMethod: { id: shipping.id, name: shipping.name, zone: shipping.zone, provider: shipping.provider, etaMinDays: shipping.etaMinDays, etaMaxDays: shipping.etaMaxDays, fulfilmentType: shipping.fulfilmentType, branchId: shipping.branchId, pickupInstructions: shipping.pickupInstructions },
           })
           .where(eq(orders.id, orderId))
           .returning();
 
-        await ensureOrderChargeTx(tx, order!, { actorId: input.user?.id ?? null, sourceType: input.source === "AI" ? "AI_ORDER" : "ORDER" });
+        await ensureOrderChargeTx(tx, order!, { actorId: input.user?.id ?? null, sourceType: input.source === "AI" ? "AI_ORDER" : input.source === "WHATSAPP" ? "WHATSAPP_ORDER" : "ORDER" });
+        await recordCustomerActivityForIdentity({
+          userId: order!.userId,
+          email: order!.email,
+          phone: order!.phone,
+          type: "ORDER",
+          title: `Order ${order!.number} placed`,
+          description: `${order!.source} order · ${order!.status.replace(/_/g, " ")} · ${order!.total} ${order!.currency} minor units`,
+          entityType: "order",
+          entityId: order!.id,
+          branchId: order!.branchId,
+          metadata: { orderNumber: order!.number, source: order!.source, total: order!.total, currency: order!.currency },
+        }, tx);
         await recordOrderCreation(tx, {
           orderId,
           status: "AWAITING_PAYMENT",
@@ -334,8 +348,25 @@ export async function updateFulfilmentStatus(orderId: string, to: OrderStatus, a
     if (!order) throw new NotFoundError("Order not found.");
     if (!FULFILMENT_TRANSITIONS[order.status]?.includes(to)) throw new AppError(`An order that is "${ORDER_STATUS_LABELS[order.status]}" cannot be moved to "${ORDER_STATUS_LABELS[to]}".`, "INVALID_TRANSITION", 409);
     await recordStatus(tx, order, to, details.note?.trim() || null, actor.id);
+    await recordCustomerActivityForIdentity({
+      userId: order.userId,
+      email: order.email,
+      phone: order.phone,
+      type: "ORDER",
+      title: `Order ${order.number} → ${ORDER_STATUS_LABELS[to]}`,
+      description: details.note?.trim() || `Fulfilment status changed from ${ORDER_STATUS_LABELS[order.status]} to ${ORDER_STATUS_LABELS[to]}.`,
+      entityType: "order",
+      entityId: order.id,
+      branchId: order.branchId,
+      actorId: actor.id,
+      metadata: { from: order.status, to, trackingNumber: details.trackingNumber ?? null },
+    }, tx);
     if (to === "SHIPPED") await tx.insert(shipments).values({ orderId, carrier: details.carrier?.trim() || order.shippingMethod.name, trackingNumber: details.trackingNumber?.trim() || null, trackingUrl: details.trackingUrl?.trim() || null, shippedAt: new Date() });
-    if (to === "DELIVERED") await tx.update(shipments).set({ deliveredAt: new Date() }).where(eq(shipments.orderId, orderId));
+    if (to === "DELIVERED") {
+      await tx.update(shipments).set({ deliveredAt: new Date() }).where(eq(shipments.orderId, orderId));
+      await awardOrderPointsTx(tx, orderId, actor.id);
+      await processReferralForCompletedOrderTx(tx, orderId, actor.id);
+    }
     const template = STATUS_TEMPLATE[to];
     if (template) await notifyOrder(tx, order, template, { carrier: details.carrier, trackingNumber: details.trackingNumber }, { dedupeKey: `${to}:${orderId}` });
     await audit({ actorId: actor.id, action: "order.status_changed", entityType: "order", entityId: orderId, metadata: { number: order.number, from: order.status, to } }, tx);
@@ -417,6 +448,20 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
     if (decision.approve) {
       await tx.update(refunds).set({ status: "PROCESSED", paymentId: payment?.id ?? refund.paymentId, providerReference, adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date(), financialStatus: "PROCESSED", physicalStatus: decision.restock ? "RECEIVED" : "NOT_REQUIRED" }).where(eq(refunds.id, refundId));
       await postRefundFinancialsTx(tx, { refund: { ...refund, paymentId: payment?.id ?? refund.paymentId, status: "PROCESSED" }, order, actorId: actor.id });
+      await reverseOrderPointsForRefundTx(tx, { orderId: order.id, refundId, actorId: actor.id, refundAmount: refund.amount });
+      await recordCustomerActivityForIdentity({
+        userId: order.userId,
+        email: order.email,
+        phone: order.phone,
+        type: "REFUND",
+        title: `Refund processed for ${order.number}`,
+        description: `${refund.amount} ${order.currency} minor units · ${decision.note?.trim() || refund.reason}`,
+        entityType: "refund",
+        entityId: refundId,
+        branchId: order.branchId,
+        actorId: actor.id,
+        metadata: { refundId, amount: refund.amount, currency: order.currency, restocked: Boolean(decision.restock) },
+      }, tx);
       const fullRefund = payment && refund.amount >= payment.amount && payment.status === "SUCCESS";
       if (fullRefund) await tx.update(payments).set({ status: "REFUNDED" }).where(eq(payments.id, payment.id));
       // Move the order to REFUNDED when refunding an eligible or refund-requested order.

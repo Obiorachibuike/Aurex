@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { abandonedCarts, cartRecoveryEvents, carts } from "@/db/schema";
 import { cookieOptions } from "@/lib/cookies";
@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
 /** Signed-in email/WhatsApp recovery links are single-use analytics tokens, not authentication bypasses. */
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("token") ?? "";
-  const [event] = await db.select().from(cartRecoveryEvents).where(eq(cartRecoveryEvents.token, token)).limit(1);
+  const tokenHash = sha256(token);
+  const [event] = await db.select().from(cartRecoveryEvents).where(sql`${cartRecoveryEvents.token} in (${tokenHash}, ${token})`).limit(1);
   if (!event) return NextResponse.redirect(new URL("/cart?recovery=invalid", req.url));
   if (event.status === "EXPIRED" || event.status === "STOPPED") return NextResponse.redirect(new URL("/cart?recovery=expired", req.url));
   const [abandoned] = await db.select().from(abandonedCarts).where(eq(abandonedCarts.id, event.abandonedCartId)).limit(1);

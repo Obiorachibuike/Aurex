@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { submitReviewAction } from "@/actions/account";
+import { askProductQuestionAction } from "@/actions/product-questions";
 import { OpenChatButton } from "@/components/store/chat-widget";
 import { ProductGrid } from "@/components/store/product-card";
 import { Gallery, PurchasePanel } from "@/components/store/purchase-panel";
@@ -16,6 +17,7 @@ import { getViewer } from "@/lib/viewer";
 import { hasPermission } from "@/services/auth";
 import { wishlistProductIds } from "@/services/account";
 import { getProductDetail, getProductReviews, getRelatedProducts } from "@/services/catalog";
+import { listProductQuestions } from "@/services/product-questions";
 import { RETAIL_CONTEXT } from "@/services/pricing";
 import { getSetting } from "@/services/settings";
 import { getStorefrontMoney } from "@/services/display-money";
@@ -50,7 +52,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   ]);
   if (!product || (!pub && !staffPreview)) notFound();
   const isPreview = staffPreview && product.status !== "ACTIVE";
-  const [reviews, related, wishlist] = await Promise.all([getProductReviews(product.id), getRelatedProducts(product, pricing), user ? wishlistProductIds(user.id) : Promise.resolve([] as string[])]);
+  const [reviews, related, wishlist, questions] = await Promise.all([getProductReviews(product.id), getRelatedProducts(product, pricing), user ? wishlistProductIds(user.id) : Promise.resolve([] as string[]), listProductQuestions(product.id)]);
   const waNumber = (store.whatsapp || store.supportPhone || "").replace(/[^\d]/g, "").replace(/^0/, "234");
   const waText = encodeURIComponent(`Hi AVALON, I'm interested in "${product.name}" (${env.appUrl}/products/${product.slug}). Is it available and compatible with my device?`);
   const waUrl = waNumber ? `https://wa.me/${waNumber}?text=${waText}` : null;
@@ -167,7 +169,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </section>
 
           <ul className="mt-5 grid gap-3 text-sm text-muted sm:grid-cols-3">
-            <li className="flex items-start gap-2.5"><Truck className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>Lagos in 1–2 days, nationwide delivery. <Link href="/policies/shipping" className="link">Details</Link></span></li>
+            <li className="flex items-start gap-2.5"><Truck className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>Available delivery methods, fees and estimates are calculated for your destination at checkout. <Link href="/policies/shipping" className="link">Delivery policy</Link></span></li>
             <li className="flex items-start gap-2.5"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>{product.warrantyMonths > 0 ? `${product.warrantyMonths}-month warranty.` : "Tested before dispatch."} <Link href="/policies/warranty" className="link">Policy</Link></span></li>
             <li className="flex items-start gap-2.5"><RefreshCcw className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden /><span>Fair returns. <Link href="/policies/returns" className="link">How it works</Link></span></li>
           </ul>
@@ -255,6 +257,43 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 <Link href={`/login?next=/products/${product.slug}`} className="link">Sign in</Link> to review this product.
               </p>
             )}
+          </div>
+        </div>
+      </section>
+
+      <section id="questions" className="mt-14 scroll-mt-40" aria-labelledby="qa-h">
+        <h2 id="qa-h" className="text-xl font-semibold">Questions &amp; answers</h2>
+        <div className="mt-5 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <div>
+            {questions.length ? (
+              <ul className="space-y-4">
+                {questions.map((question) => (
+                  <li key={question.id} className="card p-5">
+                    <p className="font-medium">{question.question}</p>
+                    <p className="mt-1 text-xs text-faint">{question.authorName}{question.isVerifiedPurchase ? <span className="text-success"> · Verified purchase</span> : null} · {formatDate(question.createdAt)}</p>
+                    {question.answer ? (
+                      <div className="mt-3 rounded-lg border border-line p-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gold-bright">AVALON answer</p>
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted">{question.answer}</p>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="panel p-5 text-sm text-muted">No questions have been answered yet. Ask below and we will publish the answer after review.</p>
+            )}
+          </div>
+          <div className="panel h-fit p-5">
+            <h3 className="font-semibold">Ask about this product</h3>
+            <ActionForm action={askProductQuestionAction} resetOnSuccess className="mt-4 space-y-4">
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="slug" value={product.slug} />
+              {!user ? <div><label htmlFor="qa-name" className="label">Your name</label><input id="qa-name" name="authorName" required minLength={2} className="input" /></div> : null}
+              {!user ? <div><label htmlFor="qa-email" className="label">Email</label><input id="qa-email" name="email" type="email" required className="input" /><p className="mt-1 text-xs text-faint">Used only to notify you about this question.</p></div> : null}
+              <div><label htmlFor="qa-question" className="label">Question</label><textarea id="qa-question" name="question" required minLength={10} maxLength={1500} className="input" placeholder="Compatibility, installation, warranty or availability" /></div>
+              <SubmitButton>Submit question</SubmitButton>
+            </ActionForm>
           </div>
         </div>
       </section>

@@ -554,6 +554,12 @@ export const env = {
     get appSecret() { return process.env.WHATSAPP_APP_SECRET?.trim() ?? ""; },
     get verifyToken() { return process.env.WHATSAPP_VERIFY_TOKEN?.trim() ?? ""; },
   },
+  openwa: {
+    get baseUrl() { return process.env.OPENWA_BASE_URL?.trim() ?? ""; },
+    get apiKey() { return process.env.OPENWA_API_KEY?.trim() ?? ""; },
+    get sessionId() { return process.env.OPENWA_SESSION_ID?.trim() ?? ""; },
+    get webhookSecret() { return process.env.OPENWA_WEBHOOK_SECRET?.trim() ?? ""; },
+  },
   cloudinary: {
     get cloudName() { return process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? ""; },
     get apiKey() { return process.env.CLOUDINARY_API_KEY?.trim() ?? ""; },

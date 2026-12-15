@@ -4,8 +4,7 @@ import {
   AlertTriangle, ArrowLeftRight, BarChart3, Bell, Bot, Boxes, Building2, ChevronLeft, ChevronRight, ClipboardList, Clock,
   CreditCard, ExternalLink, FileText, FolderTree, History, Landmark, LayoutDashboard, LifeBuoy, Lock, LogOut, Menu,
   Package, Percent, PlusCircle, Receipt, RotateCcw, Search, Settings, ShieldCheck, ShoppingCart, Store, Tags,
-  Timer, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X,
-} from "lucide-react";
+  Timer, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X, MessageSquare } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -45,6 +44,8 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/products/new", label: "Add New Product", permission: "products.manage", icon: PlusCircle },
         { href: "/admin/catalog", label: "Categories & Brands", permission: "products.manage", icon: FolderTree },
         { href: "/admin/products/import", label: "Bulk Product Import", permission: "products.manage", icon: Upload },
+        { href: "/admin/product-requests", label: "Product Requests", permission: "products.manage", icon: ClipboardList },
+        { href: "/admin/questions", label: "Product Q&A", permission: "marketing.manage", icon: MessageSquare },
         { href: "/admin/inventory", label: "Barcode Management", permission: "inventory.manage", icon: Receipt },
       ],
     },
@@ -90,6 +91,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/settings", label: "Store Management", permission: "settings.manage", icon: Store },
         { href: "/admin/suppliers", label: "Suppliers", permission: "procurement.manage", icon: Truck },
         { href: "/admin/purchase-orders", label: "Purchase Orders", permission: "procurement.manage", icon: ClipboardList },
+        { href: "/admin/requisitions", label: "Purchase Requisitions", permission: "procurement.manage", icon: FileText },
         { href: "/admin/receiving", label: "Goods Received", permission: "goods.receive", icon: Package },
         { href: "/admin/supplier-invoices", label: "Supplier Invoices", permission: "finance.view", icon: FileText },
       ],
@@ -101,6 +103,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/finance", label: "Financial Dashboard", permission: "finance.view", icon: Wallet },
         { href: "/admin/ledger", label: "General Ledger", permission: "finance.view", icon: Landmark },
         { href: "/admin/receivables", label: "Receivables", permission: "customers.view", icon: Users },
+        { href: "/admin/credit", label: "Customer Credit", permission: "customer_finance.view", icon: CreditCard },
         { href: "/admin/finance/customers", label: "Customer Debt Ledger", permission: "customer_finance.view", icon: Users },
         { href: "/admin/supplier-invoices", label: "Payables", permission: "finance.view", icon: FileText },
         { href: "/admin/payments", label: "Payments", permission: "payments.manage", icon: CreditCard },
@@ -112,6 +115,8 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
       title: "Marketing",
       items: [
         { href: "/admin/crm", label: "CRM & Automation", permission: "marketing.view", icon: Users },
+        { href: "/admin/crm/contacts", label: "Customer Directory", permission: "customers.view", icon: Users },
+        { href: "/admin/loyalty", label: "Loyalty & Referrals", permission: "customers.view", icon: Tags },
         { href: "/admin/whatsapp", label: "WhatsApp Commerce", permission: "whatsapp.view", icon: Bot },
         { href: "/admin/marketing", label: "Discounts", permission: "marketing.manage", icon: Percent },
         { href: "/admin/marketing", label: "Promotions", permission: "marketing.manage", icon: TrendingUp },

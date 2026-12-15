@@ -37,6 +37,7 @@ import {
   createPurchaseOrder,
   createSupplier,
   linkSupplierProduct,
+  matchSupplierInvoice,
   receiveGoods,
   recordSupplierInvoice,
   recordSupplierPayment,
@@ -372,6 +373,31 @@ export async function recordSupplierInvoiceAction(_p: S, fd: FormData): Promise<
       return { message: `Supplier invoice ${row.number} recorded.`, data: row };
     },
     { scope: "supplier_invoice.record", audience: "admin" },
+  );
+}
+
+export async function matchSupplierInvoiceAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requirePermission("finance.manage");
+      const row = await matchSupplierInvoice(str(fd, "id"), actor.id);
+      revalidateAll("/admin/supplier-invoices", "/admin/finance");
+      return { message: `Invoice ${row.number} match: ${row.matchStatus.toLowerCase().replace(/_/g, " ")}.`, data: row };
+    },
+    { scope: "supplier_invoice.match", audience: "admin" },
+  );
+}
+
+export async function overrideSupplierInvoiceMatchAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(
+    async () => {
+      const actor = await requireAnyPermission("finance.manage", "procurement.approve");
+      const note = str(fd, "note");
+      const row = await matchSupplierInvoice(str(fd, "id"), actor.id, { override: true, note });
+      revalidateAll("/admin/supplier-invoices", "/admin/finance");
+      return { message: `Invoice ${row.number} variance override recorded.`, data: row };
+    },
+    { scope: "supplier_invoice.match_override", audience: "admin" },
   );
 }
 

@@ -12,7 +12,7 @@ import { applyForWholesale, createSupportTicket, deleteAddress, saveAddress, sub
 export async function updateProfileAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async () => {
     const user = await requireUserAction();
-    await updateProfile(user.id, { name: str(fd, "name"), phone: str(fd, "phone"), marketingOptIn: bool(fd, "marketingOptIn"), orderUpdatesByEmail: bool(fd, "orderUpdatesByEmail"), primaryDevice: optStr(fd, "primaryDevice") });
+    await updateProfile(user.id, { name: str(fd, "name"), phone: str(fd, "phone"), marketingOptIn: bool(fd, "marketingOptIn"), whatsappOptIn: bool(fd, "whatsappOptIn"), orderUpdatesByEmail: bool(fd, "orderUpdatesByEmail"), primaryDevice: optStr(fd, "primaryDevice"), dateOfBirth: optStr(fd, "dateOfBirth") });
     revalidatePath("/account", "layout");
     return { message: "Profile saved" };
   });

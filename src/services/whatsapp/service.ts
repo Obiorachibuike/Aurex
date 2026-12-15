@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import { whatsappAccounts, whatsappConsents, whatsappConversations, whatsappMessages, whatsappTemplates, whatsappWebhookEvents } from "@/db/schema";
 import { createHmac } from "node:crypto";
-import { safeEqual } from "@/lib/crypto";
+import { randomToken, safeEqual } from "@/lib/crypto";
 import { AppError } from "@/lib/errors";
 import { redactSensitiveText } from "@/lib/errors";
 import { reportError } from "@/lib/monitoring";
@@ -12,20 +12,37 @@ import { getSetting } from "../settings";
 import { encryptWhatsAppSecret, requireWhatsAppAccount, resolveWhatsAppAccount } from "./config";
 import { fetchRemoteTemplates, getWhatsAppHealth, normalizeWhatsAppPhone, sendTemplateMessage, sendTextMessage } from "./client";
 
-export const whatsappAccountSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  phoneNumberId: z.string().trim().min(3).max(80),
-  wabaId: z.string().trim().max(80).optional().or(z.literal("")),
-  displayPhone: z.string().trim().max(40).optional().or(z.literal("")),
-  apiVersion: z.string().trim().max(20).default("v23.0"),
-  webhookVerifyToken: z.string().trim().min(8).max(200),
-  accessToken: z.string().trim().max(1000).optional().or(z.literal("")),
-  appSecret: z.string().trim().max(500).optional().or(z.literal("")),
-  autoReply: z.boolean().optional(),
-  aiAssistant: z.boolean().optional(),
-  welcomeMessage: z.string().trim().max(1000).optional(),
-  businessHours: z.string().trim().max(200).optional(),
-});
+export const whatsappAccountSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    provider: z.enum(["META", "OPENWA"]).default("META"),
+    phoneNumberId: z.string().trim().max(80).optional().or(z.literal("")),
+    wabaId: z.string().trim().max(80).optional().or(z.literal("")),
+    displayPhone: z.string().trim().max(40).optional().or(z.literal("")),
+    apiVersion: z.string().trim().max(20).default("v23.0"),
+    webhookVerifyToken: z.string().trim().max(200).optional().or(z.literal("")),
+    accessToken: z.string().trim().max(1000).optional().or(z.literal("")),
+    appSecret: z.string().trim().max(500).optional().or(z.literal("")),
+    /** OpenWA gateway base URL ending in /api; no username, password or API key belongs in this URL. */
+    baseUrl: z.string().trim().url().max(500).optional().or(z.literal("")),
+    sessionId: z.string().trim().max(120).optional().or(z.literal("")),
+    apiKey: z.string().trim().max(1000).optional().or(z.literal("")),
+    webhookSecret: z.string().trim().max(500).optional().or(z.literal("")),
+    autoReply: z.boolean().optional(),
+    aiAssistant: z.boolean().optional(),
+    welcomeMessage: z.string().trim().max(1000).optional(),
+    businessHours: z.string().trim().max(200).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.provider === "META") {
+      if (!value.phoneNumberId?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["phoneNumberId"], message: "Meta Cloud API requires a phone number ID." });
+      if (!value.webhookVerifyToken || value.webhookVerifyToken.trim().length < 8) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["webhookVerifyToken"], message: "Meta Cloud API requires a webhook verify token of at least 8 characters." });
+    }
+    if (value.provider === "OPENWA") {
+      if (!value.baseUrl?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["baseUrl"], message: "OpenWA base URL is required." });
+      if (!value.sessionId?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["sessionId"], message: "OpenWA session ID is required." });
+    }
+  });
 
 export type WebhookProcessResult = { received: boolean; ignored?: boolean; eventKey?: string; error?: string };
 
@@ -40,17 +57,29 @@ function hashPhone(raw: string): string {
 
 export async function createWhatsAppAccount(raw: unknown, actorId: string | null) {
   const v = whatsappAccountSchema.parse(raw);
+  const openwa = v.provider === "OPENWA";
+  const phoneNumberId = openwa ? `openwa:${v.sessionId!.trim()}` : v.phoneNumberId!.trim();
+  if (openwa && v.baseUrl) {
+    let parsed: URL;
+    try { parsed = new URL(v.baseUrl); } catch { throw new AppError("OpenWA base URL is invalid.", "OPENWA_URL_INVALID", 400); }
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new AppError("OpenWA base URL must be an HTTP(S) URL without embedded credentials.", "OPENWA_URL_INVALID", 400);
+  }
   const [row] = await db
     .insert(whatsappAccounts)
     .values({
       name: v.name,
-      phoneNumberId: v.phoneNumberId,
+      provider: v.provider,
+      phoneNumberId,
       wabaId: v.wabaId || null,
       displayPhone: v.displayPhone || null,
       apiVersion: v.apiVersion,
-      webhookVerifyToken: v.webhookVerifyToken,
-      accessTokenEncrypted: v.accessToken ? encryptWhatsAppSecret(v.accessToken) : null,
-      appSecretEncrypted: v.appSecret ? encryptWhatsAppSecret(v.appSecret) : null,
+      webhookVerifyToken: openwa ? (v.webhookVerifyToken || `openwa-${randomToken(16)}`) : v.webhookVerifyToken!,
+      baseUrl: v.baseUrl || null,
+      sessionId: v.sessionId || null,
+      apiKeyEncrypted: openwa && v.apiKey ? encryptWhatsAppSecret(v.apiKey) : null,
+      webhookSecretEncrypted: openwa && v.webhookSecret ? encryptWhatsAppSecret(v.webhookSecret) : null,
+      accessTokenEncrypted: !openwa && v.accessToken ? encryptWhatsAppSecret(v.accessToken) : null,
+      appSecretEncrypted: !openwa && v.appSecret ? encryptWhatsAppSecret(v.appSecret) : null,
       settings: { autoReply: v.autoReply ?? true, aiAssistant: v.aiAssistant ?? false, welcomeMessage: v.welcomeMessage, businessHours: v.businessHours },
       createdBy: actorId,
     })
@@ -58,17 +87,22 @@ export async function createWhatsAppAccount(raw: unknown, actorId: string | null
       target: whatsappAccounts.phoneNumberId,
       set: {
         name: v.name,
+        provider: v.provider,
         wabaId: v.wabaId || null,
         displayPhone: v.displayPhone || null,
         apiVersion: v.apiVersion,
-        webhookVerifyToken: v.webhookVerifyToken,
-        ...(v.accessToken ? { accessTokenEncrypted: encryptWhatsAppSecret(v.accessToken) } : {}),
-        ...(v.appSecret ? { appSecretEncrypted: encryptWhatsAppSecret(v.appSecret) } : {}),
+        webhookVerifyToken: openwa ? (v.webhookVerifyToken || `openwa-${randomToken(16)}`) : v.webhookVerifyToken!,
+        baseUrl: v.baseUrl || null,
+        sessionId: v.sessionId || null,
+        ...(openwa && v.apiKey ? { apiKeyEncrypted: encryptWhatsAppSecret(v.apiKey) } : {}),
+        ...(openwa && v.webhookSecret ? { webhookSecretEncrypted: encryptWhatsAppSecret(v.webhookSecret) } : {}),
+        ...(!openwa && v.accessToken ? { accessTokenEncrypted: encryptWhatsAppSecret(v.accessToken) } : {}),
+        ...(!openwa && v.appSecret ? { appSecretEncrypted: encryptWhatsAppSecret(v.appSecret) } : {}),
         settings: { autoReply: v.autoReply ?? true, aiAssistant: v.aiAssistant ?? false, welcomeMessage: v.welcomeMessage, businessHours: v.businessHours },
       },
     })
     .returning();
-  await audit({ actorId, action: "whatsapp.account_saved", entityType: "whatsapp_account", entityId: row!.id, metadata: { phoneNumberId: v.phoneNumberId, hasToken: !!v.accessToken, hasAppSecret: !!v.appSecret } });
+  await audit({ actorId, action: "whatsapp.account_saved", entityType: "whatsapp_account", entityId: row!.id, metadata: { provider: v.provider, phoneNumberId, hasToken: Boolean(v.accessToken), hasApiKey: Boolean(v.apiKey), hasWebhookSecret: Boolean(v.webhookSecret) } });
   return { id: row!.id, name: row!.name, phoneNumberId: row!.phoneNumberId, status: row!.status };
 }
 
@@ -77,10 +111,13 @@ export async function listWhatsAppAccounts() {
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    provider: r.provider,
     phoneNumberId: r.phoneNumberId,
     wabaId: r.wabaId,
     displayPhone: r.displayPhone,
     apiVersion: r.apiVersion,
+    baseUrl: r.baseUrl,
+    sessionId: r.sessionId,
     isActive: r.isActive,
     status: r.status,
     lastCheckedAt: r.lastCheckedAt,
@@ -88,7 +125,8 @@ export async function listWhatsAppAccounts() {
     settings: r.settings,
     hasAccessToken: !!r.accessTokenEncrypted,
     hasAppSecret: !!r.appSecretEncrypted,
-    webhookVerifyToken: r.webhookVerifyToken,
+    hasApiKey: !!r.apiKeyEncrypted,
+    hasWebhookSecret: !!r.webhookSecretEncrypted,
   }));
 }
 
@@ -148,10 +186,18 @@ export async function setWhatsAppOptOut(phone: string, optOut: boolean, source: 
 
 export async function setWhatsAppMarketingConsent(phone: string, optIn: boolean, source: "CHECKOUT" | "ACCOUNT" | "ADMIN" | "IMPORT" = "ACCOUNT") {
   const normalized = phoneForStorage(phone);
+  if (!optIn) {
+    // Marketing revocation must not undo a separate STOP/opt-out from service messages.
+    await db
+      .insert(whatsappConsents)
+      .values({ phone: normalized, status: "OPTED_IN", marketingOptIn: false, source })
+      .onConflictDoUpdate({ target: whatsappConsents.phone, set: { marketingOptIn: false, source, updatedAt: new Date() } });
+    return;
+  }
   await db
     .insert(whatsappConsents)
-    .values({ phone: normalized, status: "OPTED_IN", marketingOptIn: optIn, source, optedInAt: new Date() })
-    .onConflictDoUpdate({ target: whatsappConsents.phone, set: { status: "OPTED_IN", marketingOptIn: optIn, source, optedInAt: new Date(), optedOutAt: null, updatedAt: new Date() } });
+    .values({ phone: normalized, status: "OPTED_IN", marketingOptIn: true, source, optedInAt: new Date() })
+    .onConflictDoUpdate({ target: whatsappConsents.phone, set: { status: "OPTED_IN", marketingOptIn: true, source, optedInAt: new Date(), optedOutAt: null, updatedAt: new Date() } });
 }
 
 async function consentFor(phone: string) {
@@ -199,6 +245,96 @@ async function ensureConversation(input: { accountId: string | null; phone: stri
     .values({ accountId: input.accountId, phone, contactName: input.contactName ?? null, customerId: input.customerId ?? null, aiEnabled: true })
     .returning();
   return created!;
+}
+
+export function verifyOpenWAWebhookSignature(rawBody: string, signatureHeader: string | null, secret: string): boolean {
+  if (!signatureHeader || !secret) return false;
+  const given = signatureHeader.replace(/^sha256=/, "");
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  return safeEqual(given, expected);
+}
+
+type OpenWAWebhookPayload = {
+  event?: string;
+  type?: string;
+  sessionId?: string;
+  idempotencyKey?: string;
+  timestamp?: string | number;
+  data?: Record<string, unknown>;
+};
+
+/**
+ * OpenWA signed webhook adapter. Delivery is at-least-once, so idempotencyKey (or the provider
+ * message id) is the deduplication key. Session ids map back to the configured gateway account.
+ */
+export async function processOpenWAWebhook(rawBody: string, signature: string | null): Promise<WebhookProcessResult> {
+  let payload: OpenWAWebhookPayload;
+  try {
+    payload = JSON.parse(rawBody) as OpenWAWebhookPayload;
+  } catch {
+    return { received: false, error: "Invalid JSON" };
+  }
+  const data = (payload.data ?? {}) as Record<string, unknown>;
+  const sessionId = String(payload.sessionId ?? data.sessionId ?? "").trim();
+  if (!sessionId) return { received: false, ignored: true, error: "OpenWA session id is missing" };
+  const [row] = await db.select({ id: whatsappAccounts.id }).from(whatsappAccounts).where(and(eq(whatsappAccounts.provider, "OPENWA"), eq(whatsappAccounts.sessionId, sessionId), eq(whatsappAccounts.isActive, true))).limit(1);
+  if (!row) return { received: false, ignored: true, error: "No matching OpenWA account" };
+  const account = await resolveWhatsAppAccount(row.id);
+  if (!account) return { received: false, ignored: true, error: "OpenWA account is inactive or incomplete" };
+  if (!account.webhookSecret) return { received: false, error: "OpenWA webhook secret is not configured" };
+  if (!verifyOpenWAWebhookSignature(rawBody, signature, account.webhookSecret)) return { received: false, error: "Invalid signature" };
+
+  const event = String(payload.event ?? payload.type ?? "").toLowerCase();
+  const text = String(data.body ?? (data.text as { body?: string } | undefined)?.body ?? data.text ?? data.message ?? "");
+  const rawFrom = String(data.from ?? data.chatId ?? data.sender ?? data.author ?? "");
+  const messageId = String((data.id as { id?: string } | undefined)?.id ?? data.id ?? data.messageId ?? payload.idempotencyKey ?? "");
+  const timestampRaw = data.timestamp ?? payload.timestamp;
+  const timestamp = typeof timestampRaw === "number" ? new Date(timestampRaw < 10_000_000_000 ? timestampRaw * 1000 : timestampRaw) : timestampRaw ? new Date(String(timestampRaw)) : new Date();
+  const idempotency = String(payload.idempotencyKey ?? data.idempotencyKey ?? "");
+
+  if (event.includes("message") && (event.includes("received") || event === "message" || event === "messages.received")) {
+    if (!messageId || !rawFrom) return { received: false, error: "OpenWA message payload is incomplete" };
+    if (rawFrom.includes("@g.us")) return { received: true, ignored: true };
+    const key = idempotency ? `openwa:delivery:${idempotency}` : `openwa:message:${messageId}`;
+    const inserted = await db.insert(whatsappWebhookEvents).values({ eventKey: key, kind: "openwa_message", phoneNumberId: account.phoneNumberId, payload: payload as unknown as Record<string, unknown> }).onConflictDoNothing().returning({ id: whatsappWebhookEvents.id });
+    if (!inserted.length) return { received: true, eventKey: key };
+    try {
+      await handleInboundMessage(account, {
+        id: messageId,
+        from: rawFrom.split("@")[0]!,
+        contactName: (data.senderName ?? data.pushName ?? data.notifyName ?? data.contactName ?? null) as string | null,
+        timestamp: Number.isNaN(timestamp.getTime()) ? new Date() : timestamp,
+        type: String(data.type ?? "text"),
+        text,
+        raw: data,
+      });
+      await db.update(whatsappWebhookEvents).set({ processedAt: new Date(), outcome: "processed" }).where(eq(whatsappWebhookEvents.eventKey, key));
+      return { received: true, eventKey: key };
+    } catch (e) {
+      const message = redactSensitiveText(e instanceof Error ? e.message : "Webhook processing failed").slice(0, 500);
+      await db.update(whatsappWebhookEvents).set({ error: message }).where(eq(whatsappWebhookEvents.eventKey, key));
+      reportError(e, { scope: "whatsapp.openwa.webhook.message", messageId });
+      return { received: true, eventKey: key, error: message };
+    }
+  }
+
+  if (event.includes("ack") || event.includes("receipt") || event.includes("status")) {
+    const ackId = String(data.messageId ?? data.id ?? "");
+    if (!ackId) return { received: true, ignored: true };
+    const key = idempotency ? `openwa:ack:${idempotency}` : `openwa:ack:${ackId}:${String(data.status ?? data.ack ?? "")}`;
+    const inserted = await db.insert(whatsappWebhookEvents).values({ eventKey: key, kind: "openwa_status", phoneNumberId: account.phoneNumberId, payload: payload as unknown as Record<string, unknown> }).onConflictDoNothing().returning({ id: whatsappWebhookEvents.id });
+    if (!inserted.length) return { received: true, eventKey: key };
+    const state = String(data.status ?? data.ack ?? "").toLowerCase();
+    const status = state.includes("read") || state === "3" ? "READ" : state.includes("deliver") || state === "2" ? "DELIVERED" : state.includes("sent") || state === "1" ? "SENT" : null;
+    if (status) {
+      const at = Number.isNaN(timestamp.getTime()) ? new Date() : timestamp;
+      await db.update(whatsappMessages).set({ status, ...(status === "READ" ? { readAt: at } : {}), ...(status === "DELIVERED" ? { deliveredAt: at } : {}), ...(status === "SENT" ? { sentAt: at } : {}) }).where(eq(whatsappMessages.waMessageId, ackId));
+    }
+    await db.update(whatsappWebhookEvents).set({ processedAt: new Date(), outcome: state || "acknowledged" }).where(eq(whatsappWebhookEvents.eventKey, key));
+    return { received: true, eventKey: key };
+  }
+
+  return { received: true, ignored: true };
 }
 
 export async function processWhatsAppWebhook(rawBody: string, signature: string | null): Promise<WebhookProcessResult> {
@@ -527,6 +663,35 @@ export async function updateWhatsAppConversation(id: string, patch: { status?: "
   if (!row) throw new AppError("Conversation not found.", "WHATSAPP_CONVERSATION_NOT_FOUND", 404);
   await audit({ actorId, action: "whatsapp.conversation_updated", entityType: "whatsapp_conversation", entityId: id, metadata: patch });
   return row;
+}
+
+export const whatsappTemplateSchema = z.object({
+  accountId: z.string().uuid(),
+  name: z.string().trim().min(2).max(120).regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and underscores."),
+  language: z.string().trim().min(2).max(20).default("en"),
+  category: z.enum(["MARKETING", "UTILITY", "AUTHENTICATION"]).default("UTILITY"),
+  body: z.string().trim().min(3).max(4000),
+});
+
+/**
+ * OpenWA templates are approved locally before they can be used for business-initiated sends.
+ * Meta templates must come from Meta's template sync; local text is never presented as Meta-approved.
+ */
+export async function saveWhatsAppTemplate(raw: unknown, actorId: string | null) {
+  const v = whatsappTemplateSchema.parse(raw);
+  const [account] = await db.select().from(whatsappAccounts).where(eq(whatsappAccounts.id, v.accountId)).limit(1);
+  if (!account) throw new AppError("WhatsApp account not found.", "WHATSAPP_ACCOUNT_NOT_FOUND", 404);
+  if (account.provider !== "OPENWA") throw new AppError("Meta templates are managed in Meta Business Manager and loaded with template sync.", "WHATSAPP_TEMPLATE_PROVIDER_MANAGED", 409);
+  const [row] = await db
+    .insert(whatsappTemplates)
+    .values({ accountId: account.id, name: v.name, language: v.language, category: v.category, body: v.body, components: [{ type: "BODY", text: v.body }], status: "APPROVED", lastSyncedAt: new Date() })
+    .onConflictDoUpdate({
+      target: [whatsappTemplates.accountId, whatsappTemplates.name, whatsappTemplates.language],
+      set: { category: v.category, body: v.body, components: [{ type: "BODY", text: v.body }], status: "APPROVED", lastSyncedAt: new Date(), updatedAt: new Date() },
+    })
+    .returning();
+  await audit({ actorId, action: "whatsapp.template_saved", entityType: "whatsapp_template", entityId: row!.id, metadata: { accountId: account.id, name: v.name, category: v.category } });
+  return row!;
 }
 
 export async function listWhatsAppTemplates(accountId?: string | null) {

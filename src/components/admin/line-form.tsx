@@ -28,6 +28,10 @@ export function LineForm({
   extraQuantityLabel,
   secondExtra,
   secondExtraLabel,
+  /** Captures batch/lot, serial or IMEI values and expiry per received line. */
+  traceability,
+  /** JSON key for the selected line identifier. Goods receipts use purchaseOrderItemId. */
+  lineIdKey = "variantId",
   children,
   onDone,
 }: {
@@ -42,11 +46,13 @@ export function LineForm({
   extraQuantityLabel?: string;
   secondExtra?: { key: string };
   secondExtraLabel?: string;
+  traceability?: boolean;
+  lineIdKey?: string;
   children?: React.ReactNode;
   onDone?: (state: NonNullable<ActionState>) => void;
 }) {
   const router = useRouter();
-  const [lines, setLines] = useState<{ variantId: string; quantity: number; unitCost: number; extra: number; second: number }[]>([]);
+  const [lines, setLines] = useState<{ variantId: string; quantity: number; unitCost: number; extra: number; second: number; batchNumber: string; serialNumbers: string; expiresAt: string }[]>([]);
   const [state, setState] = useState<ActionState>(null);
   const [pending, start] = useTransition();
 
@@ -54,7 +60,7 @@ export function LineForm({
   const add = (id: string) => {
     if (!id) return;
     const opt = options.find((o) => o.id === id);
-    setLines((prev) => [...prev, { variantId: id, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0 }]);
+    setLines((prev) => [...prev, { variantId: id, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0, batchNumber: "", serialNumbers: "", expiresAt: "" }]);
   };
 
   const subtotal = lines.reduce((s, l) => s + Math.round(l.quantity * l.unitCost * 100), 0);
@@ -68,12 +74,19 @@ export function LineForm({
         ...Object.fromEntries([...fd.entries()].map(([k, v]) => [k, parseScalar(v)])),
         ...extra,
         lines: lines.map((l) => ({
-          variantId: l.variantId,
+          [lineIdKey]: l.variantId,
           quantity: l.quantity,
           ...(extraQuantity ? { received: l.quantity } : {}),
           unitCost: l.unitCost,
           ...(extraQuantity ? { [extraQuantity.key]: l.extra } : {}),
           ...(secondExtra ? { [secondExtra.key]: l.second } : {}),
+          ...(traceability
+            ? {
+                batchNumber: l.batchNumber.trim() || undefined,
+                serialNumbers: l.serialNumbers.split(/[\n,]+/).map((value) => value.trim()).filter(Boolean),
+                expiresAt: l.expiresAt ? new Date(`${l.expiresAt}T00:00:00Z`).toISOString() : undefined,
+              }
+            : {}),
         })),
       }),
     );
@@ -136,6 +149,7 @@ export function LineForm({
                 {!hasExtra ? <th>{unitLabel}</th> : null}
                 {extraQuantity ? <th>{extraQuantityLabel ?? "Extra"}</th> : null}
                 {secondExtra ? <th>{secondExtraLabel ?? "Extra 2"}</th> : null}
+                {traceability ? <th>Batch / serial / expiry</th> : null}
                 {!hasExtra ? <th>Line total</th> : null}
                 <th aria-label="Remove" />
               </tr>
@@ -158,6 +172,15 @@ export function LineForm({
                     ) : null}
                     {secondExtra ? (
                       <td><input type="number" min={0} value={l.second} onChange={(e) => update(i, { second: Number(e.target.value) })} className="input w-24" aria-label={`${secondExtraLabel ?? "extra"} for line ${i + 1}`} /></td>
+                    ) : null}
+                    {traceability ? (
+                      <td className="min-w-64">
+                        <div className="grid gap-1.5">
+                          <input value={l.batchNumber} onChange={(e) => update(i, { batchNumber: e.target.value })} className="input" placeholder="Batch / lot" aria-label={`Batch or lot for line ${i + 1}`} maxLength={60} />
+                          <input value={l.serialNumbers} onChange={(e) => update(i, { serialNumbers: e.target.value })} className="input" placeholder="Serial / IMEI, comma separated" aria-label={`Serial numbers or IMEIs for line ${i + 1}`} />
+                          <input type="date" value={l.expiresAt} onChange={(e) => update(i, { expiresAt: e.target.value })} className="input" aria-label={`Expiry date for line ${i + 1}`} />
+                        </div>
+                      </td>
                     ) : null}
                     {!hasExtra ? <td className="whitespace-nowrap">₦{((l.quantity * l.unitCost * 100) / 100).toLocaleString("en-NG")}</td> : null}
                     <td><button type="button" className="link text-xs" onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}>Remove</button></td>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { recordSupplierInvoiceAction, recordSupplierPaymentAction } from "@/actions/erp";
+import { matchSupplierInvoiceAction, overrideSupplierInvoiceMatchAction, recordSupplierInvoiceAction, recordSupplierPaymentAction } from "@/actions/erp";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { JsonForm, Submit } from "@/components/admin/json-form";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getPayablesSummary, getSupplierStatement } from "@/services/accounting";
-import { listSupplierInvoices, listSupplierPayments, listSuppliers } from "@/services/procurement";
+import { listPurchaseOrders, listSupplierInvoices, listSupplierPayments, listSuppliers } from "@/services/procurement";
 
 export const metadata: Metadata = { title: "Supplier invoices & payables" };
 
@@ -14,11 +14,12 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
   await requireStaffPage("finance.view");
   const sp = await searchParams;
   const status = sp.status ?? "ALL";
-  const [invoices, payments, payables, suppliers] = await Promise.all([
+  const [invoices, payments, payables, suppliers, purchaseOrders] = await Promise.all([
     listSupplierInvoices({ status, limit: 100 }),
     listSupplierPayments(50),
     getPayablesSummary(),
     listSuppliers(),
+    listPurchaseOrders("ALL", 250),
   ]);
 
   const supplierId = sp.supplier && /^[0-9a-f-]{36}$/i.test(sp.supplier) ? sp.supplier : null;
@@ -71,7 +72,7 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
       <Section title="Supplier invoices" className="mb-6">
         <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">
-            <thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Invoice date</th><th>Due date</th><th>Total</th><th>Paid</th><th>Outstanding</th><th>Status</th></tr></thead>
+            <thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Invoice date</th><th>Due date</th><th>Total</th><th>Paid</th><th>Outstanding</th><th>Three-way match</th><th>Status</th><th><span className="sr-only">Match actions</span></th></tr></thead>
             <tbody>
               {invoices.map((i) => (
                 <tr key={i.id}>
@@ -83,10 +84,37 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
                   <td className="text-muted whitespace-nowrap">{formatMoney(i.total)}</td>
                   <td className="text-muted whitespace-nowrap">{formatMoney(i.paidTotal)}</td>
                   <td className="whitespace-nowrap">{formatMoney(i.outstanding)}</td>
+                  <td>
+                    {i.purchaseOrderId ? (
+                      <div className="min-w-44">
+                        <span className={`badge ${i.matchStatus === "MATCHED" ? "badge-green" : i.matchStatus === "VARIANCE" ? "badge-amber" : ""}`}>{i.matchStatus.replace(/_/g, " ")}</span>
+                        <div className="mt-1 text-xs text-muted">Value variance {formatMoney(i.matchVariance)}</div>
+                        {typeof i.matchDetail.quantityVariance === "number" ? <div className="text-xs text-faint">Quantity variance {i.matchDetail.quantityVariance > 0 ? "+" : ""}{i.matchDetail.quantityVariance}</div> : null}
+                        {typeof i.matchDetail.reason === "string" ? <div className="mt-1 max-w-56 text-xs text-faint">{i.matchDetail.reason}</div> : null}
+                      </div>
+                    ) : <span className="text-xs text-faint">Link a purchase order</span>}
+                  </td>
                   <td><span className={`badge ${i.status === "PAID" ? "badge-green" : i.isOverdue ? "" : "badge-gold"}`}>{i.status}{i.isOverdue ? " · OVERDUE" : ""}</span></td>
+                  <td>
+                    <div className="flex min-w-40 flex-col gap-2">
+                      {i.purchaseOrderId ? (
+                        <JsonForm action={matchSupplierInvoiceAction}>
+                          <input type="hidden" name="id" value={i.id} />
+                          <Submit className="btn-sm btn-outline">Run match</Submit>
+                        </JsonForm>
+                      ) : null}
+                      {i.matchStatus === "VARIANCE" ? (
+                        <JsonForm action={overrideSupplierInvoiceMatchAction} className="flex flex-col gap-1">
+                          <input type="hidden" name="id" value={i.id} />
+                          <input name="note" required minLength={5} className="input" placeholder="Override reason" aria-label={`Variance override reason for ${i.number}`} />
+                          <Submit className="btn-sm">Approve variance</Submit>
+                        </JsonForm>
+                      ) : null}
+                    </div>
+                  </td>
                 </tr>
               ))}
-              {!invoices.length ? <tr><td colSpan={9} className="py-8 text-center text-muted">No supplier invoices match this filter.</td></tr> : null}
+              {!invoices.length ? <tr><td colSpan={11} className="py-8 text-center text-muted">No supplier invoices match this filter.</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -130,6 +158,13 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
                 {suppliers.map((s) => <option key={s.id} value={s.id}>{s.businessName ?? s.name}</option>)}
               </select>
             </div>
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="si-po">Purchase order for three-way match</label>
+                <select id="si-po" name="purchaseOrderId" className="input">
+                  <option value="">Not linked — match manually</option>
+                  {purchaseOrders.map((po) => <option key={po.id} value={po.id}>{po.number} · {po.supplierName} · {formatMoney(po.total, po.currency)}</option>)}
+                </select>
+              </div>
             <div><label className="label" htmlFor="si-number">Invoice number *</label><input id="si-number" name="number" required className="input" /></div>
             <div><label className="label" htmlFor="si-subtotal">Subtotal (₦) *</label><input id="si-subtotal" name="subtotal" type="number" min={0} step="0.01" required className="input" /></div>
             <div><label className="label" htmlFor="si-tax">VAT %</label><input id="si-tax" name="taxPercent" type="number" min={0} max={100} step="0.01" className="input" /></div>
@@ -152,6 +187,16 @@ export default async function SupplierInvoicesAdmin({ searchParams }: { searchPa
                 ))}
               </select>
               {!suppliers.some((s) => s.outstandingBalance > 0) ? <p className="mt-1 text-xs text-faint">No supplier has an outstanding balance right now.</p> : null}
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="sp-invoice">Invoice to pay *</label>
+              <select id="sp-invoice" name="invoiceId" required className="input">
+                <option value="">Select an invoice</option>
+                {invoices.filter((invoice) => invoice.outstanding > 0 && invoice.status !== "VOID").map((invoice) => (
+                  <option key={invoice.id} value={invoice.id}>{invoice.number} · {invoice.supplierName} · outstanding {formatMoney(invoice.outstanding)}{invoice.purchaseOrderId ? ` · ${invoice.matchStatus.replace(/_/g, " ")}` : ""}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-faint">The selected invoice must belong to the supplier above. Purchase-order invoices must be matched, or have an approved variance override, before payment.</p>
             </div>
             <div><label className="label" htmlFor="sp-amount">Amount (₦) *</label><input id="sp-amount" name="amountNaira" type="number" min={0.01} step="0.01" required className="input" /></div>
             <div>

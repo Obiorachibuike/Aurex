@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
+import { db, type DbOrTx } from "@/db";
 import {
   branches,
   goodsReceivedItems,
@@ -11,6 +11,7 @@ import {
   purchaseOrders,
   supplierInvoices,
   supplierPayments,
+  supplierPriceHistory,
   supplierProducts,
   suppliers,
   warehouses,
@@ -221,7 +222,8 @@ export async function linkSupplierProduct(raw: unknown, actorId: string | null) 
     .values({ supplierId: v.supplierId, variantId: v.variantId, supplierSku: v.supplierSku || null, unitCost, leadTimeDays: v.leadTimeDays ?? null, isPreferred: v.isPreferred })
     .onConflictDoUpdate({ target: [supplierProducts.supplierId, supplierProducts.variantId], set: { supplierSku: v.supplierSku || null, unitCost, leadTimeDays: v.leadTimeDays ?? null, isPreferred: v.isPreferred } })
     .returning();
-  await audit({ actorId, action: "supplier_product.link", entityType: "supplier_products", entityId: row!.id, metadata: { supplierId: v.supplierId, variantId: v.variantId } });
+  if (unitCost > 0) await db.insert(supplierPriceHistory).values({ supplierId: v.supplierId, variantId: v.variantId, unitCost, currency: "NGN", source: "SUPPLIER_PRODUCT", sourceId: row!.id, actorId });
+  await audit({ actorId, action: "supplier_product.link", entityType: "supplier_products", entityId: row!.id, metadata: { supplierId: v.supplierId, variantId: v.variantId, unitCost } });
   return row!;
 }
 
@@ -247,9 +249,9 @@ export const purchaseOrderSchema = z.object({
   submit: z.boolean().default(false),
 });
 
-export async function createPurchaseOrder(raw: unknown, actorId: string | null) {
+export async function createPurchaseOrderTx(conn: DbOrTx, raw: unknown, actorId: string | null) {
   const v = purchaseOrderSchema.parse(raw);
-  const [supplier] = await db.select({ id: suppliers.id, isActive: suppliers.isActive }).from(suppliers).where(eq(suppliers.id, v.supplierId)).limit(1);
+  const [supplier] = await conn.select({ id: suppliers.id, isActive: suppliers.isActive }).from(suppliers).where(eq(suppliers.id, v.supplierId)).limit(1);
   if (!supplier) throw new AppError("That supplier no longer exists.", "SUPPLIER_NOT_FOUND", 404);
   if (!supplier.isActive) throw new AppError("That supplier is inactive. Reactivate the supplier before raising a purchase order.", "SUPPLIER_INACTIVE", 409);
 
@@ -263,30 +265,37 @@ export async function createPurchaseOrder(raw: unknown, actorId: string | null) 
   const taxTotal = tax.ratePercent > 0 ? (tax.pricesIncludeTax ? Math.round((taxable * tax.ratePercent * 100) / (10000 + tax.ratePercent * 100)) : Math.round((taxable * tax.ratePercent * 100) / 10000)) : 0;
   const total = taxable + (tax.pricesIncludeTax ? 0 : taxTotal);
 
-  return db.transaction(async (tx) => {
-    const [po] = await tx
-      .insert(purchaseOrders)
-      .values({
-        number: docNumber("PO"),
-        supplierId: v.supplierId,
-        warehouseId: v.warehouseId || null,
-        branchId: v.branchId || null,
-        status: v.submit ? "SUBMITTED" : "DRAFT",
-        currency: v.currency.toUpperCase(),
-        subtotal,
-        discountTotal: discount,
-        shippingCost,
-        taxTotal,
-        total,
-        expectedAt: v.expectedAt ? new Date(`${v.expectedAt}T00:00:00+01:00`) : null,
-        notes: v.notes || null,
-        createdBy: actorId,
-      })
-      .returning();
-    await tx.insert(purchaseOrderItems).values(lines.map((l) => ({ purchaseOrderId: po!.id, variantId: l.variantId, quantityOrdered: l.quantity, unitCost: l.unitCost, lineTotal: l.quantity * l.unitCost })));
-    await audit({ actorId, action: v.submit ? "purchase_order.submit" : "purchase_order.draft", entityType: "purchase_order", entityId: po!.id, metadata: { number: po!.number, supplierId: v.supplierId, total, lines: lines.length } }, tx);
-    return po!;
-  });
+  const [po] = await conn
+    .insert(purchaseOrders)
+    .values({
+      number: docNumber("PO"),
+      supplierId: v.supplierId,
+      warehouseId: v.warehouseId || null,
+      branchId: v.branchId || null,
+      status: v.submit ? "SUBMITTED" : "DRAFT",
+      currency: v.currency.toUpperCase(),
+      subtotal,
+      discountTotal: discount,
+      shippingCost,
+      taxTotal,
+      total,
+      expectedAt: v.expectedAt ? new Date(`${v.expectedAt}T00:00:00+01:00`) : null,
+      notes: v.notes || null,
+      createdBy: actorId,
+    })
+    .returning();
+  await conn.insert(purchaseOrderItems).values(lines.map((l) => ({ purchaseOrderId: po!.id, variantId: l.variantId, quantityOrdered: l.quantity, unitCost: l.unitCost, lineTotal: l.quantity * l.unitCost })));
+  for (const line of lines) {
+    if (line.unitCost > 0) {
+      await conn.insert(supplierPriceHistory).values({ supplierId: v.supplierId, variantId: line.variantId, unitCost: line.unitCost, currency: v.currency.toUpperCase(), source: "PURCHASE_ORDER", sourceId: po!.id, actorId });
+    }
+  }
+  await audit({ actorId, action: v.submit ? "purchase_order.submit" : "purchase_order.draft", entityType: "purchase_order", entityId: po!.id, metadata: { number: po!.number, supplierId: v.supplierId, total, lines: lines.length } }, conn);
+  return po!;
+}
+
+export async function createPurchaseOrder(raw: unknown, actorId: string | null) {
+  return db.transaction((tx) => createPurchaseOrderTx(tx, raw, actorId));
 }
 
 export async function listPurchaseOrdersDetailed(status?: string, limit = 100) {
@@ -427,7 +436,7 @@ export const grnSchema = z.object({
  */
 export async function receiveGoods(raw: unknown, actorId: string | null) {
   const v = grnSchema.parse(raw);
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [po] = await tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, v.purchaseOrderId)).for("update").limit(1);
     if (!po) throw new AppError("That purchase order no longer exists.", "PURCHASE_ORDER_NOT_FOUND", 404);
     if (!["SUBMITTED", "APPROVED", "PARTIALLY_RECEIVED"].includes(po.status)) {
@@ -588,6 +597,8 @@ export async function receiveGoods(raw: unknown, actorId: string | null) {
     );
     return { grn: grn!, receivedUnits, damagedUnits, receivedValue, invoice, purchaseOrderStatus: nextStatus };
   });
+  if (result.invoice) await matchSupplierInvoice(result.invoice.id, actorId);
+  return result;
 }
 
 export async function listGoodsReceivedNotes(limit = 50) {
@@ -632,7 +643,7 @@ export async function recordSupplierInvoice(raw: unknown, actorId: string | null
   const v = supplierInvoiceSchema.parse(raw);
   const subtotal = Math.round(v.subtotal * 100);
   const taxTotal = Math.round((subtotal * Math.round(v.taxPercent * 100)) / 10000);
-  return db.transaction(async (tx) => {
+  const row = await db.transaction(async (tx) => {
     const [dupe] = await tx.select({ id: supplierInvoices.id }).from(supplierInvoices).where(and(eq(supplierInvoices.supplierId, v.supplierId), sql`lower(${supplierInvoices.number}) = lower(${v.number})`)).limit(1);
     if (dupe) throw new AppError(`Invoice "${v.number}" has already been recorded for this supplier.`, "SUPPLIER_INVOICE_DUPLICATE", 409);
     const [row] = await tx
@@ -655,6 +666,8 @@ export async function recordSupplierInvoice(raw: unknown, actorId: string | null
     await audit({ actorId, action: "supplier_invoice.record", entityType: "supplier_invoices", entityId: row!.id, metadata: { number: v.number, total: row!.total } }, tx);
     return row!;
   });
+  if (row.purchaseOrderId) await matchSupplierInvoice(row.id, actorId);
+  return row;
 }
 
 export const supplierPaymentSchema = z.object({
@@ -692,6 +705,9 @@ export async function recordSupplierPayment(raw: unknown, actorId: string | null
     if (!invoice) throw new AppError("That invoice does not belong to this supplier.", "SUPPLIER_INVOICE_MISMATCH", 400);
     if (invoice.status === "VOID") throw new AppError("That invoice is void and cannot be paid.", "SUPPLIER_INVOICE_VOID", 409);
     if (invoice.status === "PAID") throw new AppError("That invoice is already fully paid.", "SUPPLIER_INVOICE_SETTLED", 409);
+    if (invoice.purchaseOrderId && !["MATCHED", "APPROVED_OVERRIDE"].includes(invoice.matchStatus)) {
+      throw new AppError("This invoice has not passed three-way matching. Re-run matching after goods are received or record an authorised variance override.", "SUPPLIER_INVOICE_NOT_MATCHED", 409);
+    }
     if (invoice.paidTotal + amount > invoice.total) {
       throw new AppError(
         `This payment would overpay the invoice by ₦${((invoice.paidTotal + amount - invoice.total) / 100).toFixed(2)}. Only ₦${((invoice.total - invoice.paidTotal) / 100).toFixed(2)} is outstanding.`,
@@ -735,7 +751,12 @@ export async function listSupplierInvoices(opts: { status?: string; supplierId?:
       total: supplierInvoices.total,
       paidTotal: supplierInvoices.paidTotal,
       outstanding: sql<number>`(${supplierInvoices.total} - ${supplierInvoices.paidTotal})::int`,
+      matchStatus: supplierInvoices.matchStatus,
+      matchVariance: supplierInvoices.matchVariance,
+      matchDetail: supplierInvoices.matchDetail,
+      matchedAt: supplierInvoices.matchedAt,
       supplierName: suppliers.name,
+      purchaseOrderId: supplierInvoices.purchaseOrderId,
       purchaseOrderNumber: purchaseOrders.number,
       isOverdue: sql<boolean>`(${supplierInvoices.status} in ('OPEN', 'PARTIAL') and ${supplierInvoices.dueDate} is not null and ${supplierInvoices.dueDate} < now())`,
     })
@@ -766,6 +787,95 @@ export async function listSupplierPayments(limit = 100) {
     .leftJoin(sql`users u`, sql`u.id = ${supplierPayments.recordedBy}`)
     .orderBy(desc(supplierPayments.paidAt))
     .limit(Math.min(Math.max(limit, 1), 500));
+}
+
+/* ─────────────────────────── Supplier invoice matching ─────────────────────────── */
+
+/**
+ * Recomputes the three-way match from evidence: purchase order, posted goods receipts and the
+ * supplier invoice. A variance never changes money by itself; it blocks payment until the
+ * supplier document is corrected or an authorised override is recorded.
+ */
+export async function matchSupplierInvoice(invoiceId: string, actorId: string | null, opts: { override?: boolean; note?: string } = {}) {
+  return db.transaction(async (tx) => {
+    const [invoice] = await tx.select().from(supplierInvoices).where(eq(supplierInvoices.id, invoiceId)).for("update").limit(1);
+    if (!invoice) throw new AppError("Supplier invoice not found.", "SUPPLIER_INVOICE_NOT_FOUND", 404);
+    if (opts.override && !opts.note?.trim()) throw new AppError("Record why the variance is being approved.", "MATCH_OVERRIDE_NOTE_REQUIRED", 400);
+
+    let status: "UNMATCHED" | "MATCHED" | "VARIANCE" | "APPROVED_OVERRIDE" = "UNMATCHED";
+    let variance = 0;
+    const detail: Record<string, unknown> = { invoiceSubtotal: invoice.subtotal, invoiceTotal: invoice.total };
+    if (invoice.purchaseOrderId) {
+      const [po] = await tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, invoice.purchaseOrderId)).limit(1);
+      const received = await tx
+        .select({
+          value: sql<number>`coalesce(sum(${goodsReceivedItems.quantityReceived} * ${goodsReceivedItems.unitCost}), 0)::bigint`,
+          units: sql<number>`coalesce(sum(${goodsReceivedItems.quantityReceived}), 0)::int`,
+          damaged: sql<number>`coalesce(sum(${goodsReceivedItems.quantityDamaged}), 0)::int`,
+          missing: sql<number>`coalesce(sum(${goodsReceivedItems.quantityMissing}), 0)::int`,
+          receipts: sql<number>`count(distinct ${goodsReceivedItems.grnId})::int`,
+        })
+        .from(goodsReceivedItems)
+        .where(sql`${goodsReceivedItems.grnId} in (select id from goods_received_notes where purchase_order_id = ${invoice.purchaseOrderId})`);
+      const [ordered] = await tx
+        .select({ units: sql<number>`coalesce(sum(${purchaseOrderItems.quantityOrdered}), 0)::int` })
+        .from(purchaseOrderItems)
+        .where(eq(purchaseOrderItems.purchaseOrderId, invoice.purchaseOrderId));
+      const receivedValue = Number(received[0]?.value ?? 0);
+      const receivedUnits = Number(received[0]?.units ?? 0);
+      const orderedUnits = Number(ordered?.units ?? 0);
+      const quantityVariance = receivedUnits - orderedUnits;
+      variance = invoice.subtotal - receivedValue;
+      detail.purchaseOrder = po?.number ?? null;
+      detail.purchaseOrderTotal = po?.total ?? null;
+      detail.receivedValue = receivedValue;
+      detail.orderedUnits = orderedUnits;
+      detail.receivedUnits = receivedUnits;
+      detail.damagedUnits = Number(received[0]?.damaged ?? 0);
+      detail.missingUnits = Number(received[0]?.missing ?? 0);
+      detail.quantityVariance = quantityVariance;
+      detail.valueVariance = variance;
+      detail.goodsReceipts = Number(received[0]?.receipts ?? 0);
+      detail.variance = variance;
+      if (!Number(received[0]?.receipts ?? 0)) detail.reason = "No posted goods receipt exists for this purchase order.";
+      else if (variance !== 0) detail.reason = variance > 0 ? "Invoice exceeds the value of goods received." : "Invoice is below the value of goods received.";
+      else if (quantityVariance !== 0) detail.reason = `Invoice value agrees with the posted receipt. ${Math.abs(quantityVariance)} unit(s) ${quantityVariance > 0 ? "more" : "fewer"} were received than ordered; the remaining quantity stays open.`;
+      else detail.reason = "Invoice subtotal and received quantity agree with the purchase order.";
+      // A partial receipt can be invoiced for exactly what arrived; the open quantity remains
+      // visible without falsely rejecting a correctly valued partial invoice.
+      status = Number(received[0]?.receipts ?? 0) > 0 && variance === 0 ? "MATCHED" : "VARIANCE";
+      // Record the supplier's invoiced unit economics against the received PO lines.
+      if (po) {
+        const poLines = await tx.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, po.id));
+        for (const line of poLines) {
+          await tx.insert(supplierPriceHistory).values({ supplierId: invoice.supplierId, variantId: line.variantId, unitCost: line.unitCost, currency: invoice.currency, source: "SUPPLIER_INVOICE", sourceId: invoice.id, actorId });
+        }
+      }
+    } else {
+      detail.reason = "No purchase order is linked. Match manually or attach the source purchase order.";
+    }
+    if (opts.override) {
+      status = "APPROVED_OVERRIDE";
+      detail.overrideNote = opts.note!.trim();
+    }
+    const [updated] = await tx
+      .update(supplierInvoices)
+      .set({ matchStatus: status, matchVariance: variance, matchDetail: detail, matchedAt: new Date(), matchedBy: actorId, updatedAt: new Date() })
+      .where(eq(supplierInvoices.id, invoiceId))
+      .returning();
+    await audit({ actorId, action: opts.override ? "supplier_invoice.match_override" : "supplier_invoice.match", entityType: "supplier_invoices", entityId: invoiceId, metadata: { matchStatus: status, variance, note: opts.note ?? null } }, tx);
+    return updated!;
+  });
+}
+
+export async function getSupplierPriceHistory(variantId: string, limit = 50) {
+  return db
+    .select({ id: supplierPriceHistory.id, supplierId: supplierPriceHistory.supplierId, supplierName: suppliers.name, unitCost: supplierPriceHistory.unitCost, currency: supplierPriceHistory.currency, source: supplierPriceHistory.source, sourceId: supplierPriceHistory.sourceId, recordedAt: supplierPriceHistory.recordedAt })
+    .from(supplierPriceHistory)
+    .innerJoin(suppliers, eq(suppliers.id, supplierPriceHistory.supplierId))
+    .where(eq(supplierPriceHistory.variantId, variantId))
+    .orderBy(desc(supplierPriceHistory.recordedAt))
+    .limit(Math.min(Math.max(limit, 1), 200));
 }
 
 /* ─────────────────────────── Procurement reporting ─────────────────────────── */

@@ -61,6 +61,8 @@ export default async function ReceivingAdmin({ searchParams }: { searchParams: P
               extraQuantityLabel="Damaged"
               secondExtra={{ key: "missing" }}
               secondExtraLabel="Missing"
+              traceability
+              lineIdKey="purchaseOrderItemId"
               options={active.items
                 .filter((i) => i.quantityOrdered - i.quantityReceived - i.quantityDamaged > 0)
                 .map((i) => ({

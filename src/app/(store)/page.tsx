@@ -124,7 +124,7 @@ export default async function HomePage() {
           {[
             [PackageCheck, "Tested before dispatch", "Every part is quality-checked"],
             [ShieldCheck, "Warranty included", "Clear cover on eligible parts"],
-            [Truck, "Fast delivery", "Lagos 1–2 days · nationwide"],
+            [Truck, "Delivery options", "Configured rates and estimates shown at checkout"],
             [RefreshCcw, "Easy returns", "Simple, fair return policy"],
           ].map(([Icon, title, sub]) => {
             const I = Icon as ComponentType<{ className?: string }>;
