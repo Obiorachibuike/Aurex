@@ -8,6 +8,7 @@ import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/utils";
 import { listProductsAdmin } from "@/services/admin-catalog";
+import { ProductExport } from "@/components/admin/product-export";
 
 export const metadata: Metadata = { title: "Products" };
 const STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
@@ -25,6 +26,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         description={`${res.total} product(s)`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <ProductExport query={new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { status } : {}) }).toString()} />
             <Link href="/admin/products/import" className="btn btn-outline" data-testid="bulk-import">
               <Upload className="size-4" aria-hidden /> Bulk import
             </Link>
