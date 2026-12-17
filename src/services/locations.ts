@@ -392,6 +392,7 @@ export async function listVariantOptions(limit = 2000) {
   const rows = await db
     .select({
       id: productVariants.id,
+      productId: productVariants.productId,
       sku: productVariants.sku,
       name: productVariants.name,
       productName: sql<string>`p.name`,

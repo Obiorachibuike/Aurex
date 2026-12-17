@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { saveNotificationSettingsAction, savePaymentSettingsAction, saveStoreSettingsAction } from "@/actions/admin";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { ThemePreferencePicker } from "@/components/theme/theme-switcher";
+import { BrandingLogoField } from "@/components/admin/branding-logo-field";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
@@ -28,7 +29,7 @@ function Check({ ok, label, detail }: { ok: boolean; label: string; detail: stri
 }
 
 export default async function SettingsAdmin() {
-  await requireStaffPage("settings.manage");
+  const user = await requireStaffPage("settings.manage");
   const [s, sent, health] = await Promise.all([
     getAllSettings(),
     listNotifications(25),
@@ -104,7 +105,7 @@ export default async function SettingsAdmin() {
           <ActionForm action={saveStoreSettingsAction} className="grid gap-3 p-5 sm:grid-cols-2">
             {text("name", "Store name")}{text("tagline", "Tagline")}{text("legalName", "Legal name")}{text("supportEmail", "Support email", "email")}{text("supportPhone", "Support phone")}{text("whatsapp", "WhatsApp number")}
             <div className="sm:col-span-2">{text("address", "Business address")}</div>
-            {text("businessHours", "Business hours")}{text("logoUrl", "Logo image URL (optional)")}
+            {text("businessHours", "Business hours")}{user.roleKey === "super_admin" ? <BrandingLogoField initialUrl={st.logoUrl} /> : null}
             <div className="sm:col-span-2"><SubmitButton>Save store information</SubmitButton></div>
           </ActionForm>
         </Section>

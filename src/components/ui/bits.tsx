@@ -7,11 +7,12 @@ import { MetallicText, type MetallicVariant } from "@/components/ui/metallic-tex
 import { BRAND } from "@/lib/brand";
 import { cn, formatMoney } from "@/lib/utils";
 import { formatDisplayMoney, type MoneyDisplay } from "@/lib/money";
+/* eslint-disable @next/next/no-img-element -- user-managed logo host is dynamic, not a configured build-time domain. */
 
-export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+export function Logo({ className, compact, logoUrl }: { className?: string; compact?: boolean; logoUrl?: string | null }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5 leading-none", className)}>
-      <AvalonMark className="size-8 sm:size-9" />
+      {logoUrl ? <img src={logoUrl} alt="AVALON" className="size-9 shrink-0 object-contain" referrerPolicy="no-referrer" /> : <AvalonMark className="size-8 sm:size-9" />}
       <span className="flex flex-col leading-none">
         <MetallicText variant="metallic-gold" className="text-[1.15rem] font-extrabold tracking-[0.24em] sm:text-[1.3rem]">{BRAND.name}</MetallicText>
         {compact ? null : <span className="mt-1 text-[0.45rem] font-semibold tracking-[0.19em] text-muted uppercase">Premium Commerce · {BRAND.company}</span>}
@@ -32,7 +33,6 @@ export function ProductImage({ src, alt, sizes, priority, className }: { src: st
     );
   }
   if (OPTIMISABLE.test(src)) return <Image src={src} alt={alt} fill sizes={sizes ?? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"} priority={priority} className={cn("object-cover", className)} />;
-  // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-supplied hosts cannot go through the optimiser
   return <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" className={cn("absolute inset-0 size-full object-cover", className)} />;
 }
 

@@ -8,13 +8,22 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { getRegionalContext } from "@/services/regional";
 import { themeBootstrapScript } from "@/lib/theme";
+import { getSetting } from "@/services/settings";
+import { cloudinaryLogoVariant } from "@/lib/branding";
 import "./globals.css";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await getSetting("store").catch(() => null);
+  const fallbackIcon = "/avalon-mark.svg";
+  const icon16 = cloudinaryLogoVariant(store?.logoUrl, 16) ?? fallbackIcon;
+  const icon32 = cloudinaryLogoVariant(store?.logoUrl, 32) ?? fallbackIcon;
+  const icon180 = cloudinaryLogoVariant(store?.logoUrl, 180) ?? fallbackIcon;
+  return {
   metadataBase: new URL(env.appUrl),
   title: { default: BRAND_TITLE, template: `%s | ${BRAND.name}` },
   description: BRAND_DESCRIPTION,
   applicationName: BRAND.name,
+  icons: { icon: [{ url: icon16, sizes: "16x16" }, { url: icon32, sizes: "32x32" }], shortcut: icon32, apple: [{ url: icon180, sizes: "180x180" }] },
   authors: [{ name: BRAND.company }],
   creator: BRAND.company,
   publisher: BRAND.company,
@@ -29,7 +38,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: BRAND.name, description: BRAND_DESCRIPTION },
   formatDetection: { telephone: false },
-};
+  };
+}
 
 export const viewport: Viewport = { themeColor: BRAND.themeColor, colorScheme: "light dark", width: "device-width", initialScale: 1 };
 

@@ -19,6 +19,19 @@ import { makeBranch, makeProduct, makeSupplier, makeWarehouse, stockOf, uniq, wa
 afterAll(async () => closeDb());
 
 describe("procurement lifecycle", () => {
+  it("rejects duplicate product lines within one PO while allowing the variant on separate POs", async () => {
+    const supplier = await makeSupplier();
+    const { product, variant } = await makeProduct({ stock: 0 });
+    const [otherVariant] = await db.insert(productVariants).values({ productId: product.id, sku: uniq("SKU").toUpperCase(), name: "Alternate pack", retailPrice: 1_000_000 }).returning();
+    const line = { variantId: variant.id, quantity: 2, unitCost: 10 };
+    const alternateLine = { variantId: otherVariant!.id, quantity: 3, unitCost: 12 };
+    await expect(createPurchaseOrder({ supplierId: supplier.id, lines: [line, alternateLine] }, null)).rejects.toMatchObject({ code: "PO_DUPLICATE_PRODUCT_LINE" });
+    const first = await createPurchaseOrder({ supplierId: supplier.id, lines: [line] }, null);
+    const second = await createPurchaseOrder({ supplierId: supplier.id, lines: [line] }, null);
+    expect(first.id).not.toBe(second.id);
+    expect(await db.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, first.id))).toHaveLength(1);
+    expect(await db.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, second.id))).toHaveLength(1);
+  });
   it("never touches stock or payables until goods are received, then updates cost and sellable stock", async () => {
     const supplier = await makeSupplier();
     const { branch } = await makeBranch();

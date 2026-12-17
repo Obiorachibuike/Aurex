@@ -17,7 +17,7 @@ export async function Footer() {
     <footer className="mt-20 border-t border-line bg-surface">
       <div className="container-x grid gap-10 py-12 lg:grid-cols-[1.3fr_2fr]">
         <div>
-          <Logo />
+          <Logo logoUrl={store.logoUrl} />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{store.tagline} Tested replacement parts and electronic components for technicians, repair shops and phone owners across Nigeria.</p>
           <ul className="mt-5 space-y-2 text-sm text-muted">
             <li className="flex items-center gap-2.5">

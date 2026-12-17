@@ -25,7 +25,9 @@ import {
   createDocument,
   createFinancialCorrection,
   documentShareToken,
+  downloadDocument,
   getDocument,
+  issueDocument,
   verifyDocumentShareToken,
 } from "@/services/documents";
 import {
@@ -250,9 +252,13 @@ describe("document workflow", () => {
         total: 125_000,
       },
     }, admin.id);
-    expect(doc.number).toMatch(/^INV-\d{4}-\d{6}$/);
+    expect(doc.number).toBe("AVL-000001");
     const loaded = await getDocument(doc.id, admin);
     expect(loaded.versions[0]).toMatchObject({ version: 1, mimeType: "text/html" });
+    const invoicePdf = await downloadDocument(doc.id, admin);
+    expect(invoicePdf.mimeType).toBe("application/pdf");
+    expect(invoicePdf.bytes.subarray(0, 8).toString()).toBe("%PDF-1.4");
+    expect(invoicePdf.bytes.toString("latin1")).toContain("AVALON");
     const token = documentShareToken(doc.id);
     expect(verifyDocumentShareToken(doc.id, token)).toBe(true);
     expect(verifyDocumentShareToken(doc.id, `${token}x`)).toBe(false);
@@ -260,6 +266,11 @@ describe("document workflow", () => {
     expect(correction.number).toMatch(/^CN-/);
     const [original] = await db.select().from(documents).where(eq(documents.id, doc.id));
     expect(original!.status).toBe("ISSUED");
+
+    const draft = await createDocument({ type: "INVOICE", title: "Draft preview", currency: "NGN", issue: false, snapshot: { title: "Draft preview", currency: "NGN", lines: [] } }, admin.id);
+    expect(draft.number).toMatch(/^DRAFT-/);
+    const issuedDraft = await issueDocument(draft.id, admin);
+    expect(issuedDraft.number).toBe("AVL-000002");
 
     await expect(getDocument(doc.id, staff)).resolves.toBeTruthy();
     await expect(createDocument({ type: "INVOICE", title: "Not allowed", snapshot: { title: "x", currency: "NGN", lines: [] } }, staff.id)).rejects.toMatchObject({ status: 403 });

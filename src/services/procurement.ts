@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import {
@@ -257,6 +257,15 @@ export async function createPurchaseOrderTx(conn: DbOrTx, raw: unknown, actorId:
 
   const discount = Math.round(v.discount * 100);
   const shippingCost = Math.round(v.shippingCost * 100);
+  const variantRows = await conn.select({ id: productVariants.id, productId: productVariants.productId }).from(productVariants).where(inArray(productVariants.id, v.lines.map((line) => line.variantId)));
+  if (variantRows.length !== new Set(v.lines.map((line) => line.variantId)).size) throw new AppError("One or more selected products no longer exist. Refresh the purchase order and try again.", "PO_PRODUCT_NOT_FOUND", 404);
+  const productByVariant = new Map(variantRows.map((row) => [row.id, row.productId]));
+  const seenProducts = new Set<string>();
+  for (const line of v.lines) {
+    const productId = productByVariant.get(line.variantId)!;
+    if (seenProducts.has(productId)) throw new AppError("This product is already in the purchase order. Combine its quantity into the existing line before saving.", "PO_DUPLICATE_PRODUCT_LINE", 409, { action: "Keep one line per product and adjust its quantity and unit cost." });
+    seenProducts.add(productId);
+  }
   const lines = v.lines.map((l) => ({ ...l, unitCost: Math.round(l.unitCost * 100) }));
   const subtotal = lines.reduce((s, l) => s + l.quantity * l.unitCost, 0);
   if (discount > subtotal) throw new AppError("The discount cannot exceed the purchase order subtotal.", "PO_DISCOUNT_TOO_LARGE", 400);

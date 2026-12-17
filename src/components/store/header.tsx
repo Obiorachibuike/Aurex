@@ -8,7 +8,7 @@ import { RegionalSelectorServer } from "@/components/regional/regional-selector-
 import { MobileMenu } from "./mobile-menu";
 import { SearchBox } from "./search-box";
 
-export async function Header() {
+export async function Header({ logoUrl }: { logoUrl?: string | null }) {
   const [{ user }, cart, categories] = await Promise.all([getViewer(), getCurrentCart(), listCategoryRecords()]);
   const cats = categories.map((c) => ({ name: c.name, slug: c.slug }));
   return (
@@ -17,9 +17,9 @@ export async function Header() {
         Skip to content
       </a>
       <div className="container-x flex h-16 items-center gap-2 sm:gap-4">
-        <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} regional={<RegionalSelectorServer compact />} />
+        <MobileMenu categories={cats} signedIn={!!user} isStaff={!!user?.isStaff} logoUrl={logoUrl} regional={<RegionalSelectorServer compact />} />
         <Link href="/" className="mr-auto shrink-0 lg:mr-2">
-          <Logo />
+          <Logo logoUrl={logoUrl} />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 md:block lg:mx-4" />
         <div className="hidden md:block"><RegionalSelectorServer compact /></div>
