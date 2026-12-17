@@ -46,7 +46,9 @@ export function createPdf(lines: PdfTextLine[], meta: { title: string; author?: 
   const infoId = addObject(`<< /Title (${escapePdfText(meta.title).slice(0, 120)}) /Author (${escapePdfText(meta.author ?? "AVALON")}) /Producer (AVALON) >>`);
   const pageIds: number[] = [];
   for (const pageContent of pages) {
-    const stream = Buffer.from(pageContent, "latin1");
+    // Repeated, restrained metallic watermark on each A4 page; kept behind document copy.
+    const watermark = "q 0.96 0.93 0.84 rg BT /F2 40 Tf 0.707 0.707 -0.707 0.707 165 390 Tm (AVALON) Tj ET Q\\n";
+    const stream = Buffer.from(watermark + pageContent, "latin1");
     const contentId = addObject(`<< /Length ${stream.length} >>\nstream\n${pageContent}endstream`);
     const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
     pageIds.push(pageId);

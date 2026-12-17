@@ -9,6 +9,7 @@ import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
 import { allocateSku, assertValidSku, deriveSkuPrefix, normalizeSkuPrefix } from "./sku";
 import { seedOpeningMovementTx } from "./inventory-ledger";
+import { reserveProductName } from "./product-name";
 
 /* All money inputs are integer minor units (kobo); forms convert from naira before calling. */
 const money = z.number().int().positive().max(2_000_000_000);
@@ -114,6 +115,7 @@ export async function saveProduct(raw: ProductInput, actorId: string | null, pro
     const result = await db.transaction(async (tx) => {
       const [category] = await tx.select().from(categories).where(eq(categories.id, input.categoryId));
       if (!category) throw new AppError("Choose a valid category.", "INVALID_CATEGORY", 400);
+      await reserveProductName(tx, input.name, input.categoryId, productId);
       if (input.brandId) {
         const [brand] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId));
         if (!brand) throw new AppError("Choose a valid brand.", "INVALID_BRAND", 400);

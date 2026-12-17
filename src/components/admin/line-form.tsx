@@ -54,11 +54,15 @@ export function LineForm({
   const router = useRouter();
   const [lines, setLines] = useState<{ variantId: string; quantity: number; unitCost: number; extra: number; second: number; batchNumber: string; serialNumbers: string; expiresAt: string }[]>([]);
   const [state, setState] = useState<ActionState>(null);
+  const [duplicateVariantId, setDuplicateVariantId] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const update = (i: number, patch: Partial<(typeof lines)[number]>) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   const add = (id: string) => {
     if (!id) return;
+    const existing = lines.find((line) => line.variantId === id);
+    if (existing) { setDuplicateVariantId(id); return; }
+    setDuplicateVariantId(null);
     const opt = options.find((o) => o.id === id);
     setLines((prev) => [...prev, { variantId: id, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0, batchNumber: "", serialNumbers: "", expiresAt: "" }]);
   };
@@ -138,6 +142,12 @@ export function LineForm({
           ))}
         </select>
       </div>
+      {duplicateVariantId ? <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <p className="font-medium">This product is already in the order list.</p>
+        <p className="mt-1 text-muted">Keep one line per product. Increase the existing quantity, or edit its quantity and unit cost below.</p>
+        <button type="button" className="btn btn-outline btn-sm mt-2" onClick={() => { setLines((prev) => prev.map((line) => line.variantId === duplicateVariantId ? { ...line, quantity: line.quantity + 1 } : line)); setDuplicateVariantId(null); }}>Increase existing quantity by 1</button>
+        <button type="button" className="ml-2 link text-sm" onClick={() => setDuplicateVariantId(null)}>Dismiss</button>
+      </div> : null}
 
       {lines.length ? (
         <div className="overflow-x-auto rounded-lg border border-line table-scroll" tabIndex={0}>
@@ -158,7 +168,7 @@ export function LineForm({
               {lines.map((l, i) => {
                 const opt = options.find((o) => o.id === l.variantId);
                 return (
-                  <tr key={`${l.variantId}-${i}`}>
+                  <tr key={`${l.variantId}-${i}`} className={duplicateVariantId === l.variantId ? "bg-amber-500/10 ring-1 ring-inset ring-amber-500/50" : undefined}>
                     <td>
                       <div className="font-medium">{opt?.label ?? "Item"}</div>
                       {opt?.sub ? <div className="text-xs text-faint">{opt.sub}</div> : null}

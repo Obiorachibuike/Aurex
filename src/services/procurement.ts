@@ -257,7 +257,12 @@ export async function createPurchaseOrderTx(conn: DbOrTx, raw: unknown, actorId:
 
   const discount = Math.round(v.discount * 100);
   const shippingCost = Math.round(v.shippingCost * 100);
-  const lines = v.lines.map((l) => ({ ...l, unitCost: Math.round(l.unitCost * 100) }));
+  const byVariant = new Map<string, (typeof v.lines)[number]>();
+  for (const line of v.lines) {
+    if (byVariant.has(line.variantId)) throw new AppError("This product is already in the purchase order. Combine its quantity into the existing line before saving.", "PO_DUPLICATE_PRODUCT_LINE", 409, { action: "Keep one line per product and adjust its quantity and unit cost." });
+    byVariant.set(line.variantId, line);
+  }
+  const lines = [...byVariant.values()].map((l) => ({ ...l, unitCost: Math.round(l.unitCost * 100) }));
   const subtotal = lines.reduce((s, l) => s + l.quantity * l.unitCost, 0);
   if (discount > subtotal) throw new AppError("The discount cannot exceed the purchase order subtotal.", "PO_DISCOUNT_TOO_LARGE", 400);
   const tax = await effectiveTaxConfig();

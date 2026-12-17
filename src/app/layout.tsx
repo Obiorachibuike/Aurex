@@ -8,13 +8,18 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { getRegionalContext } from "@/services/regional";
 import { themeBootstrapScript } from "@/lib/theme";
+import { getSetting } from "@/services/settings";
 import "./globals.css";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await getSetting("store").catch(() => null);
+  const activeIcon = store?.logoUrl || "/avalon-mark.svg";
+  return {
   metadataBase: new URL(env.appUrl),
   title: { default: BRAND_TITLE, template: `%s | ${BRAND.name}` },
   description: BRAND_DESCRIPTION,
   applicationName: BRAND.name,
+  icons: { icon: activeIcon, shortcut: activeIcon, apple: activeIcon },
   authors: [{ name: BRAND.company }],
   creator: BRAND.company,
   publisher: BRAND.company,
@@ -29,7 +34,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: BRAND.name, description: BRAND_DESCRIPTION },
   formatDetection: { telephone: false },
-};
+  };
+}
 
 export const viewport: Viewport = { themeColor: BRAND.themeColor, colorScheme: "light dark", width: "device-width", initialScale: 1 };
 

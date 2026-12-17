@@ -12,7 +12,7 @@ import {
 import { env } from "@/lib/env";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { hmacHex, safeEqual, sha256 } from "@/lib/crypto";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const sha256Bytes = (value: Buffer) => createHash("sha256").update(value).digest("hex");
 import { formatLocalizedMoney } from "@/services/currency";
@@ -24,7 +24,7 @@ import { createPdf, htmlEscape, type PdfTextLine } from "./pdf";
 export const DOCUMENT_TYPES = ["INVOICE", "PURCHASE_ORDER", "RECEIPT", "CREDIT_NOTE", "DEBIT_NOTE", "DELIVERY_NOTE", "REFUND", "SUPPLIER_INVOICE", "TRANSFER", "WARRANTY", "AGREEMENT", "UPLOAD"] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 const PREFIX: Record<DocumentType, string> = {
-  INVOICE: "INV", PURCHASE_ORDER: "PO", RECEIPT: "RCT", CREDIT_NOTE: "CN", DEBIT_NOTE: "DN", DELIVERY_NOTE: "DN",
+  INVOICE: "AVL", PURCHASE_ORDER: "PO", RECEIPT: "RCT", CREDIT_NOTE: "CN", DEBIT_NOTE: "DN", DELIVERY_NOTE: "DN",
   REFUND: "RFN", SUPPLIER_INVOICE: "SINV", TRANSFER: "TRF", WARRANTY: "WAR", AGREEMENT: "AGR", UPLOAD: "DOC",
 };
 
@@ -36,7 +36,7 @@ export type DocumentSnapshot = {
   dueAt?: string | null;
   currency: string;
   locale?: string;
-  seller?: { name: string; legalName?: string; address?: string; email?: string; phone?: string };
+  seller?: { name: string; legalName?: string; address?: string; email?: string; phone?: string; logoUrl?: string };
   customer?: { name?: string; email?: string; phone?: string; address?: string };
   supplier?: { name?: string; email?: string; phone?: string; address?: string };
   lines: DocumentLine[];
@@ -103,7 +103,7 @@ async function nextDocumentNumber(tx: DbOrTx, type: DocumentType): Promise<strin
     insert into document_sequences (type, prefix, year, next_number)
     values (${type}, ${prefix}, ${year}, 2)
     on conflict (type) do update set
-      next_number = case when document_sequences.year = ${year} then document_sequences.next_number + 1 else 2 end,
+      next_number = case when ${type} = 'INVOICE' or document_sequences.year = ${year} then document_sequences.next_number + 1 else 2 end,
       year = ${year},
       prefix = ${prefix},
       updated_at = now()
@@ -111,7 +111,7 @@ async function nextDocumentNumber(tx: DbOrTx, type: DocumentType): Promise<strin
   `);
   const rows = (result as unknown as { rows?: { sequence: number }[] }).rows ?? (result as unknown as { sequence: number }[]);
   const sequence = Number(rows?.[0]?.sequence ?? 1);
-  return `${prefix}-${year}-${String(sequence).padStart(6, "0")}`;
+  return type === "INVOICE" ? `${prefix}-${String(sequence).padStart(6, "0")}` : `${prefix}-${year}-${String(sequence).padStart(6, "0")}`;
 }
 
 export function renderDocumentHtml(snapshot: DocumentSnapshot, number: string): string {
@@ -121,8 +121,8 @@ export function renderDocumentHtml(snapshot: DocumentSnapshot, number: string): 
     .join("");
   const party = snapshot.customer ?? snapshot.supplier;
   return `<!doctype html><html lang="${htmlEscape(snapshot.locale ?? "en")}"><head><meta charset="utf-8"><title>${htmlEscape(snapshot.title)} ${htmlEscape(number)}</title>
-<style>body{font-family:Arial,sans-serif;color:#191919;max-width:820px;margin:32px auto;padding:0 20px}header{display:flex;justify-content:space-between;border-bottom:3px solid #c8922a;padding-bottom:18px}h1{margin:0;color:#8a5d09}h2{font-size:16px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd;vertical-align:top}td:nth-child(n+2),th:nth-child(n+2){text-align:right}td small{display:block;color:#666}.totals{margin-left:auto;width:300px}.totals div{display:flex;justify-content:space-between;padding:5px 0}.grand{font-weight:bold;border-top:2px solid #191919;font-size:18px}footer{margin-top:36px;color:#666;font-size:12px}</style></head>
-<body><header><div><h1>AVALON</h1><div>${htmlEscape(snapshot.seller?.legalName ?? snapshot.seller?.name ?? "AVALON")}</div><div class="muted">${htmlEscape(snapshot.seller?.address ?? "")}</div></div><div><h2>${htmlEscape(snapshot.title)}</h2><div><strong>${htmlEscape(number)}</strong></div><div>${htmlEscape(snapshot.issuedAt ? new Date(snapshot.issuedAt).toLocaleDateString(snapshot.locale) : new Date().toLocaleDateString(snapshot.locale))}</div>${snapshot.dueAt ? `<div>Due: ${htmlEscape(new Date(snapshot.dueAt).toLocaleDateString(snapshot.locale))}</div>` : ""}</div></header>
+<style>body{font-family:Arial,sans-serif;color:#191919;max-width:820px;margin:32px auto;padding:0 20px;position:relative}body:before{content:'AVALON';position:fixed;z-index:-1;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-28deg);font-size:88px;font-weight:700;letter-spacing:.16em;color:rgba(196,154,36,.075);pointer-events:none}@media print{body{max-width:none;margin:0}@page{size:A4;margin:18mm}}header{display:flex;justify-content:space-between;border-bottom:3px solid #c8922a;padding-bottom:18px}h1{margin:0;color:#8a5d09}h2{font-size:16px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd;vertical-align:top}td:nth-child(n+2),th:nth-child(n+2){text-align:right}td small{display:block;color:#666}.totals{margin-left:auto;width:300px}.totals div{display:flex;justify-content:space-between;padding:5px 0}.grand{font-weight:bold;border-top:2px solid #191919;font-size:18px}footer{margin-top:36px;color:#666;font-size:12px}</style></head>
+<body><header><div>${snapshot.seller?.logoUrl ? `<img src="${htmlEscape(snapshot.seller.logoUrl)}" alt="AVALON" style="max-width:180px;max-height:58px;object-fit:contain"/>` : "<h1>AVALON</h1>"}<div>${htmlEscape(snapshot.seller?.legalName ?? snapshot.seller?.name ?? "AVALON")}</div><div class="muted">${htmlEscape(snapshot.seller?.address ?? "")}</div></div><div><h2>${htmlEscape(snapshot.title)}</h2><div><strong>${htmlEscape(number)}</strong></div><div>${htmlEscape(snapshot.issuedAt ? new Date(snapshot.issuedAt).toLocaleDateString(snapshot.locale) : new Date().toLocaleDateString(snapshot.locale))}</div>${snapshot.dueAt ? `<div>Due: ${htmlEscape(new Date(snapshot.dueAt).toLocaleDateString(snapshot.locale))}</div>` : ""}</div></header>
 ${party ? `<section><h2>${snapshot.customer ? "Bill to" : "Supplier"}</h2><div>${htmlEscape(party.name ?? "")}</div><div>${htmlEscape(party.address ?? "")}</div><div>${htmlEscape(party.email ?? "")} ${htmlEscape(party.phone ?? "")}</div></section>` : ""}
 <table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead><tbody>${lines}</tbody></table>
 <div class="totals">${snapshot.subtotal != null ? `<div><span>Subtotal</span><span>${money(snapshot.subtotal)}</span></div>` : ""}${snapshot.discount ? `<div><span>Discount</span><span>-${money(snapshot.discount)}</span></div>` : ""}${snapshot.shipping != null ? `<div><span>Delivery</span><span>${money(snapshot.shipping)}</span></div>` : ""}${snapshot.tax != null ? `<div><span>Tax</span><span>${money(snapshot.tax)}</span></div>` : ""}${snapshot.total != null ? `<div class="grand"><span>Total</span><span>${money(snapshot.total)}</span></div>` : ""}</div>
@@ -180,11 +180,11 @@ export async function createDocument(raw: unknown, actorId: string | null) {
   const v = documentCreateSchema.parse(raw);
   const snapshot = snapshotFromInput(v);
   const number = await db.transaction(async (tx) => {
-    const number = await nextDocumentNumber(tx, v.type);
+    const number = v.issue ? await nextDocumentNumber(tx, v.type) : `DRAFT-${randomUUID()}`;
     const issuedAt = v.issue ? new Date() : null;
-    snapshot.number = number;
+    snapshot.number = v.issue ? number : "DRAFT / PREVIEW";
     snapshot.issuedAt = issuedAt?.toISOString();
-    const html = renderDocumentHtml(snapshot, number);
+    const html = renderDocumentHtml(snapshot, v.issue ? number : "DRAFT / PREVIEW");
     const text = [snapshot.title, number, ...snapshot.lines.map((l) => `${l.description}: ${l.amount ?? 0}`)].join("\n");
     const [doc] = await tx
       .insert(documents)
@@ -239,7 +239,7 @@ export async function createOrderDocument(orderId: string, type: Extract<Documen
     title: type === "INVOICE" ? "Tax invoice" : type === "RECEIPT" ? "Payment receipt" : type === "DELIVERY_NOTE" ? "Delivery note" : type === "CREDIT_NOTE" ? "Credit note" : type === "DEBIT_NOTE" ? "Debit note" : type === "REFUND" ? "Refund note" : "Warranty certificate",
     currency: order.currency,
     locale: order.locale,
-    seller: { name: store.name, legalName: store.legalName, address: store.address, email: store.supportEmail, phone: store.supportPhone },
+    seller: { name: store.name, legalName: store.legalName, address: store.address, email: store.supportEmail, phone: store.supportPhone, logoUrl: store.logoUrl || undefined },
     customer: { name: order.customerName, email: order.email, phone: order.phone, address: [order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.country].filter(Boolean).join(", ") },
     lines: items.map((item) => ({ description: `${item.productName} — ${item.variantName}`, detail: `SKU ${item.sku}${item.warrantyMonths ? ` · ${item.warrantyMonths} month warranty` : ""}`, quantity: item.quantity, unitAmount: item.unitPrice, amount: item.lineTotal })),
     subtotal: order.subtotal,
@@ -294,13 +294,25 @@ export async function getDocument(id: string, actor: SessionUser | null) {
 
 export async function issueDocument(id: string, actor: SessionUser | null) {
   assertDocumentAccess(actor, "approve");
-  const [doc] = await db.select().from(documents).where(eq(documents.id, id)).limit(1);
-  if (!doc) throw new NotFoundError("Document not found.", "DOCUMENT_NOT_FOUND");
-  if (doc.status !== "DRAFT") throw new AppError("Only draft documents can be issued.", "DOCUMENT_NOT_DRAFT", 409);
-  const [updated] = await db.update(documents).set({ status: "ISSUED", issuedAt: new Date(), issuedBy: actor!.id, immutable: true }).where(eq(documents.id, id)).returning();
-  await db.insert(documentActivities).values({ documentId: id, action: "ISSUED", actorId: actor!.id, metadata: { number: doc.number } });
-  await audit({ actorId: actor!.id, action: "document.issued", entityType: "document", entityId: id, metadata: { number: doc.number } });
-  return updated!;
+  const updated = await db.transaction(async (tx) => {
+    const [doc] = await tx.select().from(documents).where(eq(documents.id, id)).for("update").limit(1);
+    if (!doc) throw new NotFoundError("Document not found.", "DOCUMENT_NOT_FOUND");
+    if (doc.status !== "DRAFT") throw new AppError("Only draft documents can be issued.", "DOCUMENT_NOT_DRAFT", 409);
+    const number = doc.type === "INVOICE" ? await nextDocumentNumber(tx, "INVOICE") : doc.number.startsWith("DRAFT-") ? await nextDocumentNumber(tx, doc.type) : doc.number;
+    const issuedAt = new Date();
+    const [version] = await tx.select().from(documentVersions).where(eq(documentVersions.documentId, id)).orderBy(desc(documentVersions.version)).limit(1);
+    const snapshot = (version?.snapshot ?? {}) as unknown as DocumentSnapshot;
+    snapshot.number = number;
+    snapshot.issuedAt = issuedAt.toISOString();
+    const html = renderDocumentHtml(snapshot, number);
+    const text = [snapshot.title, number, ...snapshot.lines.map((line) => `${line.description}: ${line.amount ?? 0}`)].join("\\n");
+    if (version) await tx.update(documentVersions).set({ fileName: `${number}.html`, renderedHtml: html, renderedText: text, snapshot: snapshot as unknown as Record<string, unknown>, contentSha256: sha256(html) }).where(eq(documentVersions.id, version.id));
+    const [row] = await tx.update(documents).set({ number, status: "ISSUED", issuedAt, issuedBy: actor!.id, immutable: true }).where(eq(documents.id, id)).returning();
+    await tx.insert(documentActivities).values({ documentId: id, action: "ISSUED", actorId: actor!.id, metadata: { number } });
+    return row!;
+  });
+  await audit({ actorId: actor!.id, action: "document.issued", entityType: "document", entityId: id, metadata: { number: updated.number } });
+  return updated;
 }
 
 export async function voidDocument(id: string, reason: string, actor: SessionUser | null) {

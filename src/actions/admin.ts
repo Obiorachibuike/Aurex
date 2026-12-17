@@ -18,7 +18,7 @@ import { dispatchQueuedNotifications } from "@/services/notifications";
 import type { OrderStatus } from "@/services/order-shared";
 import { cancelOrder, decideRefund, recordStaffRefund, updateFulfilmentStatus } from "@/services/orders";
 import { reconcilePayments, verifyPayment } from "@/services/payments";
-import { updateSetting } from "@/services/settings";
+import { getSetting, updateSetting } from "@/services/settings";
 
 const uuid = z.string().uuid();
 type S = ActionState;
@@ -443,10 +443,11 @@ export async function saveStoreSettingsAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("settings.manage");
     const t = (k: string, max = 200) => str(fd, k).slice(0, max);
-    const logoUrl = t("logoUrl", 500);
+    const currentStore = await getSetting("store");
+    const logoUrl = actor.roleKey === "super_admin" ? t("logoUrl", 500) : currentStore.logoUrl;
     if (logoUrl && !/^(https:\/\/|\/)/.test(logoUrl)) throw new AppError("The logo must be an https URL.");
     await updateSetting("store", { name: z.string().min(2, "Enter the store name").parse(t("name", 60)), tagline: t("tagline", 120), legalName: t("legalName", 160), supportEmail: z.string().email("Enter a valid support email").parse(t("supportEmail")), supportPhone: t("supportPhone", 40), whatsapp: t("whatsapp", 40), address: t("address", 250), businessHours: t("businessHours", 160), logoUrl }, actor.id);
-    await audit({ actorId: actor.id, action: "settings.store", entityType: "settings", entityId: "store" });
+    await audit({ actorId: actor.id, action: logoUrl === currentStore.logoUrl ? "settings.store" : logoUrl ? "branding.logo.publish" : "branding.logo.remove", entityType: "settings", entityId: "store", metadata: { previousLogoUrl: currentStore.logoUrl || null, newLogoUrl: logoUrl || null } });
     revalidatePath("/", "layout");
     return { message: "Store information saved" };
   });

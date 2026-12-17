@@ -433,7 +433,7 @@ function RecentlyVisited({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AdminShell({ user, permissions, alerts, children }: { user: AdminUser; permissions: string[]; alerts: AdminAlerts; children: ReactNode }) {
+export function AdminShell({ user, permissions, alerts, children, logoUrl }: { user: AdminUser; permissions: string[]; alerts: AdminAlerts; children: ReactNode; logoUrl?: string | null }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const groups = useMemo(() => buildGroups(alerts), [alerts]);
@@ -463,7 +463,7 @@ export function AdminShell({ user, permissions, alerts, children }: { user: Admi
   const sidebarBody = (onNavigate?: () => void) => (
     <>
       <div className="flex items-center justify-between gap-3 px-4 py-4">
-        <Logo compact />
+        <Logo compact logoUrl={logoUrl} />
         <span className="badge badge-gold">Admin</span>
       </div>
       <div className="px-2">

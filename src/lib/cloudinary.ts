@@ -21,7 +21,7 @@ export function signCloudinary(params: Record<string, string>, secret: string): 
 }
 
 /** Validates and uploads a product image to Cloudinary using a server-side signed request. */
-export async function uploadProductImage(file: File): Promise<{ url: string; publicId: string }> {
+export async function uploadProductImage(file: File, folder = "aurex/products"): Promise<{ url: string; publicId: string }> {
   if (!cloudinaryConfigured()) throw new AppError("Image uploads are not configured. Add the Cloudinary keys, or paste an image URL instead.", "UPLOADS_NOT_CONFIGURED", 503);
   if (file.size === 0) throw new AppError("The file is empty.", "INVALID_FILE", 400);
   if (file.size > MAX_BYTES) throw new AppError("Images must be 5 MB or smaller.", "FILE_TOO_LARGE", 400);
@@ -29,7 +29,7 @@ export async function uploadProductImage(file: File): Promise<{ url: string; pub
   const type = sniffImageType(bytes);
   if (!type) throw new AppError("Only JPEG, PNG or WebP images can be uploaded.", "INVALID_FILE", 400);
 
-  const params = { folder: "aurex/products", timestamp: String(Math.floor(Date.now() / 1000)) };
+  const params = { folder, timestamp: String(Math.floor(Date.now() / 1000)) };
   const form = new FormData();
   form.append("file", new Blob([bytes], { type }), "upload");
   form.append("api_key", env.cloudinary.apiKey);

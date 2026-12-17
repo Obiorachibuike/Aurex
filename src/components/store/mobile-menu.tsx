@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { ThemePreferencePicker } from "@/components/theme/theme-switcher";
 import { Logo } from "@/components/ui/bits";
 
-export function MobileMenu({ categories, signedIn, isStaff, regional }: { categories: { name: string; slug: string }[]; signedIn: boolean; isStaff: boolean; regional?: ReactNode }) {
+export function MobileMenu({ categories, signedIn, isStaff, regional, logoUrl }: { categories: { name: string; slug: string }[]; signedIn: boolean; isStaff: boolean; regional?: ReactNode; logoUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   const link = "block rounded-lg px-3 py-3 text-[0.95rem] text-ink hover:bg-raised";
   return (
@@ -21,7 +21,7 @@ export function MobileMenu({ categories, signedIn, isStaff, regional }: { catego
           <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-4">
             <Dialog.Title asChild>
               <span>
-                <Logo />
+                <Logo logoUrl={logoUrl} />
               </span>
             </Dialog.Title>
             <Dialog.Description className="sr-only">Site navigation</Dialog.Description>
