@@ -397,6 +397,27 @@ export async function uploadDocument(raw: unknown, file: { name: string; type: s
 
 export type DocumentDownload = { fileName: string; mimeType: string; bytes: Buffer; documentId: string };
 
+/** Only fetch managed Cloudinary assets; transform to bounded JPEG for safe direct PDF embedding. */
+async function invoiceLogoJpeg(snapshot: DocumentSnapshot): Promise<Buffer | undefined> {
+  const raw = snapshot.seller?.logoUrl;
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || !url.pathname.includes("/image/upload/")) return undefined;
+    url.pathname = url.pathname.replace("/image/upload/", "/image/upload/f_jpg,w_640,c_limit/");
+    const response = await fetch(url, { signal: AbortSignal.timeout(5_000), redirect: "error" });
+    if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("image/jpeg")) return undefined;
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > 2_000_000) return undefined;
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > 2_000_000 || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return undefined;
+    return bytes;
+  } catch {
+    // The textual mark remains available if image transformation/storage is temporarily unavailable.
+    return undefined;
+  }
+}
+
 export async function downloadDocument(id: string, actor: SessionUser | null): Promise<DocumentDownload> {
   assertDocumentAccess(actor, "export");
   const [doc] = await db.select().from(documents).where(eq(documents.id, id)).limit(1);
@@ -406,7 +427,8 @@ export async function downloadDocument(id: string, actor: SessionUser | null): P
   await db.insert(documentActivities).values({ documentId: id, action: "DOWNLOADED", actorId: actor!.id, metadata: { version: version.version, format: version.content ? version.mimeType : "application/pdf" } });
   if (version.content) return { fileName: version.fileName, mimeType: version.mimeType, bytes: Buffer.from(version.content), documentId: id };
   const snapshot = version.snapshot as unknown as DocumentSnapshot;
-  const pdf = createPdf(pdfLines(snapshot, doc.number), { title: doc.title });
+  const logoJpeg = await invoiceLogoJpeg(snapshot);
+  const pdf = createPdf(pdfLines(snapshot, doc.number), { title: doc.title, logoJpeg });
   return { fileName: `${doc.number}${doc.currentVersion > 1 ? `-v${doc.currentVersion}` : ""}.pdf`, mimeType: "application/pdf", bytes: pdf, documentId: id };
 }
 
@@ -419,7 +441,8 @@ export async function downloadSharedDocument(id: string): Promise<DocumentDownlo
   await db.insert(documentActivities).values({ documentId: id, action: "DOWNLOADED", actorId: null, metadata: { version: version.version, format: version.content ? version.mimeType : "application/pdf", via: "share-token" } });
   if (version.content) return { fileName: version.fileName, mimeType: version.mimeType, bytes: Buffer.from(version.content), documentId: id };
   const snapshot = version.snapshot as unknown as DocumentSnapshot;
-  const pdf = createPdf(pdfLines(snapshot, doc.number), { title: doc.title });
+  const logoJpeg = await invoiceLogoJpeg(snapshot);
+  const pdf = createPdf(pdfLines(snapshot, doc.number), { title: doc.title, logoJpeg });
   return { fileName: `${doc.number}${doc.currentVersion > 1 ? `-v${doc.currentVersion}` : ""}.pdf`, mimeType: "application/pdf", bytes: pdf, documentId: id };
 }
 

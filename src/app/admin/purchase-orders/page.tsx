@@ -166,7 +166,7 @@ export default async function PurchaseOrdersAdmin({ searchParams }: { searchPara
             action={createPurchaseOrderAction}
             title="po"
             submitLabel="Create purchase order"
-            options={variants.slice(0, 800).map((v) => ({ id: v.id, label: v.productName, sub: `${v.sku} · ${v.name}`, cost: v.costPrice ?? undefined }))}
+            options={variants.slice(0, 800).map((v) => ({ id: v.id, productId: v.productId, label: v.productName, sub: `${v.sku} · ${v.name}`, cost: v.costPrice ?? undefined }))}
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div>

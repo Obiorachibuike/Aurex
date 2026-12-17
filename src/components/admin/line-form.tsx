@@ -8,7 +8,7 @@ import type { ActionState } from "@/lib/action";
 
 type ServerAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
-export type LineOption = { id: string; label: string; sub?: string; cost?: number; available?: number };
+export type LineOption = { id: string; productId?: string; label: string; sub?: string; cost?: number; available?: number };
 
 /**
  * Multi-line document form (purchase orders, goods receipts, stock transfers).
@@ -52,7 +52,7 @@ export function LineForm({
   onDone?: (state: NonNullable<ActionState>) => void;
 }) {
   const router = useRouter();
-  const [lines, setLines] = useState<{ variantId: string; quantity: number; unitCost: number; extra: number; second: number; batchNumber: string; serialNumbers: string; expiresAt: string }[]>([]);
+  const [lines, setLines] = useState<{ variantId: string; productId?: string; quantity: number; unitCost: number; extra: number; second: number; batchNumber: string; serialNumbers: string; expiresAt: string }[]>([]);
   const [state, setState] = useState<ActionState>(null);
   const [duplicateVariantId, setDuplicateVariantId] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -60,11 +60,11 @@ export function LineForm({
   const update = (i: number, patch: Partial<(typeof lines)[number]>) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   const add = (id: string) => {
     if (!id) return;
-    const existing = lines.find((line) => line.variantId === id);
-    if (existing) { setDuplicateVariantId(id); return; }
-    setDuplicateVariantId(null);
     const opt = options.find((o) => o.id === id);
-    setLines((prev) => [...prev, { variantId: id, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0, batchNumber: "", serialNumbers: "", expiresAt: "" }]);
+    const existing = lines.find((line) => line.variantId === id || (!!opt?.productId && line.productId === opt.productId));
+    if (existing) { setDuplicateVariantId(existing.variantId); return; }
+    setDuplicateVariantId(null);
+    setLines((prev) => [...prev, { variantId: id, productId: opt?.productId, quantity: 1, unitCost: opt?.cost ? opt.cost / 100 : 0, extra: 0, second: 0, batchNumber: "", serialNumbers: "", expiresAt: "" }]);
   };
 
   const subtotal = lines.reduce((s, l) => s + Math.round(l.quantity * l.unitCost * 100), 0);
