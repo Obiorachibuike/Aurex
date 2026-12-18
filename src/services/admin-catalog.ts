@@ -115,7 +115,7 @@ export async function saveProduct(raw: ProductInput, actorId: string | null, pro
     const result = await db.transaction(async (tx) => {
       const [category] = await tx.select().from(categories).where(eq(categories.id, input.categoryId));
       if (!category) throw new AppError("Choose a valid category.", "INVALID_CATEGORY", 400);
-      await reserveProductName(tx, input.name, input.categoryId, productId);
+      await reserveProductName(tx, input.name, input.categoryId, input.brandId ?? null, productId);
       if (input.brandId) {
         const [brand] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId));
         if (!brand) throw new AppError("Choose a valid brand.", "INVALID_BRAND", 400);

@@ -7,6 +7,8 @@ import { AppError } from "@/lib/errors";
 import {
   createDocument,
   createFinancialCorrection,
+  createOrderDocument,
+  listDocuments,
   DOCUMENT_TYPES,
   issueDocument,
   reviseDocument,
@@ -58,6 +60,28 @@ export async function createDocumentAction(_p: ActionState, fd: FormData): Promi
     }, actor.id);
     revalidatePath("/admin/documents");
     return { message: "Document created." };
+  });
+}
+
+export async function issueOrderInvoiceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("orders.manage");
+    const orderId = str(fd, "orderId");
+    const existing = await listDocuments({ type: "INVOICE", entityType: "order", entityId: orderId, limit: 1 });
+    if (existing[0]) return { message: `Invoice ${existing[0].number} already exists.` };
+    let invoice: Awaited<ReturnType<typeof createOrderDocument>>;
+    try {
+      invoice = await createOrderDocument(orderId, "INVOICE", actor.id, { issue: true });
+    } catch (error) {
+      // A concurrent issue request may win the unique order-invoice index race.
+      const raced = await listDocuments({ type: "INVOICE", entityType: "order", entityId: orderId, limit: 1 });
+      const racedInvoice = raced[0];
+      if (!racedInvoice) throw error;
+      invoice = racedInvoice;
+    }
+    revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath("/admin/documents");
+    return { message: `Invoice ${invoice.number} issued.` };
   });
 }
 

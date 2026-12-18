@@ -28,6 +28,7 @@ import {
   downloadDocument,
   getDocument,
   issueDocument,
+  renderDocumentHtml,
   verifyDocumentShareToken,
 } from "@/services/documents";
 import {
@@ -236,6 +237,13 @@ describe("warehouse locations, pick lists and availability", () => {
 });
 
 describe("document workflow", () => {
+  it("renders an A4 invoice preview with the persistent AVALON watermark and print control", () => {
+    const html = renderDocumentHtml({ title: "Tax invoice", currency: "NGN", lines: [{ description: "Screen", quantity: 2, amount: 20_000 }] }, "AVL-000001");
+    expect(html).toContain("AVALON");
+    expect(html).toContain("window.print()");
+    expect(html).toContain("@page{size:A4");
+    expect(html).toContain("Screen");
+  });
   it("issues immutable documents, creates corrections and validates signed share links", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const staff = await makeUser({ role: "warehouse_staff" });

@@ -13,7 +13,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const user = await getCurrentUser();
     const { id } = await params;
-    const format = new URL(req.url).searchParams.get("format") ?? "pdf";
+    const url = new URL(req.url);
+    const format = url.searchParams.get("format") ?? "pdf";
+    const forceDownload = url.searchParams.get("download") === "1";
     if (format === "html") {
       const doc = await getDocument(id, user);
       const [version] = await db.select().from(documentVersions).where(and(eq(documentVersions.documentId, id), eq(documentVersions.version, doc.document.currentVersion))).limit(1);
@@ -26,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new NextResponse(new Uint8Array(file.bytes), {
       headers: {
         "Content-Type": file.mimeType,
-        "Content-Disposition": `inline; filename="${file.fileName.replace(/["\r\n]/g, "")}"`,
+        "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${file.fileName.replace(/["\r\n]/g, "")}"`,
         "Cache-Control": "private, no-store",
         "X-Document-Id": file.documentId,
       },

@@ -155,6 +155,27 @@
       "when": 1797488550992,
       "tag": "0021_product_and_po_line_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797488550993,
+      "tag": "0022_single_order_invoice",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797488550994,
+      "tag": "0023_product_name_category_brand",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797488550995,
+      "tag": "0024_seed_initial_brands",
+      "breakpoints": true
     }
   ]
 }
