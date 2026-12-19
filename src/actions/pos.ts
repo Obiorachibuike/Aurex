@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { normalizeProductName } from "@/services/product-name";
 import { z } from "zod";
 import { runAction, type ActionState } from "@/lib/action";
 import { requirePermission } from "@/lib/auth/session";
@@ -41,6 +42,28 @@ export async function searchPosCustomersAction(
     },
     { scope: "pos.customers", audience: "admin" },
   );
+}
+
+export async function lookupPosOrderListAction(payload: string) {
+  return runAction(async () => {
+    const actor = await requirePermission("pos.access");
+    if (!hasPermission(actor, "pos.access")) throw new ForbiddenError("You do not have access to POS.");
+    let parsed: unknown;
+    try { parsed = JSON.parse(payload); } catch { throw new AppError("The pasted product list could not be read.", "POS_LIST_INVALID", 400); }
+    const schema = z.array(z.object({ rowNumber: z.number().int().positive(), productKey: z.string().trim().min(1).max(160), quantity: z.number().int().min(1).max(10_000) })).min(1).max(100);
+    const input = schema.parse(parsed);
+    const output: Array<{ rowNumber: number; productKey: string; quantity: number; candidates: Awaited<ReturnType<typeof searchPosProducts>>; exact: boolean }> = [];
+    for (let i = 0; i < input.length; i += 8) {
+      const chunk = await Promise.all(input.slice(i, i + 8).map(async (row) => {
+        const found = await searchPosProducts(row.productKey);
+        const key = row.productKey.trim().toLocaleLowerCase("en-US");
+        const exact = found.filter((product) => product.sku.toLocaleLowerCase("en-US") === key || product.barcode?.toLocaleLowerCase("en-US") === key || normalizeProductName(product.name) === normalizeProductName(row.productKey));
+        return { rowNumber: row.rowNumber, productKey: row.productKey, quantity: row.quantity, candidates: exact.length ? exact : found.slice(0, 5), exact: exact.length > 0 };
+      }));
+      output.push(...chunk);
+    }
+    return { data: output };
+  }, { scope: "pos.list-lookup", audience: "admin" });
 }
 
 export async function checkoutPosAction(
