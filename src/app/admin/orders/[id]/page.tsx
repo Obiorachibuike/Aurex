@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { orderStatusAction, refundDecisionAction, staffRefundAction, verifyPaymentAction } from "@/actions/admin";
 import { createReturnAction } from "@/actions/customer-finance";
+import { issueOrderInvoiceAction, shareDocumentAction } from "@/actions/document-admin";
+import { JsonForm, Submit } from "@/components/admin/json-form";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { StatusBadge } from "@/components/ui/bits";
@@ -13,6 +15,7 @@ import { hasPermission } from "@/services/auth";
 import { FULFILMENT_TRANSITIONS, getOrderFull, ORDER_STATUS_LABELS } from "@/services/orders";
 import { getFinanceBranchScope, getOrderFinance } from "@/services/customer-finance";
 import { listWarehousesDetailed, scopeAllowsBranch } from "@/services/locations";
+import { listDocuments } from "@/services/documents";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -22,6 +25,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const o = await getOrderFull({ id });
   if (!o) notFound();
+  const orderInvoices = await listDocuments({ type: "INVOICE", entityType: "order", entityId: id, limit: 10 });
   let canViewFinance = hasPermission(user, "customer_finance.view");
   let canReturn = hasPermission(user, "inventory.returns");
   const financeScope = canViewFinance || canReturn ? await getFinanceBranchScope(user) : null;
@@ -125,6 +129,49 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
                 </div>
               ) : null}
             </dl>
+          </Section>
+
+          <Section title="Invoice">
+            <div className="space-y-4 p-5">
+              {orderInvoices.map((invoice) => (
+                <div key={invoice.id} className="rounded-lg border border-line bg-card/40 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{invoice.number}</p>
+                      <p className="text-xs text-muted">{invoice.status} · issued {invoice.issuedAt ? formatDate(invoice.issuedAt, true) : "—"}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a className="btn btn-outline btn-sm" href={`/api/documents/${invoice.id}?format=html`} target="_blank" rel="noreferrer">Preview / Print</a>
+                      <a className="btn btn-gold btn-sm" href={`/api/documents/${invoice.id}?format=pdf&download=1`}>Download PDF</a>
+                    </div>
+                  </div>
+                  {invoice.status !== "VOID" && hasPermission(user, "documents.export") ? (
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
+                      <JsonForm action={shareDocumentAction} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="documentId" value={invoice.id} />
+                        <input type="hidden" name="channel" value="EMAIL" />
+                        <input name="recipient" type="email" defaultValue={o.email} aria-label="Invoice email recipient" className="input h-9 w-56 text-sm" required />
+                        <Submit className="btn-outline btn-sm">Share by email</Submit>
+                      </JsonForm>
+                      <JsonForm action={shareDocumentAction} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="documentId" value={invoice.id} />
+                        <input type="hidden" name="channel" value="WHATSAPP" />
+                        <input name="recipient" type="tel" defaultValue={o.phone} aria-label="Invoice WhatsApp recipient" className="input h-9 w-44 text-sm" required />
+                        <Submit className="btn-outline btn-sm">Share by WhatsApp</Submit>
+                      </JsonForm>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+              {!orderInvoices.length ? <p className="text-sm text-muted">No invoice has been issued for this order.</p> : null}
+              {!orderInvoices.length && canManage ? (
+                <JsonForm action={issueOrderInvoiceAction}>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <Submit className="btn-gold btn-sm">Issue invoice</Submit>
+                </JsonForm>
+              ) : null}
+              <p className="text-xs text-faint">Issued invoice numbers are permanent. Previewing and printing never create a new invoice. Print from the browser preview or save it as PDF.</p>
+            </div>
           </Section>
 
           <Section title="Payments">

@@ -142,6 +142,20 @@ describe("category and brand management", () => {
     expect(saved.id).toBeTruthy();
   });
 
+  it("scopes normalized product-name uniqueness to category and brand", async () => {
+    const cat = await makeCategory("BrandScopedNames");
+    const name = `Screen Name ${uniq("same")}`;
+    const firstName = `Scoped Brand A ${uniq("ba")}`;
+    const secondName = `Scoped Brand B ${uniq("bb")}`;
+    await saveBrand({ name: firstName, categoryIds: [cat.id], isActive: true }, null);
+    await saveBrand({ name: secondName, categoryIds: [cat.id], isActive: true }, null);
+    const [first] = await db.select().from(brands).where(eq(brands.name, firstName));
+    const [second] = await db.select().from(brands).where(eq(brands.name, secondName));
+    await saveProduct(productInput(cat.id, { name, brandId: first!.id }), null);
+    await expect(saveProduct(productInput(cat.id, { name: `  ${name.toUpperCase()}  `, brandId: first!.id }), null)).rejects.toMatchObject({ code: "PRODUCT_NAME_DUPLICATE" });
+    await expect(saveProduct(productInput(cat.id, { name, brandId: second!.id }), null)).resolves.toBeTruthy();
+  });
+
   it("refuses to delete a category with products unless they are reassigned", async () => {
     const cat = await makeCategory("DelCat");
     const saved = await saveProduct(productInput(cat.id), null);
