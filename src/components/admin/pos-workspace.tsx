@@ -4,7 +4,9 @@ import {
   Banknote,
   Camera,
   CreditCard,
+  FileUp,
   Landmark,
+  ClipboardPaste,
   Minus,
   Plus,
   Printer,
@@ -17,7 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { checkoutPosAction, searchPosCustomersAction, searchPosProductsAction } from "@/actions/pos";
+import { checkoutPosAction, lookupPosOrderListAction, searchPosCustomersAction, searchPosProductsAction } from "@/actions/pos";
+import { parsePosOrderList } from "@/lib/pos-order-list";
 import { ProductImage } from "@/components/ui/bits";
 import { ErrorAlert, type StructuredUiError } from "@/components/ui/error-alert";
 import { cn, formatDate, formatMoney, parseMoney } from "@/lib/utils";
@@ -42,6 +45,8 @@ type Product = {
 };
 
 type CartLine = Product & { quantity: number };
+type PosListMatch = { rowNumber: number; productKey: string; quantity: number; candidates: Product[]; exact: boolean; selectedVariantId: string };
+
 
 type DailySummary = {
   salesCount: number;
@@ -87,6 +92,10 @@ export function PosWorkspace({
   const [cart, setCart] = useState<CartLine[]>([]);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [orderListText, setOrderListText] = useState("");
+  const [orderListPreview, setOrderListPreview] = useState<PosListMatch[]>([]);
+  const [orderListBusy, setOrderListBusy] = useState(false);
+  const [orderListIssues, setOrderListIssues] = useState<string[]>([]);
 
   // Customer attachment & wholesale pricing
   const [customerQuery, setCustomerQuery] = useState("");
@@ -218,6 +227,53 @@ export function PosWorkspace({
         code: "POS_CAMERA_DENIED",
       });
     }
+  }
+
+  async function previewOrderList() {
+    setError(null); setMessage(""); setOrderListPreview([]); setOrderListIssues([]);
+    const parsed = parsePosOrderList(orderListText);
+    if (!parsed.rows.length) { setError({ message: "Paste or upload a product list first.", code: "POS_LIST_EMPTY" }); return; }
+    if (parsed.rows.length > 100) { setError({ message: "A POS sale list can contain up to 100 rows. Split larger lists into separate sales.", code: "POS_LIST_TOO_LARGE" }); return; }
+    const invalid = parsed.rows.filter((row) => row.issue);
+    setOrderListIssues(invalid.map((row) => `Row ${row.rowNumber}: ${row.issue}`));
+    const valid = parsed.rows.filter((row) => !row.issue);
+    if (!valid.length) return;
+    setOrderListBusy(true);
+    const result = await lookupPosOrderListAction(JSON.stringify(valid.map(({ rowNumber, productKey, quantity }) => ({ rowNumber, productKey, quantity }))));
+    setOrderListBusy(false);
+    if (!result.ok || !result.data) { setError({ message: result.error ?? "Could not match this list against the POS catalogue.", code: result.code, description: result.description, action: result.action, referenceId: result.referenceId }); return; }
+    setOrderListPreview(result.data.map((row) => ({ ...row, selectedVariantId: row.candidates.length === 1 ? row.candidates[0]!.variantId : "" })));
+  }
+
+  function updateListRow(rowNumber: number, update: Partial<PosListMatch>) {
+    setOrderListPreview((rows) => rows.map((row) => row.rowNumber === rowNumber ? { ...row, ...update } : row));
+  }
+
+  function addOrderListToCart() {
+    const unresolved = orderListPreview.filter((row) => !row.selectedVariantId);
+    if (unresolved.length) { setError({ message: `Choose an exact product match for ${unresolved.length} row(s) before adding this list.`, code: "POS_LIST_UNRESOLVED" }); return; }
+    const additions = new Map<string, { product: Product; quantity: number }>();
+    for (const row of orderListPreview) {
+      const product = row.candidates.find((candidate) => candidate.variantId === row.selectedVariantId);
+      if (!product) continue;
+      const existing = additions.get(product.variantId);
+      additions.set(product.variantId, { product, quantity: (existing?.quantity ?? 0) + row.quantity });
+    }
+    const stockErrors: string[] = [];
+    for (const { product, quantity } of additions.values()) {
+      const already = cart.find((line) => line.variantId === product.variantId)?.quantity ?? 0;
+      if (product.available < already + quantity) stockErrors.push(`${product.name}: requested ${already + quantity}, available ${product.available}`);
+    }
+    if (stockErrors.length) { setError({ message: "The list exceeds current available stock; the cart was not changed.", code: "POS_LIST_STOCK_LIMIT", description: stockErrors.join("\\n") }); return; }
+    setCart((current) => {
+      const merged = new Map(current.map((line) => [line.variantId, line]));
+      for (const { product, quantity } of additions.values()) {
+        const existing = merged.get(product.variantId);
+        merged.set(product.variantId, existing ? { ...existing, quantity: existing.quantity + quantity } : { ...product, quantity });
+      }
+      return [...merged.values()];
+    });
+    setOrderListPreview([]); setOrderListText(""); setMessage("Customer list added to the current sale. Review quantities and totals before checkout."); setError(null);
   }
 
   function add(product: Product) {
@@ -525,6 +581,37 @@ export function PosWorkspace({
         ) : null}
 
         {error ? <ErrorAlert error={error} className="mt-3" /> : null}
+      </section>
+
+      <section className="panel p-4 sm:p-5" aria-labelledby="pos-list-title">
+        <div className="flex items-start gap-3">
+          <ClipboardPaste className="mt-1 size-5 text-gold-bright" aria-hidden />
+          <div><h2 id="pos-list-title" className="font-semibold">Add a customer list</h2><p className="mt-1 text-sm text-muted">Upload the customer&apos;s CSV or paste rows copied from a spreadsheet. Match by SKU, barcode, or product name, review quantities, then add the list to this sale.</p></div>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
+          <textarea value={orderListText} onChange={(event) => { setOrderListText(event.target.value); setOrderListPreview([]); setOrderListIssues([]); }} rows={5} className="input font-mono text-xs" aria-label="Paste customer product list" placeholder={'Product Name,SKU,Quantity\\nSamsung A15 Screen,AUR-SCR-0001,2\\nTecno Spark Screen,,1'} />
+          <div className="flex flex-col items-stretch gap-2 md:min-w-48">
+            <label className="btn btn-outline cursor-pointer"><FileUp className="size-4" aria-hidden />Upload CSV<input type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" className="sr-only" onChange={async (event) => { const file = event.currentTarget.files?.[0]; if (file) setOrderListText(await file.text()); event.currentTarget.value = ""; }} /></label>
+            <button type="button" className="btn btn-gold" onClick={() => void previewOrderList()} disabled={orderListBusy || busy || !orderListText.trim()}>{orderListBusy ? "Matching products…" : "Preview list"}</button>
+          </div>
+        </div>
+        {orderListIssues.length ? <div className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger-ink" role="alert"><strong>Rows to correct:</strong><ul className="mt-1 list-disc pl-5">{orderListIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul></div> : null}
+        {orderListPreview.length ? <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+          <table className="table"><thead><tr><th>Row / lookup</th><th>Matched POS item</th><th>Qty</th><th>Stock</th><th><span className="sr-only">Remove</span></th></tr></thead><tbody>
+            {orderListPreview.map((row) => {
+              const selected = row.candidates.find((candidate) => candidate.variantId === row.selectedVariantId);
+              const duplicates = selected ? orderListPreview.filter((other) => other.selectedVariantId === selected.variantId).length : 0;
+              return <tr key={row.rowNumber}>
+                <td className="text-xs">#{row.rowNumber}<div className="max-w-48 truncate font-mono text-faint">{row.productKey}</div>{!row.exact ? <span className="badge badge-amber">Review match</span> : null}</td>
+                <td>{row.candidates.length ? <select className="input min-w-56 text-xs" aria-label={`Match for row ${row.rowNumber}`} value={row.selectedVariantId} onChange={(event) => updateListRow(row.rowNumber, { selectedVariantId: event.target.value })}><option value="">Choose exact product…</option>{row.candidates.map((candidate) => <option key={candidate.variantId} value={candidate.variantId}>{candidate.name} · {candidate.variantName} · {candidate.sku}</option>)}</select> : <span className="text-xs text-danger">No catalogue match</span>}</td>
+                <td><input type="number" min={1} max={10000} className="input w-24" aria-label={`Quantity for row ${row.rowNumber}`} value={row.quantity} onChange={(event) => updateListRow(row.rowNumber, { quantity: Math.max(1, Number(event.target.value) || 1) })} /></td>
+                <td className="text-xs">{selected ? `${selected.available} available${duplicates > 1 ? ` · ${duplicates} matching rows consolidate on add` : ""}` : "—"}</td>
+                <td><button type="button" className="btn btn-ghost btn-sm text-danger" aria-label={`Remove row ${row.rowNumber}`} onClick={() => setOrderListPreview((rows) => rows.filter((item) => item.rowNumber !== row.rowNumber))}><X className="size-4" /></button></td>
+              </tr>;
+            })}
+          </tbody></table>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-3"><p className="text-xs text-muted">{orderListPreview.length} reviewed row(s). Duplicate selections and items already in the cart are consolidated only when you confirm.</p><button type="button" className="btn btn-gold btn-sm" onClick={addOrderListToCart} disabled={busy}>Add reviewed list to sale</button></div>
+        </div> : null}
       </section>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(23rem,0.95fr)]">
