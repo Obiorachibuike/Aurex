@@ -415,7 +415,23 @@ export function inspectEnvironment(source: NodeJS.ProcessEnv = process.env): Env
     action: waCount === 1 ? "Provide both WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID or clear the partial setting." : undefined,
   });
 
-  // 8. AI Providers
+  // 8. Optional Google OAuth
+  const googleId = source.GOOGLE_CLIENT_ID?.trim() ?? "";
+  const googleSecret = source.GOOGLE_CLIENT_SECRET?.trim() ?? "";
+  const googleCount = [googleId, googleSecret].filter(Boolean).length;
+  items.push({
+    variable: "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET",
+    group: "auth",
+    requirement: "optional",
+    configured: googleCount === 2,
+    valid: googleCount !== 1,
+    severity: googleCount === 1 ? "warning" : "ok",
+    code: googleCount === 1 ? "ENV_GOOGLE_OAUTH_INCOMPLETE" : googleCount === 2 ? "ENV_OK" : "ENV_GOOGLE_OAUTH_UNCONFIGURED",
+    message: googleCount === 2 ? "Google OAuth is configured." : googleCount === 1 ? "Google OAuth is incomplete; configure both client credentials or clear the partial setting." : "Google OAuth is not configured (optional).",
+    action: googleCount === 1 ? "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, then add the registered redirect URI." : undefined,
+  });
+
+  // 9. AI Providers
   const anyAiKey = !!(source.AGNES_API_KEY?.trim() || source.OPENAI_API_KEY?.trim() || source.AI_CUSTOM_API_KEY?.trim());
   items.push({
     variable: "AGNES_API_KEY / OPENAI_API_KEY",
@@ -513,6 +529,12 @@ export const env = {
   },
   get mainAdminEmail(): string {
     return getMainAdminEmail(process.env);
+  },
+  google: {
+    get clientId() { return process.env.GOOGLE_CLIENT_ID?.trim() ?? ""; },
+    get clientSecret() { return process.env.GOOGLE_CLIENT_SECRET?.trim() ?? ""; },
+    get redirectUri() { return process.env.GOOGLE_REDIRECT_URI?.trim() || `${env.appUrl}/api/auth/google/callback`; },
+    get configured() { return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()); },
   },
   get isProduction(): boolean {
     return isProductionEnv(process.env);

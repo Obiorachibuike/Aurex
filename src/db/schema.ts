@@ -194,6 +194,19 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`), index("users_role_idx").on(t.roleId)],
 );
 
+export const googleAccounts = pgTable(
+  "google_accounts",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    email: text("email").notNull(),
+    pictureUrl: text("picture_url"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("google_accounts_subject_uq").on(t.subject), uniqueIndex("google_accounts_user_uq").on(t.userId), index("google_accounts_email_idx").on(t.email)],
+);
+
 export const userSessions = pgTable(
   "user_sessions",
   {

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/store/checkout-form";
 import { ProductImage } from "@/components/ui/bits";
@@ -16,6 +15,7 @@ export const metadata: Metadata = { title: "Checkout", robots: { index: false } 
 
 export default async function CheckoutPage() {
   const { user } = await getViewer();
+  if (!user) redirect("/login?next=%2Fcheckout&reason=auth-required");
   const cart = await getCurrentCart();
   if (!cart.lines.length || cart.hasIssues) redirect("/cart");
   const [addresses, providers, tax, regional, countries, display] = await Promise.all([user ? listAddresses(user.id) : Promise.resolve([]), getAvailableProviders(), getSetting("tax"), getRegionalContext(), listCountries(true), getStorefrontMoney()]);
@@ -28,11 +28,7 @@ export default async function CheckoutPage() {
     <div className="container-x py-8 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl font-semibold">Checkout</h1>
-        {!user ? (
-          <p className="text-sm text-muted">
-            Have an account? <Link href="/login?next=/checkout" className="link">Sign in</Link> for saved addresses — or continue as a guest.
-          </p>
-        ) : null}
+        <p className="text-sm text-muted">Signed in as {user.email}</p>
       </div>
       <details className="panel mt-6 group" open>
         <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
