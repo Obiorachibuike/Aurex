@@ -409,26 +409,20 @@ async function uniqueBrandSlug(name: string): Promise<string> {
  * Deletes a brand. Refuses while products use it (unless a replacement
  * brand is given). Historical orders keep their product references.
  */
-export async function deleteBrand(brandId: string, actorId: string | null, reassignToId?: string | null) {
-  await db.transaction(async (tx) => {
-    const [brand] = await tx.select().from(brands).where(eq(brands.id, brandId));
-    if (!brand) throw new NotFoundError("Brand not found.");
-    const [inUse] = await tx.select({ c: sql<number>`count(*)::int` }).from(products).where(and(eq(products.brandId, brandId), isNull(products.deletedAt)));
-    if ((inUse?.c ?? 0) > 0) {
-      if (!reassignToId || reassignToId === brandId) {
-        throw new AppError(
-          `"${brand.name}" is used by ${inUse!.c} product(s). Choose a replacement brand to move them to before deleting.`,
-          "BRAND_IN_USE",
-          409,
-        );
-      }
-      const [target] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, reassignToId));
-      if (!target) throw new AppError("Choose a valid replacement brand.", "INVALID_BRAND", 400);
-      await tx.update(products).set({ brandId: reassignToId }).where(eq(products.brandId, brandId));
-    }
-    await tx.delete(brands).where(eq(brands.id, brandId));
-    await audit({ actorId, action: "brand.delete", entityType: "brand", entityId: brandId, metadata: { name: brand.name, movedProducts: inUse?.c ?? 0, reassignToId: reassignToId ?? null } }, tx);
-  });
+/**
+ * Archives a brand (isActive=false) — brands are never hard-deleted (spec §2
+ * archive-not-delete): products keep their brand, historical orders keep their
+ * snapshots, and archived brands disappear from dependent filters while
+ * remaining visible with includeArchived. Kept async for call-site compatibility;
+ * `reassignToId` is accepted but ignored — nothing needs moving on an archive.
+ */
+export async function deleteBrand(brandId: string, actorId: string | null, _reassignToId?: string | null) {
+  const [brand] = await db.select().from(brands).where(eq(brands.id, brandId));
+  if (!brand) throw new NotFoundError("Brand not found.");
+  if (brand.isActive) {
+    await db.update(brands).set({ isActive: false }).where(eq(brands.id, brandId));
+    await audit({ actorId, action: "brand.archive", entityType: "brand", entityId: brandId, metadata: { name: brand.name } });
+  }
   clearCatalogCache();
 }
 

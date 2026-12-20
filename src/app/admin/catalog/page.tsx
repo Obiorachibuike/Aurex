@@ -215,19 +215,12 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
                     </div>
                   </div>
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs text-danger">Delete…</summary>
+                    <summary className="cursor-pointer text-xs text-danger">Archive…</summary>
                     <div className="mt-2 rounded-lg border border-danger/30 bg-danger/5 p-3">
                       <ActionForm action={deleteBrandAction} className="grid gap-2">
                         <input type="hidden" name="id" value={b.id} />
-                        <p className="text-sm">Products using this brand will be moved to the replacement below. Historical orders keep their records.</p>
-                        <div>
-                          <label className="label" htmlFor={`reassign-brand-${b.id}`}>Move products to</label>
-                          <select id={`reassign-brand-${b.id}`} name="reassignToId" className="input">
-                            <option value="">No replacement (only works if no products use this brand)</option>
-                            {t.brands.filter((x) => x.id !== b.id).map((x) => (<option key={x.id} value={x.id}>{x.name}</option>))}
-                          </select>
-                        </div>
-                        <SubmitButton className="btn-danger btn-sm" confirm={`Delete brand "${b.name}"?`}>Delete brand</SubmitButton>
+                        <p className="text-sm">Archiving hides this brand from filters and forms. Products and historical orders keep it — nothing is deleted.</p>
+                        <SubmitButton className="btn-danger btn-sm" confirm={`Archive brand "${b.name}"?`}>Archive brand</SubmitButton>
                       </ActionForm>
                     </div>
                   </details>

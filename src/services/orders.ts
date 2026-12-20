@@ -348,12 +348,29 @@ export async function listOrdersForUser(userId: string, limit = 50) {
   return db.query.orders.findMany({ where: eq(orders.userId, userId), orderBy: (o, { desc }) => [desc(o.createdAt)], limit, with: { items: { columns: { productName: true, quantity: true, imageUrl: true } } } });
 }
 
-export async function listOrdersAdmin(filter: { q?: string; status?: OrderStatus; paymentState?: PaymentState; page?: number; pageSize?: number }) {
+export async function listOrdersAdmin(filter: {
+  q?: string;
+  status?: OrderStatus;
+  paymentState?: PaymentState;
+  /** Dependent taxonomy filters: only orders containing matching products. */
+  categoryId?: string;
+  brandId?: string;
+  subBrandId?: string;
+  page?: number;
+  pageSize?: number;
+}) {
   const pageSize = filter.pageSize ?? 25;
   const page = Math.max(1, filter.page ?? 1);
   const where: SQL[] = [];
   if (filter.status) where.push(eq(orders.status, filter.status));
   if (filter.paymentState) where.push(eq(orders.paymentState, filter.paymentState));
+  const itemsExist = (productCond: SQL) =>
+    sql`exists (select 1 from order_items oi join products p on p.id = oi.product_id where oi.order_id = ${orders.id} and ${productCond})`;
+  if (filter.subBrandId) where.push(itemsExist(sql`p.sub_brand_id = ${filter.subBrandId}`));
+  else if (filter.brandId) {
+    where.push(itemsExist(sql`p.brand_id = ${filter.brandId} or p.sub_brand_id in (select sb.id from sub_brands sb where sb.brand_id = ${filter.brandId})`));
+  }
+  if (filter.categoryId) where.push(itemsExist(sql`p.category_id = ${filter.categoryId}`));
   if (filter.q?.trim()) {
     const like = `%${escapeLike(filter.q.trim())}%`;
     where.push(or(ilike(orders.number, like), ilike(orders.email, like), ilike(orders.customerName, like), ilike(orders.phone, like))!);

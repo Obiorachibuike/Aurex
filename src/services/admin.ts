@@ -203,7 +203,15 @@ export async function listLowStock(limit = 50) {
     .orderBy(sql`${inventory.onHand} - ${inventory.reserved}`).limit(limit);
 }
 
-export async function getInventoryReport(filter: { q?: string; view?: "all" | "low" | "out"; page?: number }) {
+export async function getInventoryReport(filter: {
+  q?: string;
+  view?: "all" | "low" | "out";
+  /** Dependent taxonomy filters (Category → Brand → Sub-brand) over joined products. */
+  categoryId?: string;
+  brandId?: string;
+  subBrandId?: string;
+  page?: number;
+}) {
   const pageSize = 40;
   const page = Math.max(1, filter.page ?? 1);
   const q = filter.q?.trim();
@@ -212,6 +220,11 @@ export async function getInventoryReport(filter: { q?: string; view?: "all" | "l
     q ? or(ilike(products.name, `%${escapeLike(q)}%`), ilike(productVariants.sku, `%${escapeLike(q)}%`), ilike(productVariants.barcode, `%${escapeLike(q)}%`)) : undefined,
     filter.view === "low" ? sql`${inventory.onHand} - ${inventory.reserved} <= ${inventory.lowStockThreshold}` : undefined,
     filter.view === "out" ? sql`${inventory.onHand} - ${inventory.reserved} <= 0` : undefined,
+    filter.subBrandId ? eq(products.subBrandId, filter.subBrandId) : undefined,
+    filter.brandId
+      ? or(eq(products.brandId, filter.brandId), sql`${products.subBrandId} in (select sb.id from sub_brands sb where sb.brand_id = ${filter.brandId})`)
+      : undefined,
+    filter.categoryId ? eq(products.categoryId, filter.categoryId) : undefined,
   );
   const base = () => db.select(invSelect).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId));
   const [rows, [summary], [count]] = await Promise.all([
@@ -221,7 +234,7 @@ export async function getInventoryReport(filter: { q?: string; view?: "all" | "l
       retailValue: sql<number>`coalesce(sum(${inventory.onHand}::bigint * ${productVariants.retailPrice}), 0)`,
       low: sql<number>`count(*) filter (where ${inventory.onHand} - ${inventory.reserved} <= ${inventory.lowStockThreshold} and ${inventory.onHand} - ${inventory.reserved} > 0)::int`,
       out: sql<number>`count(*) filter (where ${inventory.onHand} - ${inventory.reserved} <= 0)::int`,
-    }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId)).where(liveVariant),
+    }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId)).where(where),
     db.select({ c: sql<number>`count(*)::int` }).from(inventory).innerJoin(productVariants, eq(productVariants.id, inventory.variantId)).innerJoin(products, eq(products.id, productVariants.productId)).where(where),
   ]);
   return { rows, page, pageCount: Math.max(1, Math.ceil((count?.c ?? 0) / pageSize)), total: count?.c ?? 0, summary: { skus: summary?.skus ?? 0, units: summary?.units ?? 0, reserved: summary?.reserved ?? 0, retailValue: n(summary?.retailValue), low: summary?.low ?? 0, out: summary?.out ?? 0 } };

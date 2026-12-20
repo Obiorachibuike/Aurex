@@ -37,7 +37,7 @@ type RequestStatus = (typeof REQUEST_STATUSES)[number];
 const TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   REQUESTED: ["REVIEWING", "SOURCING", "REJECTED", "CANCELLED"],
   REVIEWING: ["SOURCING", "QUOTATION_READY", "REJECTED", "CANCELLED"],
-  SOURCING: ["ORDERED", "LISTED", "UNAVAILABLE", "REJECTED", "CANCELLED"],
+  SOURCING: ["REVIEWING", "ORDERED", "LISTED", "UNAVAILABLE", "REJECTED", "CANCELLED"],
   QUOTATION_READY: ["AWAITING_APPROVAL", "REJECTED", "CANCELLED"],
   // REVIEWING is re-entered when a quotation is rejected or revised and needs re-work.
   AWAITING_APPROVAL: ["APPROVED", "QUOTATION_READY", "REVIEWING", "REJECTED", "CANCELLED"],
@@ -48,7 +48,7 @@ const TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   // Legacy catalogue-flow statuses kept so existing requests continue to progress.
   LISTED: ["NOTIFIED", "FULFILLED", "CANCELLED"],
   NOTIFIED: ["FULFILLED", "CANCELLED"],
-  UNAVAILABLE: ["SOURCING", "REJECTED", "CANCELLED"],
+  UNAVAILABLE: ["REVIEWING", "SOURCING", "REJECTED", "CANCELLED"],
   FULFILLED: [],
   REJECTED: [],
   CANCELLED: [],

@@ -169,19 +169,23 @@ describe("category and brand management", () => {
     expect(gone).toBeUndefined();
   });
 
-  it("refuses to delete a brand in use unless products are reassigned", async () => {
+  it("archives a brand in use without touching products (archive-not-delete)", async () => {
     const cat = await categoryBySlug("screen-protectors");
     const brandName = `DelBrand ${uniq("db")}`;
-    await saveBrand({ name: brandName, isActive: true }, null);
+    // Assign the brand to the category so saveProduct passes even when the category
+    // already has brand assignments (order-dependent full-suite runs).
+    await saveBrand({ name: brandName, categoryIds: [cat.id], isActive: true }, null);
     const [brand] = await db.select().from(brands).where(eq(brands.name, brandName));
     const saved = await saveProduct(productInput(cat.id, { brandId: brand!.id }), null);
 
-    await expect(deleteBrand(brand!.id, null)).rejects.toMatchObject({ code: "BRAND_IN_USE" });
+    await deleteBrand(brand!.id, null);
 
-    const [replacement] = await db.select().from(brands).where(eq(brands.slug, "avalon"));
-    await deleteBrand(brand!.id, null, replacement!.id);
-    const [moved] = await db.select().from(products).where(eq(products.id, saved.id));
-    expect(moved?.brandId).toBe(replacement!.id);
+    // The row survives (archived), and the product keeps its brand — history intact.
+    const [archived] = await db.select().from(brands).where(eq(brands.id, brand!.id));
+    expect(archived).toBeDefined();
+    expect(archived!.isActive).toBe(false);
+    const [kept] = await db.select().from(products).where(eq(products.id, saved.id));
+    expect(kept?.brandId).toBe(brand!.id);
   });
 });
 

@@ -276,7 +276,17 @@ export async function getCanonicalInvoice(orderId: string) {
   const [doc] = await db
     .select()
     .from(documents)
-    .where(and(eq(documents.entityType, "order"), eq(documents.entityId, orderId), eq(documents.type, "INVOICE"), eq(documents.supplementary, false)))
+    .where(
+      and(
+        eq(documents.entityType, "order"),
+        eq(documents.entityId, orderId),
+        eq(documents.type, "INVOICE"),
+        eq(documents.supplementary, false),
+        // Previews (DRAFT) are never the canonical invoice.
+        eq(documents.status, "ISSUED"),
+      ),
+    )
+    .orderBy(desc(documents.issuedAt))
     .limit(1);
   return doc ?? null;
 }

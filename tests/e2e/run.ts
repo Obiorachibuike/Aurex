@@ -81,19 +81,23 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
     assert.ok(!names.some((n) => /A15 5G Display/i.test(n)), "5G-only screen must not be offered for the 4G model");
   }],
 
-  ["guest checkout: cart → totals → simulated payment → order confirmed and stock deducted", async ({ fresh, admin }) => {
+  ["checkout: cart → login → totals → simulated payment → order confirmed and stock deducted", async ({ fresh, admin }) => {
     const { page } = await fresh();
     let t0 = Date.now();
     const before = await onHand(admin, SKU); T("onHand", t0); t0 = Date.now();
     await addToCart(page, SLUG, 2); T("addToCart", t0); t0 = Date.now();
     await page.goto(`${BASE}/cart`);
     assert.equal(naira(await tid(page, "cart-subtotal").textContent()), 77_000);
-    const total = await checkout(page); T("checkout", t0); t0 = Date.now();
+    // Checkout is server-enforced: guests are sent to login and return to checkout.
+    await login(page, "customer@avalon.test");
+    const total = await checkout(page, { guest: false }); T("checkout", t0); t0 = Date.now();
     assert.equal(total, 79_500, "2 × ₦38,500 + ₦2,500 Lagos delivery");
     assert.equal(await placeOrder(page), 79_500, "the gateway is asked for the server-calculated total"); T("placeOrder", t0); t0 = Date.now();
     await Promise.all([page.waitForURL(/\/orders\/AUR-/, { timeout: 45_000 }), tid(page, "sim-pay-success").click()]);
     await tid(page, "payment-success").waitFor();
-    assert.equal((await tid(page, "order-status").textContent())?.trim(), "PAID");
+    // Payment standing and fulfilment are independent (spec §9/§10).
+    assert.match((await tid(page, "payment-state").textContent())?.trim() ?? "", /Paid/i, "payment state reads Paid after verification");
+    assert.notEqual((await tid(page, "order-status").textContent())?.trim(), "CANCELLED");
     assert.equal(naira(await tid(page, "order-total").textContent()), 79_500);
     assert.equal(await onHand(admin, SKU), before - 2, "stock is deducted exactly once");
     // Reloading the confirmation page (or replaying the callback) must not change anything.
@@ -107,11 +111,12 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
     const { page } = await fresh();
     const before = await onHand(admin, SKU);
     await addToCart(page, SLUG, 1);
-    await checkout(page);
+    await login(page, "customer@avalon.test");
+    await checkout(page, { guest: false });
     await placeOrder(page);
     await Promise.all([page.waitForURL(/\/orders\/AUR-/, { timeout: 45_000 }), tid(page, "sim-pay-fail").click()]);
     await tid(page, "payment-failed").waitFor();
-    assert.notEqual((await tid(page, "order-status").textContent())?.trim(), "PAID");
+    assert.match((await tid(page, "payment-state").textContent())?.trim() ?? "", /Unpaid|Partially/i, "a failed payment never marks the order paid");
     assert.equal(await onHand(admin, SKU), before, "a failed payment never deducts stock");
     await Promise.all([page.waitForURL(/\/dev\/paystack\//, { timeout: 45_000 }), tid(page, "pay-now").click()]);
     await Promise.all([page.waitForURL(/\/orders\/AUR-/, { timeout: 45_000 }), tid(page, "sim-pay-success").click()]);
@@ -129,7 +134,8 @@ const tests: [string, (c: Ctx) => Promise<void>][] = [
     await page.goto(`${BASE}/account/orders`);
     await page.locator('a[href^="/orders/AUR-"]').first().click();
     await page.waitForURL(/\/orders\/AUR-/);
-    assert.equal((await tid(page, "order-status").textContent())?.trim(), "PAID");
+    // The webhook settles the money even though the shopper never returned; fulfilment stays independent.
+    assert.match((await tid(page, "payment-state").textContent())?.trim() ?? "", /Paid/i, "webhook-only payment must read Paid");
   }],
 
   ["wholesale: only approved accounts see and receive wholesale prices", async ({ fresh }) => {

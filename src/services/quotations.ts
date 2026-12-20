@@ -233,8 +233,13 @@ export async function submitQuotation(quotationId: string, actor: SessionUser) {
       .where(eq(quotations.id, quotationId))
       .returning();
 
+    // Walk the request to AWAITING_APPROVAL through valid transitions only:
+    // REQUESTED/SOURCING/UNAVAILABLE → REVIEWING → QUOTATION_READY → AWAITING_APPROVAL.
     let request = await lockRequest(tx, quote.requestId);
-    if (request.status === "REQUESTED" || request.status === "REVIEWING" || request.status === "SOURCING" || request.status === "UNAVAILABLE") {
+    if (["REQUESTED", "SOURCING", "UNAVAILABLE"].includes(request.status)) {
+      request = await transitionRequestTx(tx, request, "REVIEWING", { actorId: actor.id, note: `Preparing quotation v${quote.version}.` });
+    }
+    if (request.status === "REVIEWING") {
       request = await transitionRequestTx(tx, request, "QUOTATION_READY", { actorId: actor.id, note: `Quotation v${quote.version} prepared.` });
     }
     if (request.status === "QUOTATION_READY") {
@@ -664,11 +669,15 @@ export async function addQuotationToOrder(quotationId: string, actor: SessionUse
   let invoiceWarning: string | null = null;
   try {
     const canonical = await getCanonicalInvoice(result.orderId);
-    if (canonical) {
+    {
       const doc = await createOrderDocument(result.orderId, "INVOICE", actor.id, {
         issue: true,
-        supplementary: true,
-        reason: `Supplementary invoice — approved quotation added to order ${result.orderNumber}.`,
+        // First invoice for this order becomes the canonical one; later changes
+        // (like this quotation add) are invoiced as supplementary documents.
+        supplementary: Boolean(canonical),
+        reason: canonical
+          ? `Supplementary invoice — approved quotation added to order ${result.orderNumber}.`
+          : `Invoice for order ${result.orderNumber} after the approved quotation was added.`,
       });
       invoiceNumber = doc.number;
     }
