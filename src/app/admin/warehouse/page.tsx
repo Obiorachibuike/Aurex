@@ -67,7 +67,7 @@ export default async function WarehouseAdmin() {
   ]);
   const details = new Map(pickDetails.map((row) => [row.id, row.detail]));
   const locationOptions = new Map(locationsByWarehouse.map((row) => [row.warehouse.id, row.locations]));
-  const eligibleOrders = orders.rows.filter((order) => ["PAID", "PROCESSING", "READY_FOR_DISPATCH"].includes(order.status));
+  const eligibleOrders = orders.rows.filter((order) => ["PENDING", "PROCESSING", "SOURCING", "READY_FOR_DISPATCH"].includes(order.status) && ["PAID", "OVERPAID"].includes(order.paymentState));
 
   return (
     <>

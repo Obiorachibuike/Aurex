@@ -40,10 +40,10 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   const canManage = hasPermission(user, "orders.manage");
   const canPay = hasPermission(user, "payments.manage");
   const next = (FULFILMENT_TRANSITIONS[o.status] ?? []).filter((s) => s !== "CANCELLED");
-  const canCancel = ["PENDING", "AWAITING_PAYMENT", "PAYMENT_FAILED"].includes(o.status);
+  const canCancel = !o.paidAt && o.paymentState === "UNPAID" && !["SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED"].includes(o.status);
   const refundedSoFar = o.refunds.filter((r) => r.status === "PROCESSED").reduce((s, r) => s + r.amount, 0);
   const refundableBalance = Math.max(0, o.total - refundedSoFar);
-  const canIssueStaffRefund = canPay && !!o.paidAt && o.status !== "REFUNDED" && o.status !== "CANCELLED" && refundableBalance > 0;
+  const canIssueStaffRefund = canPay && o.paymentState !== "REFUNDED" && o.paymentState !== "UNPAID" && refundableBalance > 0;
   const a = o.shippingAddress;
   const money = (minor: number) => formatMoney(minor, o.currency);
 
@@ -60,6 +60,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
         actions={
           <>
             <StatusBadge status={o.status} />
+            <StatusBadge status={o.paymentState} />
             <Link href="/admin/orders" className="btn btn-outline btn-sm">
               Back
             </Link>

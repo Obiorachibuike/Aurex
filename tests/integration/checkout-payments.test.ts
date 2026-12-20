@@ -92,7 +92,8 @@ describe("order creation", () => {
     const cartId = await guestCart(variant.id, 2);
     const c = contact();
     const res = await placeOrder({ cartId, user: null, contact: c, address: LAGOS_ADDRESS, shippingMethodId: lagosStandard });
-    expect(res.order.status).toBe("AWAITING_PAYMENT");
+    expect(res.order.status).toBe("PENDING");
+    expect(res.order.paymentState).toBe("UNPAID");
     expect(res.order.subtotal).toBe(2_500_000);
     expect(res.order.shippingTotal).toBe(250_000);
     expect(res.order.total).toBe(2_750_000);
@@ -178,7 +179,7 @@ describe("payment verification", () => {
     const o = await newOrder();
     // redirect arrives before the customer paid → nothing changes
     expect((await verifyPayment(o.payment.reference, "callback")).outcome).toBe("FAILED");
-    expect((await orderRow(o.order.id)).status).toBe("AWAITING_PAYMENT");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "UNPAID" });
     expect(await stockOf(o.variant.id)).toMatchObject({ onHand: 5, reserved: 2 });
   });
 
@@ -188,7 +189,7 @@ describe("payment verification", () => {
     const hook = gw.paystackWebhook(o.payment.reference);
     expect(await handleWebhook("PAYSTACK", hook.raw, hook.headers)).toEqual({ status: "processed", outcome: "PAID" });
     const order = await orderRow(o.order.id);
-    expect(order).toMatchObject({ status: "PAID", inventoryState: "COMMITTED" });
+    expect(order).toMatchObject({ status: "PENDING", paymentState: "PAID", inventoryState: "COMMITTED" });
     expect(order.paidAt).toBeInstanceOf(Date);
     expect(await stockOf(o.variant.id)).toEqual({ onHand: 3, reserved: 0, available: 3 });
     expect(await pay(o.order.id)).toMatchObject({ status: "SUCCESS", channel: "card" });
@@ -218,14 +219,14 @@ describe("payment verification", () => {
     expect((await handleWebhook("PAYSTACK", hook.raw, new Headers())).status).toBe("invalid_signature");
     expect((await handleWebhook("PAYSTACK", hook.raw, new Headers({ "x-paystack-signature": "0".repeat(128) }))).status).toBe("invalid_signature");
     expect((await handleWebhook("PAYSTACK", hook.raw.replace("charge.success", "charge.success "), hook.headers)).status).toBe("invalid_signature");
-    expect((await orderRow(o.order.id)).status).toBe("AWAITING_PAYMENT");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "UNPAID" });
   });
 
   it("does not trust the webhook body: a signed 'success' event for an unpaid transaction changes nothing", async () => {
     const o = await newOrder();
     const hook = gw.paystackWebhook(o.payment.reference); // gateway still says abandoned
     expect(await handleWebhook("PAYSTACK", hook.raw, hook.headers)).toEqual({ status: "processed", outcome: "FAILED" });
-    expect((await orderRow(o.order.id)).status).toBe("AWAITING_PAYMENT");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "UNPAID" });
   });
 
   it("failed payment keeps the order payable; a retry creates a new reference", async () => {
@@ -238,14 +239,14 @@ describe("payment verification", () => {
     expect(retry.reference).not.toBe(o.payment.reference);
     gw.settle(retry.reference, "success");
     expect((await verifyPayment(retry.reference, "callback")).outcome).toBe("PAID");
-    expect((await orderRow(o.order.id)).status).toBe("PAID");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID" });
   });
 
   it("amount mismatch is never accepted as payment", async () => {
     const o = await newOrder();
     gw.settle(o.payment.reference, "success", { amount: 100 });
     expect((await verifyPayment(o.payment.reference, "webhook")).outcome).toBe("AMOUNT_MISMATCH");
-    expect((await orderRow(o.order.id)).status).toBe("AWAITING_PAYMENT");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "UNPAID" });
     expect(await pay(o.order.id)).toMatchObject({ status: "FAILED" });
     expect(await db.select().from(refunds).where(eq(refunds.orderId, o.order.id))).toHaveLength(1);
   });
@@ -276,7 +277,7 @@ describe("payment verification", () => {
     gw.settle(paidLate.payment.reference, "success");
     const stats = await reconcilePayments();
     expect(stats.paid).toBeGreaterThanOrEqual(1);
-    expect((await orderRow(paidLate.order.id)).status).toBe("PAID");
+    expect(await orderRow(paidLate.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID" });
     expect(await orderRow(expired.order.id)).toMatchObject({ status: "CANCELLED", inventoryState: "RELEASED" });
     expect(await stockOf(expired.variant.id)).toEqual({ onHand: 5, reserved: 0, available: 5 });
     expect(await pay(expired.order.id)).toMatchObject({ status: "ABANDONED" });
@@ -284,7 +285,7 @@ describe("payment verification", () => {
     // money arrives after cancellation while stock is still there → order reinstated
     gw.settle(expired.payment.reference, "success");
     expect(await applyVerification(expired.payment.reference, { status: "success", reference: expired.payment.reference, amount: expired.order.total, currency: "NGN", transactionId: "1", channel: "card", paidAt: new Date(), message: null }, "webhook")).toBe("PAID");
-    expect(await orderRow(expired.order.id)).toMatchObject({ status: "PAID", inventoryState: "COMMITTED" });
+    expect(await orderRow(expired.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID", inventoryState: "COMMITTED" });
     expect(await stockOf(expired.variant.id)).toEqual({ onHand: 3, reserved: 0, available: 3 });
   });
 
@@ -292,11 +293,12 @@ describe("payment verification", () => {
     const o = await newOrder(2, 2);
     await cancelOrder(o.order.id, { user: null, accessToken: o.accessToken }, "changed my mind");
     const other = await placeOrder({ cartId: await guestCart(o.variant.id, 2), user: null, contact: contact(), address: LAGOS_ADDRESS, shippingMethodId: lagosStandard });
-    expect(other.order.status).toBe("AWAITING_PAYMENT");
+    expect(other.order.status).toBe("PENDING");
     await db.update(payments).set({ status: "PENDING" }).where(eq(payments.id, o.payment.id));
     const outcome = await applyVerification(o.payment.reference, { status: "success", reference: o.payment.reference, amount: o.order.total, currency: "NGN", transactionId: "9", channel: "card", paidAt: new Date(), message: null }, "webhook");
     expect(outcome).toBe("PAID_OUT_OF_STOCK");
-    expect((await orderRow(o.order.id)).status).toBe("REFUND_REQUESTED");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "CANCELLED", paymentState: "PAID" });
+    expect(await db.select().from(refunds).where(eq(refunds.orderId, o.order.id))).toHaveLength(1);
     expect(await stockOf(o.variant.id)).toEqual({ onHand: 2, reserved: 2, available: 0 });
   });
 
@@ -306,7 +308,7 @@ describe("payment verification", () => {
     const res = await placeOrder({ cartId: await guestCart(variant.id, 1), user: null, contact: contact(), address: LAGOS_ADDRESS, shippingMethodId: lagosStandard });
     expect(res.authorizationUrl).toBeNull();
     expect(res.paymentError).toBeTruthy();
-    expect(res.order.status).toBe("AWAITING_PAYMENT");
+    expect(res.order.status).toBe("PENDING");
     gw.state.failInitialize = false;
     expect((await retryPayment(res.order.id)).authorizationUrl).toContain("paystack");
   });
@@ -324,7 +326,7 @@ describe("payment verification", () => {
       expect((await handleWebhook("FLUTTERWAVE", hook.raw, new Headers({ "verif-hash": "wrong" }))).status).toBe("invalid_signature");
       gw.settle(p.reference, "success");
       expect(await handleWebhook("FLUTTERWAVE", hook.raw, hook.headers)).toEqual({ status: "processed", outcome: "PAID" });
-      expect((await orderRow(res.order.id)).status).toBe("PAID");
+      expect(await orderRow(res.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID" });
     } finally {
       await updateSetting("payments", { flutterwaveEnabled: false });
       clearSettingsCache();
@@ -376,11 +378,12 @@ describe("order lifecycle, access control and refunds", () => {
     const full = (await getOrderForViewer(o.order.number, { user: admin }))!;
     expect(full.status).toBe("DELIVERED");
     expect(full.shipments[0]).toMatchObject({ carrier: "GIG Logistics", trackingNumber: "GIG123" });
-    expect(full.history.map((h) => h.toStatus)).toEqual(["AWAITING_PAYMENT", "PAID", "PROCESSING", "READY_FOR_DISPATCH", "SHIPPED", "DELIVERED"]);
-    // staff can never mark an unpaid order as paid by hand
+    expect(full.history.map((h) => h.toStatus)).toEqual(["PENDING", "PENDING", "PROCESSING", "READY_FOR_DISPATCH", "SHIPPED", "DELIVERED"]);
+    // staff can never hand-mark an order paid; payment_state is derived from money records only
     const unpaid = await placeOrder({ cartId: await guestCart(o.variant.id, 1), user: null, contact: contact(), address: LAGOS_ADDRESS, shippingMethodId: lagosStandard });
     await expect(updateFulfilmentStatus(unpaid.order.id, "PAID", admin)).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
-    await expect(updateFulfilmentStatus(unpaid.order.id, "PROCESSING", admin)).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
+    await updateFulfilmentStatus(unpaid.order.id, "PROCESSING", admin);
+    expect(await orderRow(unpaid.order.id)).toMatchObject({ status: "PROCESSING", paymentState: "UNPAID" });
   });
 
   it("cancelling an unpaid order releases stock and voids the coupon; paid orders cannot be cancelled", async () => {
@@ -399,7 +402,7 @@ describe("order lifecycle, access control and refunds", () => {
     const res = await placeOrder({ cartId: await guestCart(variant.id, 1), user: null, contact: contact(), address: LAGOS_ADDRESS, shippingMethodId: lagosStandard });
     gw.settle((await pay(res.order.id)).reference, "success"); // paid, webhook not yet delivered
     await expect(cancelOrder(res.order.id, { user: null, accessToken: res.accessToken }, "x")).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
-    expect((await orderRow(res.order.id)).status).toBe("PAID");
+    expect(await orderRow(res.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID" });
   });
 
   it("refund handling: request → gateway refund → REFUNDED with optional restock", async () => {
@@ -407,7 +410,7 @@ describe("order lifecycle, access control and refunds", () => {
     const support = await makeUser({ role: "support_agent" });
     const o = await paidOrder();
     await requestRefund(o.order.id, { user: null, accessToken: o.accessToken }, "Wrong part delivered");
-    expect((await orderRow(o.order.id)).status).toBe("REFUND_REQUESTED");
+    expect(await orderRow(o.order.id)).toMatchObject({ status: "PENDING", paymentState: "PAID" });
     const [refund] = await db.select().from(refunds).where(eq(refunds.orderId, o.order.id));
     await expect(decideRefund(refund!.id, support, { approve: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
     gw.state.failRefund = true;
@@ -416,7 +419,7 @@ describe("order lifecycle, access control and refunds", () => {
     gw.state.failRefund = false;
     await decideRefund(refund!.id, admin, { approve: true, restock: true, note: "Approved" });
     expect(gw.refunds).toEqual([{ provider: "PAYSTACK", reference: o.payment.reference, amount: o.order.total }]);
-    expect((await orderRow(o.order.id)).status).toBe("REFUNDED");
+    expect(await orderRow(o.order.id)).toMatchObject({ paymentState: "REFUNDED" });
     expect(await pay(o.order.id)).toMatchObject({ status: "REFUNDED" });
     expect(await stockOf(o.variant.id)).toEqual({ onHand: 5, reserved: 0, available: 5 });
     await expect(decideRefund(refund!.id, admin, { approve: true })).rejects.toMatchObject({ code: "INVALID_TRANSITION" });

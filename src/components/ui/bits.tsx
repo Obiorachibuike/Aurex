@@ -62,15 +62,30 @@ export function Stars({ value, count, className }: { value: number; count?: numb
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: "badge-amber", AWAITING_PAYMENT: "badge-amber", PAID: "badge-green", PROCESSING: "badge-gold", READY_FOR_DISPATCH: "badge-gold", SHIPPED: "badge-gold", DELIVERED: "badge-green",
-  CANCELLED: "badge-red", REFUND_REQUESTED: "badge-amber", REFUNDED: "", SUCCESS: "badge-green", FAILED: "badge-red", ABANDONED: "", ACTIVE: "badge-green", DRAFT: "badge-amber", ARCHIVED: "",
+  // Fulfilment (AVALON palette: amber/orange/yellow/green/blue/teal/cyan/indigo/grey/brown).
+  PENDING: "badge-amber", AWAITING_PAYMENT: "badge-orange", PAID: "badge-green", PROCESSING: "badge-blue", SOURCING: "badge-teal",
+  READY_FOR_DISPATCH: "badge-cyan", SHIPPED: "badge-indigo", DELIVERED: "badge-darkgreen", COMPLETED: "badge-green",
+  CANCELLED: "badge-red", ON_HOLD: "badge-brown", REFUND_REQUESTED: "badge-orange", REFUNDED: "badge-grey",
+  // Payment standing (derived from money records).
+  UNPAID: "badge-orange", PARTIALLY_PAID: "badge-yellow", OVERPAID: "badge-gold", PARTIALLY_REFUNDED: "badge-grey",
+  SUCCESS: "badge-green", FAILED: "badge-red", ABANDONED: "", ACTIVE: "badge-green", DRAFT: "badge-amber", ARCHIVED: "",
   APPROVED: "badge-green", REJECTED: "badge-red", NONE: "", OPEN: "badge-amber", IN_PROGRESS: "badge-gold", RESOLVED: "badge-green", ESCALATED: "badge-amber", CLOSED: "", REQUESTED: "badge-amber", PROCESSED: "badge-green",
   QUEUED: "badge-amber", SENT: "badge-green", SKIPPED: "",
+  // Product-request / quotation lifecycle.
+  REVIEWING: "badge-blue", QUOTATION_READY: "badge-gold", AWAITING_APPROVAL: "badge-cyan", ADDED_TO_ORDER: "badge-green",
+  PARTIALLY_SOURCED: "badge-teal", UNAVAILABLE: "badge-brown", LISTED: "badge-blue", NOTIFIED: "badge-teal", FULFILLED: "badge-green",
+  SUBMITTED: "badge-cyan", SUPERSEDED: "badge-grey", ADDED: "badge-green",
 };
-const STATUS_LABEL: Record<string, string> = { AWAITING_PAYMENT: "Awaiting payment", READY_FOR_DISPATCH: "Ready for dispatch", REFUND_REQUESTED: "Refund requested", IN_PROGRESS: "In progress", NONE: "Retail" };
+const STATUS_LABEL: Record<string, string> = {
+  AWAITING_PAYMENT: "Awaiting payment", READY_FOR_DISPATCH: "Ready for dispatch", REFUND_REQUESTED: "Refund requested",
+  IN_PROGRESS: "In progress", NONE: "Retail", SOURCING: "Sourcing", ON_HOLD: "On hold", COMPLETED: "Completed",
+  UNPAID: "Unpaid", PARTIALLY_PAID: "Partially paid", OVERPAID: "Overpaid", PARTIALLY_REFUNDED: "Partially refunded",
+  REVIEWING: "Reviewing", QUOTATION_READY: "Quotation ready", AWAITING_APPROVAL: "Awaiting customer approval",
+  ADDED_TO_ORDER: "Added to order", PARTIALLY_SOURCED: "Partially sourced", UNAVAILABLE: "Unavailable",
+};
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const label = STATUS_LABEL[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
+export function StatusBadge({ status, className, labels }: { status: string; className?: string; labels?: Record<string, string> }) {
+  const label = labels?.[status] ?? STATUS_LABEL[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
   return <span className={cn("badge", STATUS_STYLE[status], className)}>{label}</span>;
 }
 

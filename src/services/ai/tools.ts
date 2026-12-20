@@ -11,7 +11,7 @@ import { getProductCards, getProductDetail, listDeviceRecords, searchProducts, t
 import { deviceLabel, resolveDevice } from "../compatibility";
 import { getAvailability } from "../inventory";
 import { queueNotification } from "../notifications";
-import { orderUrl } from "../order-shared";
+import { orderUrl, PAYMENT_STATE_LABELS } from "../order-shared";
 import { getOrderFull, ORDER_STATUS_LABELS, placeOrder } from "../orders";
 import { pricingContextFor } from "../pricing";
 import { getShippingOptions, quoteShipping } from "../shipping";
@@ -335,10 +335,10 @@ export const TOOLS = {
       const owns = !!order && (order.conversationId === ctx.conversationId || (ctx.user && order.userId === ctx.user.id) || (!!a.email && order.email.toLowerCase() === a.email.toLowerCase()) || (!!ctx.user && order.email.toLowerCase() === ctx.user.email.toLowerCase()));
       // Same answer for "does not exist" and "not yours" so order numbers cannot be probed.
       if (!order || !owns) return denied(ctx.user || a.email ? "No order matching those details was found for this customer." : "To look up an order, the customer must sign in or provide the order number together with the email address used at checkout.");
-      const paid = order.payments.some((p) => p.status === "SUCCESS");
+      const paid = order.paymentState !== "UNPAID" || order.payments.some((p) => p.status === "SUCCESS");
       const shipment = order.shipments[0];
       return ok(
-        { order_number: order.number, status: ORDER_STATUS_LABELS[order.status], payment_verified: paid, total_ngn: order.total / 100, total_amount: order.total / 100, currency: order.currency, placed_at: order.createdAt.toISOString(), delivery_method: order.shippingMethod.name, items: order.items.map((i) => `${i.quantity} × ${i.productName}`), tracking: shipment ? { carrier: shipment.carrier, tracking_number: shipment.trackingNumber } : null },
+        { order_number: order.number, status: ORDER_STATUS_LABELS[order.status], payment_verified: paid, payment_status: PAYMENT_STATE_LABELS[order.paymentState], total_ngn: order.total / 100, total_amount: order.total / 100, currency: order.currency, placed_at: order.createdAt.toISOString(), delivery_method: order.shippingMethod.name, items: order.items.map((i) => `${i.quantity} × ${i.productName}`), tracking: shipment ? { carrier: shipment.carrier, tracking_number: shipment.trackingNumber } : null },
         [{ type: "order_status", orderNumber: order.number, status: order.status, statusLabel: ORDER_STATUS_LABELS[order.status], total: order.total, currency: order.currency, orderUrl: orderUrl(order) }],
       );
     },

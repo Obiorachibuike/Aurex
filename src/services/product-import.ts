@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
-import {
+import { subBrands,
   brands,
   categories,
   deviceModels,
@@ -50,6 +50,9 @@ export type NormalizedImportRow = {
   /** Brand selected by the user, or null when no brand was selected. */
   brandId: string | null;
   brand: string | null;
+  /** Sub-brand of the batch-selected brand (authoritative selection). */
+  subBrandId: string | null;
+  subBrand: string | null;
   retailPrice: number;
   compareAtPrice: number | null;
   wholesalePrice: number | null;
@@ -73,6 +76,7 @@ const FIELD_ALIASES: Record<ImportTargetField, string[]> = {
   barcode: ["barcode", "ean", "ean13", "upc", "gtin", "scancode", "scan_code"],
   category: ["category", "categoryname", "category_name", "cat", "department", "group"],
   brand: ["brand", "brandname", "brand_name", "manufacturer", "make", "oem"],
+  subBrand: ["subbrand", "sub_brand", "subbrandname", "sub_brand_name", "series", "subline"],
   retailPrice: ["retailprice", "retail_price", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount"],
   compareAtPrice: ["compareatprice", "compare_at_price", "wasprice", "was_price", "listprice", "list_price", "msrp"],
   wholesalePrice: ["wholesaleprice", "wholesale_price", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
@@ -116,6 +120,8 @@ export type PreviewImportOptions = {
   categoryId: string;
   /** Optional: when omitted/null, imported products keep a null brand. */
   brandId?: string | null;
+  /** Optional sub-brand of the selected brand; requires brandId. */
+  subBrandId?: string | null;
   duplicateMode?: DuplicateMode;
   executionMode?: ExecutionMode;
   /** @deprecated Categories are no longer created from file values; the selected category is authoritative. */
@@ -178,6 +184,27 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     selectedBrand = brand;
   }
 
+  // Sub-brand selection is optional but always a child of the chosen brand.
+  const requestedSubBrandId = (opts.subBrandId ?? "").trim();
+  let selectedSubBrand: { id: string; name: string; brandId: string } | null = null;
+  if (requestedSubBrandId) {
+    if (!z.string().uuid().safeParse(requestedSubBrandId).success) {
+      throw new ImportValidationError("Please select a valid sub-brand.", "IMPORT_SUBBRAND_INVALID", 400);
+    }
+    if (!selectedBrand) {
+      throw new ImportValidationError("A sub-brand requires a selected brand. Choose the main brand first.", "IMPORT_SUBBRAND_REQUIRES_BRAND", 400);
+    }
+    const [sub] = await db
+      .select({ id: subBrands.id, name: subBrands.name, brandId: subBrands.brandId, isActive: subBrands.isActive })
+      .from(subBrands)
+      .where(eq(subBrands.id, requestedSubBrandId))
+      .limit(1);
+    if (!sub || !sub.isActive || sub.brandId !== selectedBrand.id) {
+      throw new ImportValidationError("Please select a valid sub-brand for the chosen brand.", "IMPORT_SUBBRAND_INVALID", 400);
+    }
+    selectedSubBrand = { id: sub.id, name: sub.name, brandId: sub.brandId };
+  }
+
   // File category/brand columns are validation hints only. They can never
   // create taxonomy records or override the user's explicit selection.
   const autoCreateCategories = false;
@@ -222,6 +249,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         productDeletedAt: products.deletedAt,
         categoryId: products.categoryId,
         brandId: products.brandId,
+        subBrandId: products.subBrandId,
         status: products.status,
       })
       .from(productVariants)
@@ -624,9 +652,9 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     }
 
     const normalizedName = normalizeProductName(finalName || rawName);
-    const nameCollision = normalizedName ? variantRows.find((candidate) => candidate.categoryId === selectedCategory.id && candidate.brandId === (selectedBrand?.id ?? null) && normalizeProductName(candidate.productName) === normalizedName && candidate.productId !== existingVariant?.productId && !candidate.deletedAt && !candidate.productDeletedAt) : undefined;
+    const nameCollision = normalizedName ? variantRows.find((candidate) => candidate.categoryId === selectedCategory.id && candidate.brandId === (selectedBrand?.id ?? null) && candidate.subBrandId === (selectedSubBrand?.id ?? null) && normalizeProductName(candidate.productName) === normalizedName && candidate.productId !== existingVariant?.productId && !candidate.deletedAt && !candidate.productDeletedAt) : undefined;
     if (nameCollision && !isSkip) {
-      issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists in this category (${nameCollision.productName}).`, suggestedFix: "Use a different product name, or choose Update Existing for the matching SKU." });
+      issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists in this category, brand and sub-brand (${nameCollision.productName}).`, suggestedFix: "Use a different product name, or choose Update Existing for the matching SKU." });
     }
 
     const hasErrors = issues.length > 0;
@@ -667,6 +695,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             category: selectedCategory.name,
             brandId: selectedBrand?.id ?? null,
             brand: selectedBrand?.name ?? null,
+            subBrandId: selectedSubBrand?.id ?? null,
+            subBrand: selectedSubBrand?.name ?? null,
             retailPrice,
             compareAtPrice,
             wholesalePrice,
@@ -702,6 +732,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         autoCreateBrands,
         categoryId: selectedCategory.id,
         brandId: selectedBrand?.id ?? null,
+        subBrandId: selectedSubBrand?.id ?? null,
         columnMapping: mapping,
         totalRows: evaluatedRows.length,
         validRows,
@@ -749,6 +780,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     categoryName: selectedCategory.name,
     brandId: selectedBrand?.id ?? null,
     brandName: selectedBrand?.name ?? null,
+    subBrandId: selectedSubBrand?.id ?? null,
+    subBrandName: selectedSubBrand?.name ?? null,
     totalRows: batch.totalRows,
     validRows,
     plannedCreates,
@@ -797,6 +830,7 @@ async function applyImportRowTx(
       );
     }
     const brandId = batch.brandId ?? null;
+    const subBrandId = batch.subBrandId ?? null;
     const [categoryRow] = await tx.select().from(categories).where(eq(categories.id, categoryId));
     if (!categoryRow) {
       throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
@@ -807,17 +841,26 @@ async function applyImportRowTx(
         throw new ImportValidationError("The selected brand no longer exists.", "INVALID_BRAND", 400);
       }
     }
+    if (subBrandId) {
+      const [subRow] = await tx.select({ id: subBrands.id, brandId: subBrands.brandId }).from(subBrands).where(eq(subBrands.id, subBrandId));
+      if (!subRow) {
+        throw new ImportValidationError("The selected sub-brand no longer exists.", "IMPORT_SUBBRAND_INVALID", 400);
+      }
+      if (brandId && subRow.brandId !== brandId) {
+        throw new ImportValidationError("The selected sub-brand does not belong to the selected brand.", "IMPORT_SUBBRAND_REQUIRES_BRAND", 400);
+      }
+    }
     // Supplied SKUs were validated at preview; missing ones come from the
     // category sequence so they are unique and never reused.
     const sku = data.skuAutoGenerated || !data.sku ? await allocateSku(tx, deriveSkuPrefix(categoryRow ?? {})) : data.sku;
 
     // Group multiple variants sharing the exact same product title within the same import batch
-    const groupKey = `${categoryId}:${brandId ?? "none"}:${normalizeProductName(data.name)}`;
+    const groupKey = `${categoryId}:${brandId ?? "none"}:${subBrandId ?? "none"}:${normalizeProductName(data.name)}`;
     let productId = batchProductsByName.get(groupKey);
     let isFirstVariant = false;
 
     if (!productId) {
-      await reserveProductName(tx, data.name, categoryId, brandId ?? null);
+      await reserveProductName(tx, data.name, categoryId, brandId ?? null, subBrandId);
       const slug = await uniqueProductSlugTx(tx, data.name);
       const [createdProduct] = await tx
         .insert(products)
@@ -827,6 +870,7 @@ async function applyImportRowTx(
           description: data.description,
           categoryId,
           brandId,
+          subBrandId,
           qualityGrade: data.qualityGrade,
           warrantyMonths: data.warrantyMonths,
           status: data.status,
@@ -931,6 +975,7 @@ async function applyImportRowTx(
     productName: existing.product.name,
     categoryId: existing.product.categoryId,
     brandId: existing.product.brandId,
+    subBrandId: existing.product.subBrandId,
     status: existing.product.status,
     onHand: existingInv?.onHand ?? 0,
     lowStockThreshold: existingInv?.lowStockThreshold ?? 5,
@@ -977,6 +1022,15 @@ async function applyImportRowTx(
       throw new ImportValidationError("The selected brand no longer exists.", "INVALID_BRAND", 400);
     }
   }
+  if (batch.subBrandId) {
+    const [targetSub] = await tx.select({ id: subBrands.id, brandId: subBrands.brandId }).from(subBrands).where(eq(subBrands.id, batch.subBrandId));
+    if (!targetSub) {
+      throw new ImportValidationError("The selected sub-brand no longer exists.", "IMPORT_SUBBRAND_INVALID", 400);
+    }
+    if (batch.brandId && targetSub.brandId !== batch.brandId) {
+      throw new ImportValidationError("The selected sub-brand does not belong to the selected brand.", "IMPORT_SUBBRAND_REQUIRES_BRAND", 400);
+    }
+  }
 
   const productPatch: Record<string, unknown> = {
     name: data.name || existing.product.name,
@@ -985,6 +1039,8 @@ async function applyImportRowTx(
     categoryId: batch.categoryId,
     // No brand selection means an explicit null brand, never a random default.
     brandId: batch.brandId ?? null,
+    // Same rule for the sub-brand: batch selection is authoritative.
+    subBrandId: batch.subBrandId ?? null,
   };
   if (data.description) productPatch.description = data.description;
   if (data.qualityGrade) productPatch.qualityGrade = data.qualityGrade;
@@ -1285,6 +1341,7 @@ export async function rollbackImportBatch(batchId: string, actorId: string) {
           variantName?: string;
           categoryId?: string;
           brandId?: string | null;
+          subBrandId?: string | null;
           status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
           lowStockThreshold?: number;
         };
@@ -1305,6 +1362,7 @@ export async function rollbackImportBatch(batchId: string, actorId: string) {
           if (snap.status) productRestore.status = snap.status;
           if (snap.categoryId) productRestore.categoryId = snap.categoryId;
           if (snap.brandId !== undefined) productRestore.brandId = snap.brandId;
+          if (snap.subBrandId !== undefined) productRestore.subBrandId = snap.subBrandId;
           if (Object.keys(productRestore).length > 0) {
             await tx.update(products).set(productRestore).where(eq(products.id, r.productId));
           }

@@ -34,17 +34,43 @@ const updatedAt = () =>
 
 /* ───────────────────────────── Enums ───────────────────────────── */
 
+/**
+ * Fulfilment lifecycle only. Financial standing lives on `orders.payment_state`, which is
+ * derived from payment and refund records — never set by hand. Legacy values (AWAITING_PAYMENT,
+ * PAID, REFUND_REQUESTED, REFUNDED) remain in the type so historical rows stay readable.
+ */
 export const orderStatus = pgEnum("order_status", [
   "PENDING",
   "AWAITING_PAYMENT",
   "PAID",
   "PROCESSING",
+  "SOURCING",
   "READY_FOR_DISPATCH",
   "SHIPPED",
   "DELIVERED",
+  "COMPLETED",
   "CANCELLED",
+  "ON_HOLD",
   "REFUND_REQUESTED",
   "REFUNDED",
+]);
+/** Financial standing derived from captured payments minus processed refunds, in order currency. */
+export const paymentState = pgEnum("payment_state", [
+  "UNPAID",
+  "PARTIALLY_PAID",
+  "PAID",
+  "OVERPAID",
+  "PARTIALLY_REFUNDED",
+  "REFUNDED",
+]);
+export const quotationStatus = pgEnum("quotation_status", [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED",
+  "REJECTED",
+  "SUPERSEDED",
+  "ADDED",
+  "CANCELLED",
 ]);
 export const paymentStatus = pgEnum("payment_status", ["PENDING", "SUCCESS", "FAILED", "ABANDONED", "REFUNDED"]);
 export const paymentProvider = pgEnum("payment_provider", ["PAYSTACK", "FLUTTERWAVE"]);
@@ -340,6 +366,36 @@ export const categoryBrands = pgTable(
 );
 
 /**
+ * Sub-brands are secondary classifications owned by one main brand (e.g. iPhone → DD / GX for
+ * replacement parts). The same sub-brand name may exist under different parents, never twice
+ * under one parent — enforced by the (brand_id, name_key) unique index where name_key is the
+ * lowercased, whitespace-collapsed form computed by the application.
+ */
+export const subBrands = pgTable(
+  "sub_brands",
+  {
+    id: id(),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    /** Normalized duplicate key: lowercase, trimmed, internal whitespace collapsed. */
+    nameKey: text("name_key").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("sub_brands_brand_name_key_uq").on(t.brandId, t.nameKey),
+    uniqueIndex("sub_brands_brand_slug_uq").on(t.brandId, t.slug),
+    index("sub_brands_brand_idx").on(t.brandId),
+    index("sub_brands_name_idx").on(t.name),
+  ],
+);
+
+/**
  * Monotonic per-prefix counters backing automatic SKU generation
  * (AUR-{PREFIX}-{000001}). The counter only ever moves forward, so a
  * generated SKU is never reused — even after the product is deleted.
@@ -383,6 +439,8 @@ export const products = pgTable(
       .notNull()
       .references(() => categories.id),
     brandId: uuid("brand_id").references(() => brands.id, { onDelete: "set null" }),
+    /** Optional secondary classification owned by the main brand (e.g. iPhone → DD / GX). */
+    subBrandId: uuid("sub_brand_id").references(() => subBrands.id, { onDelete: "set null" }),
     specs: jsonb("specs").$type<Record<string, string>>().notNull().default({}),
     qualityGrade: text("quality_grade"),
     warrantyMonths: integer("warranty_months").notNull().default(0),
@@ -403,6 +461,7 @@ export const products = pgTable(
   (t) => [
     index("products_category_idx").on(t.categoryId),
     index("products_brand_idx").on(t.brandId),
+    index("products_sub_brand_idx").on(t.subBrandId),
     index("products_status_idx").on(t.status, t.deletedAt),
     index("products_featured_idx").on(t.isFeatured),
     index("products_sold_idx").on(t.soldCount),
@@ -943,6 +1002,8 @@ export const orders = pgTable(
     phone: text("phone").notNull(),
     customerName: text("customer_name").notNull(),
     status: orderStatus("status").notNull().default("PENDING"),
+    /** Derived from captured payments minus processed refunds — never written by hand. */
+    paymentState: paymentState("payment_state").notNull().default("UNPAID"),
     pricingTier: text("pricing_tier", { enum: ["RETAIL", "WHOLESALE"] }).notNull().default("RETAIL"),
     /** Charged/display currency selected at checkout. Amounts on the order are in this currency. */
     currency: text("currency").notNull().default("NGN"),
@@ -982,6 +1043,7 @@ export const orders = pgTable(
   (t) => [
     index("orders_user_idx").on(t.userId, t.createdAt),
     index("orders_status_idx").on(t.status, t.createdAt),
+    index("orders_payment_state_idx").on(t.paymentState, t.createdAt),
     index("orders_email_idx").on(sql`lower(${t.email})`),
     index("orders_created_idx").on(t.createdAt),
     index("orders_conversation_idx").on(t.conversationId),
@@ -1017,8 +1079,17 @@ export const orderItems = pgTable(
     listPrice: integer("list_price").notNull(),
     quantity: integer("quantity").notNull(),
     lineTotal: integer("line_total").notNull(),
+    /** CATALOGUE items come from checkout/POS; QUOTATION items are added from an approved quotation. */
+    source: text("source", { enum: ["CATALOGUE", "QUOTATION"] }).notNull().default("CATALOGUE"),
+    /** Links a quotation-derived item back to its quotation line; unique so a quotation can only be added once. */
+    quotationItemId: uuid("quotation_item_id").references((): AnyPgColumn => quotationItems.id, { onDelete: "set null" }),
   },
-  (t) => [index("order_items_order_idx").on(t.orderId), index("order_items_variant_idx").on(t.variantId)],
+  (t) => [
+    index("order_items_order_idx").on(t.orderId),
+    index("order_items_variant_idx").on(t.variantId),
+    uniqueIndex("order_items_quotation_item_uq").on(t.quotationItemId),
+    index("order_items_source_idx").on(t.orderId, t.source),
+  ],
 );
 
 export const orderStatusHistory = pgTable(
@@ -1546,6 +1617,8 @@ export const productImportBatches = pgTable(
     categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
     /** Optional brand selected by the user; null means imported products stay unassigned. */
     brandId: uuid("brand_id").references(() => brands.id, { onDelete: "set null" }),
+    /** Optional sub-brand of the selected brand; null means imported products stay unassigned. */
+    subBrandId: uuid("sub_brand_id").references(() => subBrands.id, { onDelete: "set null" }),
     columnMapping: jsonb("column_mapping").$type<Record<string, string>>().notNull().default({}),
     totalRows: integer("total_rows").notNull().default(0),
     validRows: integer("valid_rows").notNull().default(0),
@@ -3600,10 +3673,41 @@ export const productRequests = pgTable(
     productName: text("product_name").notNull(),
     description: text("description"),
     categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
+    brandId: uuid("brand_id").references(() => brands.id, { onDelete: "set null" }),
+    subBrandId: uuid("sub_brand_id").references(() => subBrands.id, { onDelete: "set null" }),
+    modelNumber: text("model_number"),
+    /** Customer-stated device compatibility, e.g. "iPhone 11 / 11 Pro". */
+    compatibility: text("compatibility"),
+    specifications: text("specifications"),
+    referenceImageUrl: text("reference_image_url"),
+    productLink: text("product_link"),
+    instructions: text("instructions"),
+    /** Set while the request lives in a shopping cart; cleared when attached to an order at checkout. */
+    cartId: uuid("cart_id").references(() => carts.id, { onDelete: "set null" }),
     quantity: integer("quantity").notNull().default(1),
     budgetMinor: bigint("budget_minor", { mode: "number" }),
     currency: text("currency").notNull().default("NGN"),
-    status: text("status", { enum: ["REQUESTED", "SOURCING", "ORDERED", "LISTED", "NOTIFIED", "FULFILLED", "REJECTED", "CANCELLED"] }).notNull().default("REQUESTED"),
+    status: text("status", {
+      enum: [
+        "REQUESTED",
+        "REVIEWING",
+        "SOURCING",
+        "QUOTATION_READY",
+        "AWAITING_APPROVAL",
+        "APPROVED",
+        "ADDED_TO_ORDER",
+        "ORDERED",
+        "PARTIALLY_SOURCED",
+        "LISTED",
+        "NOTIFIED",
+        "FULFILLED",
+        "UNAVAILABLE",
+        "REJECTED",
+        "CANCELLED",
+      ],
+    })
+      .notNull()
+      .default("REQUESTED"),
     source: text("source", { enum: ["WEB", "WHATSAPP", "ADMIN"] }).notNull().default("WEB"),
     branchId: uuid("branch_id").references(() => branches.id, { onDelete: "set null" }),
     assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
@@ -3616,7 +3720,13 @@ export const productRequests = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("product_requests_status_idx").on(t.status, t.createdAt), index("product_requests_customer_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("product_requests_status_idx").on(t.status, t.createdAt),
+    index("product_requests_customer_idx").on(t.userId, t.createdAt),
+    index("product_requests_order_idx").on(t.orderId),
+    index("product_requests_cart_idx").on(t.cartId),
+    index("product_requests_brand_idx").on(t.brandId, t.subBrandId),
+  ],
 );
 
 export const productRequestEvents = pgTable(
@@ -3632,6 +3742,115 @@ export const productRequestEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("product_request_events_request_idx").on(t.requestId, t.createdAt)],
+);
+
+/**
+ * An administrator's priced offer for a requested product. Versions are immutable once
+ * superseded: revising creates a new version so approval history is never rewritten.
+ * Internal cost and supplier fields are private to staff and never rendered for customers.
+ */
+export const quotations = pgTable(
+  "quotations",
+  {
+    id: id(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => productRequests.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    version: integer("version").notNull().default(1),
+    status: quotationStatus("status").notNull().default("DRAFT"),
+    currency: text("currency").notNull().default("NGN"),
+    /** Sum of quoted line totals, integer minor units. */
+    subtotalMinor: bigint("subtotal_minor", { mode: "number" }).notNull().default(0),
+    /** Approved additional charges (sourcing/delivery), integer minor units. */
+    chargesMinor: bigint("charges_minor", { mode: "number" }).notNull().default(0),
+    totalMinor: bigint("total_minor", { mode: "number" }).notNull().default(0),
+    /** Internal — never shown to customers. */
+    supplierName: text("supplier_name"),
+    supplierContact: text("supplier_contact"),
+    internalNote: text("internal_note"),
+    customerNote: text("customer_note"),
+    estimatedAvailability: text("estimated_availability"),
+    sourcingTimeframe: text("sourcing_timeframe"),
+    /** How approval was obtained: the customer's decision or a permissioned admin override. */
+    approvalMethod: text("approval_method", { enum: ["CUSTOMER", "ADMIN_OVERRIDE"] }),
+    overrideReason: text("override_reason"),
+    overriddenBy: uuid("overridden_by").references(() => users.id, { onDelete: "set null" }),
+    overriddenAt: ts("overridden_at"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: ts("decided_at"),
+    submittedAt: ts("submitted_at"),
+    addedToOrderAt: ts("added_to_order_at"),
+    addedBy: uuid("added_by").references(() => users.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("quotations_request_version_uq").on(t.requestId, t.version),
+    index("quotations_order_idx").on(t.orderId),
+    index("quotations_status_idx").on(t.status, t.createdAt),
+  ],
+);
+
+/** One priced line inside a quotation. `internalCostMinor`/`supplierName` are staff-only. */
+export const quotationItems = pgTable(
+  "quotation_items",
+  {
+    id: id(),
+    quotationId: uuid("quotation_id")
+      .notNull()
+      .references(() => quotations.id, { onDelete: "cascade" }),
+    productName: text("product_name").notNull(),
+    description: text("description"),
+    brandId: uuid("brand_id").references(() => brands.id, { onDelete: "set null" }),
+    subBrandId: uuid("sub_brand_id").references(() => subBrands.id, { onDelete: "set null" }),
+    modelNumber: text("model_number"),
+    compatibility: text("compatibility"),
+    requestedQty: integer("requested_qty").notNull().default(1),
+    quotedQty: integer("quoted_qty").notNull().default(1),
+    /** Selling price per unit shown to the customer, integer minor units. */
+    unitPriceMinor: bigint("unit_price_minor", { mode: "number" }).notNull(),
+    lineTotalMinor: bigint("line_total_minor", { mode: "number" }).notNull(),
+    /** Internal purchase cost — never exposed to customers. */
+    internalCostMinor: bigint("internal_cost_minor", { mode: "number" }),
+    /** Internal supplier reference — never exposed to customers. */
+    supplierSku: text("supplier_sku"),
+    /** Set once the sourced product exists in the catalogue. */
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    variantId: uuid("variant_id").references(() => productVariants.id, { onDelete: "set null" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("quotation_items_quotation_idx").on(t.quotationId)],
+);
+
+/**
+ * Financial adjustments applied to an order after checkout (approved quotation additions,
+ * discounts, credits). Every adjustment is auditable and money is integer minor units.
+ */
+export const orderAdjustments = pgTable(
+  "order_adjustments",
+  {
+    id: id(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["QUOTATION_ADD", "DISCOUNT", "CREDIT", "WRITE_OFF", "OTHER"] }).notNull(),
+    /** Signed effect on the order total in order currency; positive increases the total. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("NGN"),
+    quotationId: uuid("quotation_id").references(() => quotations.id, { onDelete: "set null" }),
+    description: text("description"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("order_adjustments_order_idx").on(t.orderId),
+    // One adjustment per quotation — a retried "add to order" can never charge twice.
+    uniqueIndex("order_adjustments_quotation_uq").on(t.quotationId),
+  ],
 );
 
 export const purchaseRequisitions = pgTable(

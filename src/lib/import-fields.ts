@@ -4,6 +4,7 @@ export const IMPORT_TARGET_FIELDS = [
   "barcode",
   "category",
   "brand",
+  "subBrand",
   "retailPrice",
   "compareAtPrice",
   "wholesalePrice",

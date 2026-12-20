@@ -21,6 +21,7 @@ import {
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { randomToken } from "@/lib/crypto";
 import { audit } from "./audit";
+import { recalculateOrderPaymentStateTx } from "./order-shared";
 import { recordCustomerActivity } from "./crm-directory";
 import { type BranchScope, scopeAllowsBranch } from "./locations";
 import { getSetting } from "./settings";
@@ -683,6 +684,7 @@ export async function recordCustomerPayment(raw: unknown, actor: SessionUser, sc
         remaining -= amount;
       }
     }
+    if (input.orderId) await recalculateOrderPaymentStateTx(tx, input.orderId);
     await refreshAccountBalancesTx(tx, input.customerId, currency);
     await audit({
       actorId: actor.id,
@@ -1569,6 +1571,7 @@ export async function postExistingReceivablePaymentTx(
       remaining -= amount;
     }
   }
+  if (payment.orderId) await recalculateOrderPaymentStateTx(tx, payment.orderId, { legacyPaidFallback: order?.total });
   await refreshAccountBalancesTx(tx, customerId, currency);
   await recordCustomerActivity({
     userId: customerId,
@@ -1679,6 +1682,7 @@ export async function postRecordedPaymentTx(
       remaining -= allocatedAmount;
     }
   }
+  await recalculateOrderPaymentStateTx(tx, input.order.id, { legacyPaidFallback: input.order.total });
   await refreshAccountBalancesTx(tx, input.order.userId, currency);
   return posted.entry;
 }

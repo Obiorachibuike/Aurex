@@ -1,0 +1,2 @@
+ALTER TABLE "product_import_batches" ADD COLUMN "sub_brand_id" uuid;--> statement-breakpoint
+ALTER TABLE "product_import_batches" ADD CONSTRAINT "product_import_batches_sub_brand_id_sub_brands_id_fk" FOREIGN KEY ("sub_brand_id") REFERENCES "public"."sub_brands"("id") ON DELETE set null ON UPDATE no action;

@@ -232,10 +232,12 @@ export async function createPickList(input: { orderId: string; warehouseId: stri
   if (!hasGranularPermission(actor, "inventory", "create") && !hasPermission(actor, "orders.edit")) throw new ForbiddenError();
   await assertWarehouseAccess(actor, input.warehouseId);
   await assertAssignableOperator(input.assignedTo, input.warehouseId);
-  const [order] = await db.select({ id: orders.id, status: orders.status, number: orders.number }).from(orders).where(eq(orders.id, input.orderId)).limit(1);
+  const [order] = await db.select({ id: orders.id, status: orders.status, paymentState: orders.paymentState, number: orders.number }).from(orders).where(eq(orders.id, input.orderId)).limit(1);
   if (!order) throw new NotFoundError("Order not found.", "ORDER_NOT_FOUND");
-  if (!["PAID", "PROCESSING", "READY_FOR_DISPATCH"].includes(order.status)) {
-    throw new AppError(`Order ${order.number} is ${order.status.toLowerCase().replaceAll("_", " ")}. Pick lists can only be created for paid orders that are ready to fulfil.`, "ORDER_NOT_PICKABLE", 409);
+  const pickableFulfilment = ["PENDING", "PROCESSING", "SOURCING", "READY_FOR_DISPATCH"].includes(order.status);
+  const funded = ["PAID", "OVERPAID"].includes(order.paymentState);
+  if (!pickableFulfilment || !funded) {
+    throw new AppError(`Order ${order.number} is ${order.status.toLowerCase().replaceAll("_", " ")} (${order.paymentState.toLowerCase().replace(/_/g, " ")}). Pick lists can only be created for fully paid orders that are ready to fulfil.`, "ORDER_NOT_PICKABLE", 409);
   }
   const [existing] = await db.select().from(pickLists).where(and(eq(pickLists.orderId, input.orderId), eq(pickLists.warehouseId, input.warehouseId))).limit(1);
   if (existing) return existing;

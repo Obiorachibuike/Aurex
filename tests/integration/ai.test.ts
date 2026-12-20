@@ -182,12 +182,12 @@ describe("AI ordering workflow", () => {
     expect(pay.paymentUrl).toContain("checkout.paystack.test");
     expect(done.text).toMatch(/confirmed only after the payment has been verified/);
     const [order] = await db.select().from(orders).where(eq(orders.email, email));
-    expect(order).toMatchObject({ status: "AWAITING_PAYMENT", source: "AI", total: 4_250_000, number: pay.orderNumber });
+    expect(order).toMatchObject({ status: "PENDING", source: "AI", total: 4_250_000, number: pay.orderNumber });
     expect(await stockOf(variant.id)).toMatchObject({ reserved: 2 });
 
     // asked before paying: the assistant reports the real, unpaid state
     const before = await s.say("has my payment gone through?");
-    expect(before.text).toMatch(/Awaiting payment/);
+    expect(before.text).toMatch(/Pending/);
     expect(before.text).toMatch(/has not been verified/);
 
     // customer pays on the gateway; verification (not the assistant) marks it paid
@@ -397,7 +397,7 @@ describe("LLM provider path (OpenAI-compatible adapter with a scripted model)", 
     const confirmed = await s.say("yes", { provider: scripted([() => ({ content: "should not be used" })]) });
     expect(confirmed.of("payment")?.total).toBe(500_000 + 250_000);
     const [order] = await db.select().from(orders).where(eq(orders.email, orderArgs.contact_email));
-    expect(order).toMatchObject({ status: "AWAITING_PAYMENT", total: 750_000 });
+    expect(order).toMatchObject({ status: "PENDING", total: 750_000 });
   });
 
   it("falls back to the built-in engine when the provider fails", async () => {

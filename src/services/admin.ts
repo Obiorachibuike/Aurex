@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { aiConversations, aiMessages, aiToolExecutions, auditLogs, customerGroups, customerProfiles, inventory, inventoryMovements, notifications, orderItems, orders, payments, productVariants, products, roles, supportTickets, userSessions, users, wholesaleApplications } from "@/db/schema";
+import { aiConversations, aiMessages, aiToolExecutions, auditLogs, customerGroups, customerProfiles, inventory, inventoryMovements, notifications, orderItems, orders, payments, productVariants, products, refunds, roles, supportTickets, userSessions, users, wholesaleApplications } from "@/db/schema";
 import { env } from "@/lib/env";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { isMainAdminEmail, ROLE_KEYS, type RoleKey } from "@/lib/auth/permissions";
@@ -13,8 +13,8 @@ import { queueNotification } from "./notifications";
 import { getSetting } from "./settings";
 
 const n = (v: unknown) => Number(v ?? 0);
-/** Orders that count as revenue: payment verified and not refunded/cancelled. */
-const REVENUE = sql`${orders.paidAt} is not null and ${orders.status} not in ('REFUNDED', 'CANCELLED')`;
+/** Orders that count as revenue: money captured, not cancelled, not fully refunded. */
+const REVENUE = sql`${orders.paidAt} is not null and ${orders.status} <> 'CANCELLED' and ${orders.paymentState} <> 'REFUNDED'`;
 /** Reporting uses the store's local day (Africa/Lagos). */
 const TZ = "Africa/Lagos";
 
@@ -79,9 +79,9 @@ export async function getOverview(range: OverviewRange = { key: "all", label: "A
       wholesaleRevenue: sql<number>`coalesce(sum(${orders.total}) filter (where ${REVENUE} and ${orders.pricingTier} = 'WHOLESALE'), 0)`,
       wholesaleOrders: sql<number>`count(*) filter (where ${REVENUE} and ${orders.pricingTier} = 'WHOLESALE')`,
       aiOrders: sql<number>`count(*) filter (where ${REVENUE} and ${orders.source} = 'AI')`,
-      pending: sql<number>`count(*) filter (where ${orders.status} in ('PENDING', 'AWAITING_PAYMENT'))`,
-      toFulfil: sql<number>`count(*) filter (where ${orders.status} in ('PAID', 'PROCESSING', 'READY_FOR_DISPATCH'))`,
-      completed: sql<number>`count(*) filter (where ${orders.status} = 'DELIVERED')`,
+      pending: sql<number>`count(*) filter (where ${orders.status} = 'PENDING' and ${orders.paymentState} in ('UNPAID', 'PARTIALLY_PAID'))`,
+      toFulfil: sql<number>`count(*) filter (where ${orders.paymentState} in ('PAID', 'OVERPAID') and ${orders.status} in ('PENDING', 'PROCESSING', 'SOURCING', 'READY_FOR_DISPATCH'))`,
+      completed: sql<number>`count(*) filter (where ${orders.status} in ('DELIVERED', 'COMPLETED'))`,
       totalOrders: sql<number>`count(*)`,
     })
     .from(orders);
@@ -92,7 +92,7 @@ export async function getOverview(range: OverviewRange = { key: "all", label: "A
     db.execute<{ day: string; revenue: string; orders: string }>(sql`
       select to_char(d.day, 'YYYY-MM-DD') as day, coalesce(sum(o.total), 0) as revenue, count(o.id) as orders
       from generate_series((now() at time zone ${TZ})::date - 13, (now() at time zone ${TZ})::date, interval '1 day') as d(day)
-      left join orders o on (o.paid_at at time zone ${TZ})::date = d.day::date and o.status not in ('REFUNDED', 'CANCELLED')
+      left join orders o on (o.paid_at at time zone ${TZ})::date = d.day::date and o.status <> 'CANCELLED' and o.payment_state <> 'REFUNDED'
       group by d.day order by d.day`),
     db.execute<{ day: string; revenue: string; orders: string }>(rangeSeriesSql(range)),
     db.select({ productId: orderItems.productId, name: orderItems.productName, sku: sql<string>`min(${orderItems.sku})`, units: sql<number>`sum(${orderItems.quantity})::int`, revenue: sql<number>`sum(${orderItems.lineTotal})` })
@@ -106,7 +106,7 @@ export async function getOverview(range: OverviewRange = { key: "all", label: "A
       .from(users).innerJoin(roles, eq(roles.id, users.roleId)).leftJoin(customerProfiles, eq(customerProfiles.userId, users.id)).where(and(eq(roles.isStaff, false), isNull(users.deletedAt))),
     db.select({ count: sql<number>`count(*)::int` }).from(wholesaleApplications).where(eq(wholesaleApplications.status, "PENDING")),
     db.select({ count: sql<number>`count(*)::int` }).from(supportTickets).where(inArray(supportTickets.status, ["OPEN", "IN_PROGRESS"])),
-    db.select({ count: sql<number>`count(*)::int` }).from(orders).where(eq(orders.status, "REFUND_REQUESTED")),
+    db.select({ count: sql<number>`count(*)::int` }).from(refunds).where(inArray(refunds.status, ["REQUESTED", "APPROVED"])),
     db.select({
       products: sql<number>`count(*) filter (where ${products.status} = 'ACTIVE')::int`,
       totalProducts: sql<number>`count(*)::int`,
@@ -178,9 +178,9 @@ export async function getAdminAlerts() {
       .where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt), eq(products.status, "ACTIVE"), sql`${inventory.onHand} - ${inventory.reserved} <= 0`)),
     db.select({ c: sql<number>`count(*)::int` }).from(wholesaleApplications).where(eq(wholesaleApplications.status, "PENDING")),
     db.select({ c: sql<number>`count(*)::int` }).from(supportTickets).where(inArray(supportTickets.status, ["OPEN", "IN_PROGRESS"])),
-    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(eq(orders.status, "REFUND_REQUESTED")),
-    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(inArray(orders.status, ["PAID", "PROCESSING", "READY_FOR_DISPATCH"])),
-    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(inArray(orders.status, ["PENDING", "AWAITING_PAYMENT"])),
+    db.select({ c: sql<number>`count(*)::int` }).from(refunds).where(inArray(refunds.status, ["REQUESTED", "APPROVED"])),
+    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(and(inArray(orders.status, ["PENDING", "PROCESSING", "SOURCING", "READY_FOR_DISPATCH"]), inArray(orders.paymentState, ["PAID", "OVERPAID"]))),
+    db.select({ c: sql<number>`count(*)::int` }).from(orders).where(and(eq(orders.status, "PENDING"), inArray(orders.paymentState, ["UNPAID", "PARTIALLY_PAID"]))),
   ]);
   return {
     lowStock: low?.c ?? 0, outOfStock: out?.c ?? 0, wholesalePending: wholesalePending?.c ?? 0,

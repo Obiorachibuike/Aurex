@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { audit } from "@/services/audit";
 import { clearCatalogCache } from "@/services/catalog";
@@ -147,6 +147,27 @@ export async function deleteBrandAction(_p: S, fd: FormData): Promise<S> {
     await deleteBrand(uuid.parse(str(fd, "id")), actor.id, optStr(fd, "reassignToId") ?? null);
     revalidatePath("/", "layout");
     return { message: "Brand deleted — its products were moved to the replacement brand" };
+  });
+}
+export async function saveSubBrandAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await saveSubBrand({
+      brandId: str(fd, "brandId"),
+      name: str(fd, "name"),
+      description: optStr(fd, "description"),
+      isActive: bool(fd, "isActive"),
+    }, actor.id, optStr(fd, "id"));
+    revalidatePath("/", "layout");
+    return { message: "Sub-brand saved" };
+  });
+}
+export async function deleteSubBrandAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await deleteSubBrand(uuid.parse(str(fd, "id")), actor.id);
+    revalidatePath("/", "layout");
+    return { message: "Sub-brand deleted" };
   });
 }
 export async function saveDeviceAction(_p: S, fd: FormData): Promise<S> {

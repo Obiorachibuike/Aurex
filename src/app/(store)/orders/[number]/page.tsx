@@ -9,11 +9,13 @@ import { ProductImage, StatusBadge } from "@/components/ui/bits";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { getViewer } from "@/lib/viewer";
 import { ORDER_STATUS_LABELS, getOrderForViewer } from "@/services/orders";
+import { orderMoneyTx, orderPayable, PAYMENT_STATE_LABELS } from "@/services/order-shared";
+import { db } from "@/db";
 import { etaText } from "@/services/shipping";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-const STEPS = [["PAID", "Payment confirmed"], ["PROCESSING", "Processing"], ["READY_FOR_DISPATCH", "Ready for dispatch"], ["SHIPPED", "Shipped"], ["DELIVERED", "Delivered"]] as const;
+const STEPS = [["PENDING", "Order placed"], ["PROCESSING", "Processing"], ["READY_FOR_DISPATCH", "Ready for dispatch"], ["SHIPPED", "Shipped"], ["DELIVERED", "Delivered"]] as const;
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ t?: string; payment?: string }> }) {
   const [{ number }, sp, { user }] = await Promise.all([params, searchParams, getViewer()]);
@@ -22,7 +24,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const order = await getOrderForViewer(decodeURIComponent(number), { user, accessToken: token });
   if (!order) notFound();
 
-  const unpaid = order.status === "PENDING" || order.status === "AWAITING_PAYMENT";
+  const unpaid = orderPayable(order);
+  const outstanding = unpaid ? (await orderMoneyTx(db, order.id)).outstanding : 0;
   const money = (minor: number) => formatMoney(minor, order.currency);
   const paid = !!order.paidAt;
   const pendingPayment = order.payments.find((p) => p.status === "PENDING");
@@ -31,7 +34,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const stepIndex = STEPS.findIndex(([s]) => s === order.status);
   const shipment = order.shipments[0];
   const refund = order.refunds[0];
-  const canRefund = paid && ["PAID", "PROCESSING", "READY_FOR_DISPATCH", "SHIPPED", "DELIVERED"].includes(order.status);
+  const canRefund = ["PAID", "PARTIALLY_PAID", "OVERPAID", "PARTIALLY_REFUNDED"].includes(order.paymentState);
   const hidden = (
     <>
       <input type="hidden" name="number" value={order.number} />
@@ -44,7 +47,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {unpaid && sp.payment === "pending" ? <AutoRefresh /> : null}
 
       {/* The banner reflects the stored, gateway-verified state — never the query string alone. */}
-      {paid && order.status !== "REFUNDED" && order.status !== "CANCELLED" && sp.payment ? (
+      {paid && order.paymentState !== "REFUNDED" && order.status !== "CANCELLED" && sp.payment ? (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4" role="status" data-testid="payment-success">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
           <div>
@@ -106,7 +109,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <section className="mt-6 rounded-xl border border-gold/40 bg-card p-5" aria-labelledby="pay-h">
           <h2 id="pay-h" className="flex items-center gap-2 text-lg font-semibold"><Lock className="size-4 text-gold-bright" aria-hidden /> Complete your payment</h2>
           <p className="mt-1.5 text-sm text-muted">
-            Amount due: <strong className="text-gold-bright tabular-nums">{money(order.total)}</strong>.{" "}
+            Amount due: <strong className="text-gold-bright tabular-nums" data-testid="amount-due">{money(outstanding || order.total)}</strong>.{" "}
             {expired ? "The reservation window has passed — pay now if stock is still available." : order.reservationExpiresAt ? `Your items are reserved until ${formatDate(order.reservationExpiresAt, true)}.` : ""}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -179,7 +182,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <section className="panel p-5" aria-labelledby="payh">
             <h2 id="payh" className="font-semibold">Payment</h2>
             <p className="mt-2 text-sm text-muted" data-testid="payment-state">
-              {order.status === "REFUNDED" ? "Refunded" : paid ? `Verified ${formatDate(order.paidAt, true)}` : order.status === "CANCELLED" ? "Not paid — order cancelled" : "Not yet paid"}
+              {PAYMENT_STATE_LABELS[order.paymentState]}{paid && order.paymentState !== "UNPAID" ? ` · verified ${formatDate(order.paidAt, true)}` : order.status === "CANCELLED" ? " · order cancelled" : ""}
             </p>
             {order.payments.length ? (
               <ul className="mt-3 space-y-2 text-xs">

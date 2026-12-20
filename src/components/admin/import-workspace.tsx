@@ -48,6 +48,8 @@ type PreviewResult = {
   categoryName: string;
   brandId: string | null;
   brandName: string | null;
+  subBrandId: string | null;
+  subBrandName: string | null;
   totalRows: number;
   validRows: number;
   plannedCreates: number;
@@ -89,6 +91,11 @@ export type ImportBrandOption = {
   slug: string;
   categoryIds: string[];
 };
+export type ImportSubBrandOption = {
+  id: string;
+  brandId: string;
+  name: string;
+};
 
 const FIELD_LABELS: Record<ImportTargetField, string> = {
   name: "Product Name *",
@@ -96,6 +103,7 @@ const FIELD_LABELS: Record<ImportTargetField, string> = {
   barcode: "Barcode / EAN / UPC (optional)",
   category: "Category in file (optional — must match selected category)",
   brand: "Brand in file (optional — selected brand is used)",
+  subBrand: "Sub-brand in file (optional — selected sub-brand is used)",
   retailPrice: "Retail Price (₦) *",
   compareAtPrice: "Compare-At ('Was') Price (₦)",
   wholesalePrice: "Wholesale Price (₦)",
@@ -116,16 +124,19 @@ export function ImportWorkspace({
   initialBatches,
   categories,
   brands,
+  subBrands = [],
 }: {
   initialBatches: HistoryBatchItem[];
   categories: ImportCategoryOption[];
   brands: ImportBrandOption[];
+  subBrands?: ImportSubBrandOption[];
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
+  const [subBrandId, setSubBrandId] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("SKIP");
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("ATOMIC");
@@ -162,6 +173,7 @@ export function ImportWorkspace({
       fd.set("file", selectedFile);
       fd.set("categoryId", categoryId);
       if (brandId) fd.set("brandId", brandId);
+      if (brandId && subBrandId) fd.set("subBrandId", subBrandId);
       fd.set("duplicateMode", duplicateMode);
       fd.set("executionMode", executionMode);
       fd.set("autoGenerateSku", String(autoGenerateSku));
@@ -355,6 +367,7 @@ export function ImportWorkspace({
               disabled={!categoryId}
               onChange={(e) => {
                 setBrandId(e.target.value);
+                setSubBrandId("");
                 setPreview(null);
                 setMappingOverrides({});
               }}
@@ -362,7 +375,10 @@ export function ImportWorkspace({
               data-testid="import-brand-select"
             >
               <option value="">No brand — leave products unassigned</option>
-              {brands.map((b) => (
+              {(categoryId && categories.find((c) => c.id === categoryId)?.brandIds.length
+                ? brands.filter((b) => categories.find((c) => c.id === categoryId)?.brandIds.includes(b.id))
+                : brands
+              ).map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
@@ -370,8 +386,40 @@ export function ImportWorkspace({
             </select>
             <p className="hint">
               {categoryId
-                ? "Optional — when empty, products are saved with no brand."
+                ? "Optional — brands are limited to the selected category."
                 : "Select a category first, then optionally choose a brand."}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="import-subbrand" className="label">
+              Sub-brand <span className="text-faint">(optional)</span>
+            </label>
+            <select
+              id="import-subbrand"
+              value={subBrandId}
+              disabled={!brandId}
+              onChange={(e) => {
+                setSubBrandId(e.target.value);
+                setPreview(null);
+                setMappingOverrides({});
+              }}
+              className="input"
+              data-testid="import-subbrand-select"
+            >
+              <option value="">{brandId ? "No sub-brand" : "Choose a brand first"}</option>
+              {subBrands
+                .filter((sb) => sb.brandId === brandId)
+                .map((sb) => (
+                  <option key={sb.id} value={sb.id}>
+                    {sb.name}
+                  </option>
+                ))}
+            </select>
+            <p className="hint">
+              {brandId
+                ? "Optional — sub-brands of the chosen brand only (Category → Brand → Sub-brand)."
+                : "Select a brand first to see its sub-brands."}
             </p>
           </div>
         </div>
@@ -474,7 +522,7 @@ export function ImportWorkspace({
               Auto-generate missing SKUs
             </label>
             <p className="text-xs text-faint">
-              Category and brand come from step 1 — file values never create or override them.
+              Category, brand and sub-brand come from step 1 — file values never create or override them.
             </p>
           </div>
         </div>

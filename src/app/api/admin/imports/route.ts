@@ -21,9 +21,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const CSV_TEMPLATE = [
-  "name,retailPrice,stock",
-  "\"Samsung Galaxy A15 4G Display Assembly\",36500,20",
-  "\"Type-C Fast Charging Cable 1m\",3500,100",
+  "name,brand,subBrand,retailPrice,stock",
+  "\"Samsung Galaxy A15 4G Display Assembly\",Samsung,Display,36500,20",
+  "\"Type-C Fast Charging Cable 1m\",, ,3500,100",
 ].join("\n");
 
 const JSON_TEMPLATE = JSON.stringify(
@@ -71,6 +71,9 @@ export async function GET(req: Request) {
           brands: taxonomy.brands
             .filter((b) => b.isActive)
             .map((b) => ({ id: b.id, name: b.name, slug: b.slug, categoryIds: b.categoryIds })),
+          subBrands: taxonomy.subBrands
+            .filter((sb) => sb.isActive)
+            .map((sb) => ({ id: sb.id, brandId: sb.brandId, name: sb.name })),
         },
         { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } },
       );
@@ -116,6 +119,15 @@ export async function POST(req: Request) {
         throw new ImportValidationError("Please select a valid brand.", "INVALID_BRAND", 400);
       }
       const brandId = brandIdValue || null;
+      const rawSubBrandId = fd.get("subBrandId");
+      const subBrandIdValue = typeof rawSubBrandId === "string" ? rawSubBrandId.trim() : "";
+      if (subBrandIdValue && !z.string().uuid().safeParse(subBrandIdValue).success) {
+        throw new ImportValidationError("Please select a valid sub-brand.", "IMPORT_SUBBRAND_INVALID", 400);
+      }
+      const subBrandId = subBrandIdValue || null;
+      if (subBrandId && !brandId) {
+        throw new ImportValidationError("A sub-brand requires a selected brand. Choose the main brand first.", "IMPORT_SUBBRAND_REQUIRES_BRAND", 400);
+      }
 
       const file = fd.get("file");
       if (!(file instanceof File)) {
@@ -142,6 +154,7 @@ export async function POST(req: Request) {
         actorId: actor.id,
         categoryId,
         brandId,
+        subBrandId,
         duplicateMode,
         executionMode,
         autoGenerateSku,

@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
-import { customerProfiles, orderItems, orderStatusHistory, orders } from "@/db/schema";
+import { customerProfiles, orderItems, orderStatusHistory, orders, payments, receivablePayments, refunds } from "@/db/schema";
 import { hmacHex, safeEqual, sha256 } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { queueNotification } from "./notifications";
@@ -9,6 +9,107 @@ import { getSetting } from "./settings";
 
 export type OrderStatus = (typeof orders.$inferSelect)["status"];
 export type OrderRow = typeof orders.$inferSelect;
+export type PaymentState = (typeof orders.$inferSelect)["paymentState"];
+
+export const PAYMENT_STATE_LABELS: Record<PaymentState, string> = {
+  UNPAID: "Unpaid",
+  PARTIALLY_PAID: "Partially paid",
+  PAID: "Paid",
+  OVERPAID: "Overpaid",
+  PARTIALLY_REFUNDED: "Partially refunded",
+  REFUNDED: "Refunded",
+};
+
+/**
+ * Financial standing of an order from integer minor units only — never floating point.
+ * `paid` counts captured money (gateway successes + recorded receipts), `refunded` counts
+ * refunds whose money has actually been returned.
+ */
+export function derivePaymentState(input: { paid: number; refunded: number; total: number }): PaymentState {
+  const { paid, refunded, total } = input;
+  if (!Number.isFinite(paid) || !Number.isFinite(refunded) || !Number.isFinite(total)) return "UNPAID";
+  if (refunded > 0 && paid - refunded <= 0) return "REFUNDED";
+  if (refunded > 0) return "PARTIALLY_REFUNDED";
+  if (paid <= 0) return "UNPAID";
+  if (paid < total) return "PARTIALLY_PAID";
+  if (paid > total) return "OVERPAID";
+  return "PAID";
+}
+
+/** True when captured funds exist (pending gateway attempts never count). */
+export function orderHasFunds(order: Pick<OrderRow, "paidAt" | "paymentState">): boolean {
+  return order.paymentState !== "UNPAID" || order.paidAt !== null;
+}
+
+/** An order can take another payment while money is still owed and it has not been cancelled. */
+export function orderPayable(order: Pick<OrderRow, "status" | "paymentState">): boolean {
+  if (order.status === "CANCELLED") return false;
+  return order.paymentState === "UNPAID" || order.paymentState === "PARTIALLY_PAID";
+}
+
+/**
+ * Captured money on an order in integer minor units: gateway/POS payment rows plus recorded
+ * receipts that are not mirrors of those rows (the ledger copies gateway and POS money into
+ * `receivable_payments` with the same reference — summing both sides would double count).
+ */
+export async function orderMoneyTx(
+  tx: DbOrTx,
+  orderId: string,
+): Promise<{ paid: number; refunded: number; outstanding: number; total: number; currency: string }> {
+  const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!order) throw new Error("order not found");
+  const [gateway] = await tx
+    .select({ v: sql<number>`coalesce(sum(${payments.amount}), 0)::bigint` })
+    .from(payments)
+    .where(and(eq(payments.orderId, orderId), eq(payments.status, "SUCCESS"), eq(payments.currency, order.currency)));
+  const [receipts] = await tx
+    .select({ v: sql<number>`coalesce(sum(${receivablePayments.amount}), 0)::bigint` })
+    .from(receivablePayments)
+    .where(
+      and(
+        eq(receivablePayments.orderId, orderId),
+        eq(receivablePayments.currency, order.currency),
+        sql`not exists (select 1 from payments p where p.order_id = ${receivablePayments.orderId} and p.reference = ${receivablePayments.reference} and p.status = 'SUCCESS')`,
+      ),
+    );
+  const [refunded] = await tx
+    .select({ v: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint` })
+    .from(refunds)
+    .where(and(eq(refunds.orderId, orderId), eq(refunds.financialStatus, "PROCESSED")));
+  const paid = Number(gateway?.v ?? 0) + Number(receipts?.v ?? 0);
+  const refundTotal = Number(refunded?.v ?? 0);
+  const net = paid - refundTotal;
+  return { paid, refunded: refundTotal, outstanding: Math.max(0, order.total - net), total: order.total, currency: order.currency };
+}
+
+/**
+ * Recomputes `orders.payment_state` from captured payments minus processed refunds and keeps
+ * `paidAt` in step. Call inside the same transaction that changed a payment, refund or order
+ * total so the stored state can never drift from the money records.
+ */
+export async function recalculateOrderPaymentStateTx(
+  tx: DbOrTx,
+  orderId: string,
+  opts: { legacyPaidFallback?: number } = {},
+): Promise<PaymentState | null> {
+  const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!order) return null;
+  const money = await orderMoneyTx(tx, orderId);
+  let paid = money.paid;
+  if (paid === 0) {
+    // Legacy orders were marked paid without payment rows; fall back to the caller's snapshot
+    // (or the current total) so they never read as unpaid after this upgrade.
+    const fallback = opts.legacyPaidFallback ?? (order.paidAt ? order.total : 0);
+    if (fallback > 0) paid = fallback;
+  }
+  const state = derivePaymentState({ paid, refunded: money.refunded, total: order.total });
+  const patch: Partial<typeof orders.$inferInsert> = {};
+  if (state !== order.paymentState) patch.paymentState = state;
+  const fundsSettled = state === "PAID" || state === "OVERPAID" || state === "PARTIALLY_REFUNDED" || state === "REFUNDED";
+  if (fundsSettled && !order.paidAt) patch.paidAt = new Date();
+  if (Object.keys(patch).length) await tx.update(orders).set(patch).where(eq(orders.id, orderId));
+  return state;
+}
 
 export type OrderSnapshotLine = {
   variantId: string | null;

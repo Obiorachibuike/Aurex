@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { couponRedemptions, coupons, orders, paymentEvents, payments, refunds } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
@@ -10,7 +10,7 @@ import { postSaleJournal } from "../accounting";
 import { audit } from "../audit";
 import { commitReservation, commitWithoutReservation, releaseReservation } from "../inventory";
 import { ensureOrderChargeTx, postVerifiedGatewayPaymentTx, reverseOrderChargeTx } from "../customer-finance";
-import { notifyOrder, recordStatus, type OrderRow } from "../order-shared";
+import { notifyOrder, orderPayable, recordStatus, recalculateOrderPaymentStateTx, orderMoneyTx, type OrderRow } from "../order-shared";
 import { getSetting } from "../settings";
 import { flutterwaveGateway } from "./flutterwave";
 import { paystackGateway } from "./paystack";
@@ -47,17 +47,19 @@ export async function createPaymentAttempt(
   order: Pick<OrderRow, "id" | "number" | "total" | "currency"> & Partial<Pick<OrderRow, "baseCurrency" | "baseTotal" | "exchangeRatePpm" | "exchangeRateAt">>,
   provider: ProviderKey,
   windowMinutes: number,
+  opts: { amount?: number } = {},
 ) {
+  const amount = opts.amount ?? order.total;
   const [p] = await tx
     .insert(payments)
     .values({
       orderId: order.id,
       provider,
       reference: newPaymentReference(order.number),
-      amount: order.total,
+      amount,
       currency: order.currency,
       baseCurrency: order.baseCurrency ?? "NGN",
-      baseAmount: order.baseTotal ?? (order.currency === "NGN" ? order.total : null),
+      baseAmount: order.currency === "NGN" ? amount : amount === order.total ? (order.baseTotal ?? null) : null,
       exchangeRatePpm: order.exchangeRatePpm ?? null,
       exchangeRateAt: order.exchangeRateAt ?? null,
       expiresAt: new Date(Date.now() + windowMinutes * 60_000),
@@ -100,11 +102,17 @@ export async function retryPayment(orderId: string, requested?: ProviderKey | nu
   const payment = await db.transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
     if (!order) throw new NotFoundError("Order not found.");
-    if (order.status !== "AWAITING_PAYMENT") throw new AppError("This order is not awaiting payment.", "ORDER_NOT_PAYABLE");
-    const [open] = await tx.select().from(payments).where(and(eq(payments.orderId, orderId), eq(payments.status, "PENDING"), eq(payments.provider, provider), sql`${payments.expiresAt} > now()`)).limit(1);
+    if (!orderPayable(order)) throw new AppError("This order is not awaiting payment.", "ORDER_NOT_PAYABLE");
+    const money = await orderMoneyTx(tx, orderId);
+    if (money.outstanding <= 0) throw new AppError("This order is not awaiting payment.", "ORDER_NOT_PAYABLE");
+    const [open] = await tx
+      .select()
+      .from(payments)
+      .where(and(eq(payments.orderId, orderId), eq(payments.status, "PENDING"), eq(payments.provider, provider), eq(payments.amount, money.outstanding), sql`${payments.expiresAt} > now()`))
+      .limit(1);
     if (open?.authorizationUrl) return open;
     await tx.update(orders).set({ reservationExpiresAt: new Date(Date.now() + paymentWindowMinutes * 60_000) }).where(eq(orders.id, orderId));
-    return open ?? (await createPaymentAttempt(tx, order, provider, paymentWindowMinutes));
+    return open ?? (await createPaymentAttempt(tx, order, provider, paymentWindowMinutes, { amount: money.outstanding }));
   });
   return initializePayment(payment.id);
 }
@@ -156,21 +164,22 @@ export async function applyVerification(reference: string, v: VerificationResult
     await ensureOrderChargeTx(tx, order, { branchId: order.branchId });
     await postVerifiedGatewayPaymentTx(tx, { ...payment, ...base, fxGainLoss, baseAmount: payment.baseAmount, status: "SUCCESS" }, order);
 
-    if (order.status === "AWAITING_PAYMENT" || order.status === "PENDING") {
-      await commitReservation(tx, order.id);
-      await markPaid(tx, order, `Payment verified via ${payment.provider} (${source}).`);
-      return "PAID";
-    }
     if (order.status === "CANCELLED" && order.inventoryState === "RELEASED") {
       if (await commitWithoutReservation(tx, order.id)) {
         await tx.update(couponRedemptions).set({ voidedAt: null }).where(eq(couponRedemptions.orderId, order.id));
-        await markPaid(tx, order, "Payment arrived after the order expired; stock was still available so the order was reinstated.");
+        await markPaid(tx, order, "Payment arrived after the order expired; stock was still available so the order was reinstated.", "PENDING");
         return "PAID";
       }
       await tx.insert(refunds).values({ orderId: order.id, paymentId: payment.id, amount: payment.amount, reason: "Payment arrived after the reservation expired and the items are no longer in stock." });
-      await recordStatus(tx, order, "REFUND_REQUESTED", "Paid after expiry but stock is gone — refund required.", null, { paidAt: new Date(), cancelledAt: null });
+      await tx.update(orders).set({ paidAt: new Date() }).where(eq(orders.id, order.id));
+      await recalculateOrderPaymentStateTx(tx, order.id);
       await notifyOrder(tx, order, "refund_update", { status: "Refund requested", note: "Your payment arrived after the items sold out. We will refund you in full." }, { dedupeKey: `late-refund:${payment.id}` });
       return "PAID_OUT_OF_STOCK";
+    }
+    if (order.status !== "CANCELLED" && (order.paymentState === "UNPAID" || order.paymentState === "PARTIALLY_PAID")) {
+      await commitReservation(tx, order.id);
+      await markPaid(tx, order, `Payment verified via ${payment.provider} (${source}).`);
+      return "PAID";
     }
     // Order already paid by another attempt → flag the extra money for refund.
     await tx.insert(refunds).values({ orderId: order.id, paymentId: payment.id, amount: payment.amount, reason: "Duplicate payment for an order that was already paid." });
@@ -179,8 +188,11 @@ export async function applyVerification(reference: string, v: VerificationResult
   });
 }
 
-async function markPaid(tx: DbOrTx, order: OrderRow, note: string) {
-  await recordStatus(tx, order, "PAID", note, null, { paidAt: new Date(), cancelledAt: null });
+async function markPaid(tx: DbOrTx, order: OrderRow, note: string, fulfilmentTo: OrderRow["status"] = order.status) {
+  // Fulfilment only moves when a cancelled order is reinstated; otherwise just the timeline
+  // note, paidAt and the derived payment state change.
+  await recordStatus(tx, order, fulfilmentTo, note, null, { paidAt: new Date(), cancelledAt: null });
+  await recalculateOrderPaymentStateTx(tx, order.id);
   // Post the double-entry records for this sale. Idempotent: the ledger already holds an entry
   // for this order if a webhook and a callback both fired.
   try {
@@ -273,11 +285,15 @@ export async function reconcilePayments(now = new Date()): Promise<{ checked: nu
       reportError(e, { scope: "payments.reconcile", reference: p.reference });
     }
   }
-  const candidates = await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.status, ["AWAITING_PAYMENT", "PENDING"]), lt(orders.reservationExpiresAt, now))).limit(100);
+  const candidates = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.status, "PENDING"), eq(orders.paymentState, "UNPAID"), lt(orders.reservationExpiresAt, now)))
+    .limit(100);
   for (const c of candidates) {
     await db.transaction(async (tx) => {
       const [order] = await tx.select().from(orders).where(eq(orders.id, c.id)).for("update");
-      if (!order || (order.status !== "AWAITING_PAYMENT" && order.status !== "PENDING")) return;
+      if (!order || order.status !== "PENDING" || order.paymentState !== "UNPAID") return;
       const [live] = await tx.select({ id: payments.id }).from(payments).where(and(eq(payments.orderId, order.id), eq(payments.status, "PENDING"))).limit(1);
       if (live) return; // still being verified; try again next run
       await cancelUnpaidOrderTx(tx, order, "Payment was not completed in time.", null);

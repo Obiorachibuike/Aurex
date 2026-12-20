@@ -19,7 +19,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   const [p, t, sp] = await Promise.all([getProductForEdit(id), listTaxonomy(), searchParams]);
   if (!p) notFound();
   const initial: ProductFormValue = {
-    name: p.name, description: p.description, categoryId: p.categoryId, brandId: p.brandId ?? "", qualityGrade: p.qualityGrade ?? "", warrantyMonths: String(p.warrantyMonths), warrantyInfo: p.warrantyInfo ?? "",
+    name: p.name, description: p.description, categoryId: p.categoryId, brandId: p.brandId ?? "", subBrandId: p.subBrandId ?? "", qualityGrade: p.qualityGrade ?? "", warrantyMonths: String(p.warrantyMonths), warrantyInfo: p.warrantyInfo ?? "",
     status: p.status, isFeatured: p.isFeatured, isUniversal: p.isUniversal,
     specs: Object.entries((p.specs ?? {}) as Record<string, string>).map(([key, value]) => ({ key, value })),
     images: p.images.map((i) => ({ url: i.url, alt: i.alt ?? "", publicId: i.publicId })),
@@ -52,7 +52,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         }
       />
       {sp.created ? <p role="status" data-testid="product-created" className="mb-5 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">Product created.{p.status !== "ACTIVE" ? " It is still a draft — set the status to Active to put it on sale." : ""}</p> : null}
-      <ProductForm productId={p.id} initial={initial} categories={t.categories} brands={t.brands} devices={t.devices} uploadsEnabled={cloudinaryConfigured()} />
+      <ProductForm productId={p.id} initial={initial} categories={t.categories} brands={t.brands} subBrands={t.subBrands.filter((sb) => sb.isActive)} devices={t.devices} uploadsEnabled={cloudinaryConfigured()} />
     </>
   );
 }
