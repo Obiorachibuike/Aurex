@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { addresses, cartItems, carts, couponRedemptions, coupons, customerReturnItems, customerReturns, orderItems, orderStatusHistory, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
+import { productRequests, addresses, cartItems, carts, couponRedemptions, coupons, customerReturnItems, customerReturns, orderItems, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
 import { reportError } from "@/lib/monitoring";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -13,7 +13,7 @@ import { evaluateCartCoupon, loadCartLines } from "./cart";
 import { listPriceRules } from "./catalog";
 import { postRefundJournal } from "./accounting";
 import { reserveStock, restockOrder } from "./inventory";
-import { notifyOrder, orderAccessToken, orderAccessTokenHash, recordOrderCreation, recordStatus, verifyOrderAccessToken, type OrderRow, type OrderStatus } from "./order-shared";
+import { notifyOrder, orderAccessToken, orderAccessTokenHash, orderHasFunds, recordOrderCreation, recordStatus, recalculateOrderPaymentStateTx, verifyOrderAccessToken, type OrderRow, type OrderStatus, type PaymentState } from "./order-shared";
 import { cancelUnpaidOrderTx, createPaymentAttempt, gateways, initializePayment, resolveProvider, verifyPayment } from "./payments";
 import type { ProviderKey } from "./payments/types";
 import { pricingContextFor } from "./pricing";
@@ -32,22 +32,43 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   AWAITING_PAYMENT: "Awaiting payment",
   PAID: "Paid",
   PROCESSING: "Processing",
+  SOURCING: "Sourcing",
   READY_FOR_DISPATCH: "Ready for dispatch",
   SHIPPED: "Shipped",
   DELIVERED: "Delivered",
+  COMPLETED: "Completed",
   CANCELLED: "Cancelled",
+  ON_HOLD: "On hold",
   REFUND_REQUESTED: "Refund requested",
   REFUNDED: "Refunded",
 };
 
-/** Fulfilment steps staff may move an order through. PAID is only ever set by verified payment. */
+/**
+ * Fulfilment steps staff may move an order through. Financial standing lives separately on
+ * `payment_state`; legacy values remain listed so pre-upgrade rows can still be moved.
+ */
 export const FULFILMENT_TRANSITIONS: Partial<Record<OrderStatus, OrderStatus[]>> = {
-  PAID: ["PROCESSING"],
-  PROCESSING: ["READY_FOR_DISPATCH"],
-  READY_FOR_DISPATCH: ["SHIPPED"],
-  SHIPPED: ["DELIVERED"],
+  PENDING: ["PROCESSING", "SOURCING", "ON_HOLD", "CANCELLED"],
+  PROCESSING: ["SOURCING", "READY_FOR_DISPATCH", "ON_HOLD", "CANCELLED"],
+  SOURCING: ["PROCESSING", "READY_FOR_DISPATCH", "ON_HOLD", "CANCELLED"],
+  READY_FOR_DISPATCH: ["PROCESSING", "SHIPPED", "ON_HOLD"],
+  SHIPPED: ["DELIVERED", "ON_HOLD"],
+  DELIVERED: ["COMPLETED"],
+  COMPLETED: [],
+  ON_HOLD: ["PROCESSING", "SOURCING", "CANCELLED"],
+  CANCELLED: [],
+  // Legacy states (pre-upgrade rows).
+  AWAITING_PAYMENT: ["PENDING", "PROCESSING", "CANCELLED"],
+  PAID: ["PROCESSING", "READY_FOR_DISPATCH", "CANCELLED"],
+  REFUND_REQUESTED: ["PROCESSING", "DELIVERED", "COMPLETED", "CANCELLED"],
+  REFUNDED: ["COMPLETED", "CANCELLED"],
 };
-const REFUNDABLE: OrderStatus[] = ["PAID", "PROCESSING", "READY_FOR_DISPATCH", "SHIPPED", "DELIVERED"];
+
+/** Refunds only exist when money was actually captured — fulfilment state is irrelevant. */
+const REFUNDABLE_PAYMENT_STATES: PaymentState[] = ["PAID", "PARTIALLY_PAID", "OVERPAID", "PARTIALLY_REFUNDED"];
+function refundEligible(order: Pick<OrderRow, "paymentState" | "paidAt">): boolean {
+  return REFUNDABLE_PAYMENT_STATES.includes(order.paymentState) || (!!order.paidAt && order.paymentState !== "REFUNDED");
+}
 
 function generateOrderNumber(): string {
   const d = new Date();
@@ -141,7 +162,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
             email,
             phone,
             customerName: input.contact.name.trim(),
-            status: "AWAITING_PAYMENT",
+            status: "PENDING",
+            paymentState: "UNPAID",
             pricingTier: lines.some((l) => l.unitPrice < l.listPrice) ? "WHOLESALE" : "RETAIL",
             currency,
             baseCurrency,
@@ -229,7 +251,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         }, tx);
         await recordOrderCreation(tx, {
           orderId,
-          status: "AWAITING_PAYMENT",
+          status: "PENDING",
           note: input.source === "AI" ? "Order created through the AI shopping assistant." : "Order created.",
           actorId: input.user?.id ?? null,
           items: lines.map((l) => ({ variantId: l.variantId, productId: l.productId, productName: l.name, productSlug: l.slug, variantName: l.variantName, sku: l.sku, imageUrl: l.imageUrl, qualityGrade: l.qualityGrade, warrantyMonths: l.warrantyMonths, unitPrice: toCharged(l.unitPrice), listPrice: toCharged(l.listPrice), baseUnitCost: l.costPrice == null ? null : toBase(l.costPrice), quantity: l.quantity, lineTotal: toCharged(l.lineTotal), baseUnitPrice: toBase(l.unitPrice) })),
@@ -241,6 +263,17 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         const payment = await createPaymentAttempt(tx, order!, provider, paymentSettings.paymentWindowMinutes);
         await tx.update(carts).set({ status: "CONVERTED" }).where(eq(carts.id, cart.id));
         await markCartRecovered(cart.id, orderId, tx);
+        // Product requests the customer attached while shopping follow the cart onto
+        // this order (same transaction: they can never be lost or attached elsewhere).
+        await tx
+          .update(productRequests)
+          .set({
+            orderId,
+            cartId: null,
+            userId: input.user ? sql`coalesce(${productRequests.userId}, ${input.user.id})` : productRequests.userId,
+            updatedAt: new Date(),
+          })
+          .where(eq(productRequests.cartId, cart.id));
         await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
 
         if (input.saveAddress && input.user) {
@@ -315,11 +348,29 @@ export async function listOrdersForUser(userId: string, limit = 50) {
   return db.query.orders.findMany({ where: eq(orders.userId, userId), orderBy: (o, { desc }) => [desc(o.createdAt)], limit, with: { items: { columns: { productName: true, quantity: true, imageUrl: true } } } });
 }
 
-export async function listOrdersAdmin(filter: { q?: string; status?: OrderStatus; page?: number; pageSize?: number }) {
+export async function listOrdersAdmin(filter: {
+  q?: string;
+  status?: OrderStatus;
+  paymentState?: PaymentState;
+  /** Dependent taxonomy filters: only orders containing matching products. */
+  categoryId?: string;
+  brandId?: string;
+  subBrandId?: string;
+  page?: number;
+  pageSize?: number;
+}) {
   const pageSize = filter.pageSize ?? 25;
   const page = Math.max(1, filter.page ?? 1);
   const where: SQL[] = [];
   if (filter.status) where.push(eq(orders.status, filter.status));
+  if (filter.paymentState) where.push(eq(orders.paymentState, filter.paymentState));
+  const itemsExist = (productCond: SQL) =>
+    sql`exists (select 1 from order_items oi join products p on p.id = oi.product_id where oi.order_id = ${orders.id} and ${productCond})`;
+  if (filter.subBrandId) where.push(itemsExist(sql`p.sub_brand_id = ${filter.subBrandId}`));
+  else if (filter.brandId) {
+    where.push(itemsExist(sql`p.brand_id = ${filter.brandId} or p.sub_brand_id in (select sb.id from sub_brands sb where sb.brand_id = ${filter.brandId})`));
+  }
+  if (filter.categoryId) where.push(itemsExist(sql`p.category_id = ${filter.categoryId}`));
   if (filter.q?.trim()) {
     const like = `%${escapeLike(filter.q.trim())}%`;
     where.push(or(ilike(orders.number, like), ilike(orders.email, like), ilike(orders.customerName, like), ilike(orders.phone, like))!);
@@ -389,7 +440,10 @@ export async function cancelOrder(orderId: string, viewer: Viewer, reason: strin
     if (!order) throw new NotFoundError("Order not found.");
     const staff = hasPermission(viewer.user, "orders.manage");
     if (!staff && !canViewOrder(order, viewer)) throw new ForbiddenError();
-    if (order.status !== "AWAITING_PAYMENT" && order.status !== "PENDING") throw new AppError("Only unpaid orders can be cancelled. For paid orders, request a refund instead.", "INVALID_TRANSITION", 409);
+    if (orderHasFunds(order)) throw new AppError("Only unpaid orders can be cancelled. For paid orders, request a refund instead.", "INVALID_TRANSITION", 409);
+    if (["SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED"].includes(order.status)) {
+      throw new AppError(`An order that is "${ORDER_STATUS_LABELS[order.status]}" cannot be cancelled.`, "INVALID_TRANSITION", 409);
+    }
     await cancelUnpaidOrderTx(tx, order, reason.trim().slice(0, 300) || (staff ? "Cancelled by AVALON staff." : "Cancelled by customer."), viewer.user?.id ?? null);
     if (staff) await audit({ actorId: viewer.user!.id, action: "order.cancelled", entityType: "order", entityId: orderId, metadata: { number: order.number } }, tx);
   });
@@ -401,10 +455,9 @@ export async function requestRefund(orderId: string, viewer: Viewer, reason: str
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
     if (!order) throw new NotFoundError("Order not found.");
     if (!canViewOrder(order, viewer)) throw new ForbiddenError();
-    if (!REFUNDABLE.includes(order.status)) throw new AppError("This order is not eligible for a refund request.", "INVALID_TRANSITION", 409);
+    if (!refundEligible(order)) throw new AppError("This order is not eligible for a refund request.", "INVALID_TRANSITION", 409);
     const [payment] = await tx.select().from(payments).where(and(eq(payments.orderId, orderId), eq(payments.status, "SUCCESS"))).limit(1);
     await tx.insert(refunds).values({ orderId, paymentId: payment?.id ?? null, amount: order.total, reason: reason.trim().slice(0, 1000), requestedBy: viewer.user?.id ?? null });
-    await recordStatus(tx, order, "REFUND_REQUESTED", `Refund requested: ${reason.trim().slice(0, 200)}`, viewer.user?.id ?? null);
     await notifyOrder(tx, order, "refund_update", { status: "Requested", note: "Our team will review your request." });
   });
 }
@@ -464,8 +517,8 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
       }, tx);
       const fullRefund = payment && refund.amount >= payment.amount && payment.status === "SUCCESS";
       if (fullRefund) await tx.update(payments).set({ status: "REFUNDED" }).where(eq(payments.id, payment.id));
-      // Move the order to REFUNDED when refunding an eligible or refund-requested order.
-      if (order.status === "REFUND_REQUESTED" || (refund.amount >= order.total && REFUNDABLE.includes(order.status))) {
+      // Financial standing is derived from the refund records — never a manual status flip.
+      {
         if (decision.restock && order.inventoryState === "COMMITTED") {
           // Restores only the sellable units a physical return has not already restored.
           await restockOrder(tx, order.id, actor.id);
@@ -532,7 +585,7 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
             await tx.update(refunds).set({ returnId: physicalReturn!.id, physicalStatus: "RESTOCKED", restockedAt: new Date(), restockedBy: actor.id }).where(eq(refunds.id, refundId));
           }
         }
-        await recordStatus(tx, order, "REFUNDED", decision.note?.trim() || (payment?.paymentMethod === "GATEWAY" ? "Refund processed." : "In-store refund processed."), actor.id);
+        await recalculateOrderPaymentStateTx(tx, order.id);
       }
       // Financial reversal for the refund. Restocked goods also reverse their cost of goods sold.
       try {
@@ -564,11 +617,6 @@ export async function decideRefund(refundId: string, actor: SessionUser, decisio
       }
     } else {
       await tx.update(refunds).set({ status: "REJECTED", adminNote: decision.note?.trim() || null, processedBy: actor.id, processedAt: new Date() }).where(eq(refunds.id, refundId));
-      if (order.status === "REFUND_REQUESTED") {
-        const [last] = await tx.select().from(orderStatusHistory).where(and(eq(orderStatusHistory.orderId, order.id), eq(orderStatusHistory.toStatus, "REFUND_REQUESTED"))).orderBy(desc(orderStatusHistory.createdAt)).limit(1);
-        const back = last?.fromStatus && REFUNDABLE.includes(last.fromStatus) ? last.fromStatus : "PAID";
-        await recordStatus(tx, order, back, `Refund request declined${decision.note ? `: ${decision.note.trim()}` : "."}`, actor.id);
-      }
       if (!order.email.endsWith(".invalid")) {
         await notifyOrder(tx, order, "refund_update", { status: "Declined", note: decision.note }, { dedupeKey: `refund:${refundId}` });
       }
@@ -593,7 +641,7 @@ export async function recordStaffRefund(
   const created = await db.transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
     if (!order) throw new NotFoundError("Order not found.");
-    if (!order.paidAt || (!REFUNDABLE.includes(order.status) && order.status !== "REFUND_REQUESTED")) {
+    if (!refundEligible(order)) {
       throw new AppError("Only paid orders that have not already been refunded can be refunded.", "INVALID_TRANSITION", 409);
     }
 
@@ -628,9 +676,6 @@ export async function recordStaffRefund(
       })
       .returning();
 
-    if (order.status !== "REFUND_REQUESTED" && amount >= maxRefundable) {
-      await recordStatus(tx, order, "REFUND_REQUESTED", `Staff initiated return/refund: ${cleanReason.slice(0, 200)}`, actor.id);
-    }
     return { refundId: refund!.id, amount };
   });
 

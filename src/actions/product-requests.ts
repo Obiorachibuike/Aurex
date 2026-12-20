@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { runAction, str, type ActionState } from "@/lib/action";
-import { getViewer } from "@/lib/viewer";
+import { AppError } from "@/lib/errors";
+import { currentCartId, getViewer } from "@/lib/viewer";
 import { requireAnyPermission } from "@/lib/auth/session";
 import {
   createProductRequest,
@@ -10,13 +11,18 @@ import {
   linkProductRequestToProduct,
   notifyProductRequestCustomer,
   progressProductRequest,
+  removeCartProductRequest,
   startProductRequestSourcing,
   trackProductRequest,
+  updateCartProductRequest,
 } from "@/services/product-requests";
 
 export async function submitProductRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { user } = await getViewer();
+    // Requests added while shopping attach to the current cart and follow it into checkout.
+    const attachToCart = str(fd, "attachToCart") === "true";
+    const cartId = attachToCart ? await currentCartId(true) : null;
     const request = await createProductRequest(
       {
         customerName: str(fd, "customerName") || user?.name || "",
@@ -25,17 +31,75 @@ export async function submitProductRequestAction(_prev: ActionState, fd: FormDat
         productName: str(fd, "productName"),
         description: str(fd, "description"),
         categoryId: str(fd, "categoryId"),
+        brandId: str(fd, "brandId"),
+        subBrandId: str(fd, "subBrandId"),
+        modelNumber: str(fd, "modelNumber"),
+        compatibility: str(fd, "compatibility"),
+        specifications: str(fd, "specifications"),
+        referenceImageUrl: str(fd, "referenceImageUrl"),
+        productLink: str(fd, "productLink"),
+        instructions: str(fd, "instructions"),
         quantity: Number(str(fd, "quantity") || 1),
         budget: str(fd, "budget") ? Number(str(fd, "budget")) : undefined,
         currency: str(fd, "currency") || "NGN",
         branchId: str(fd, "branchId"),
+        cartId: cartId ?? undefined,
         source: "WEB",
       },
       user,
     );
     revalidatePath("/account/requests");
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
     return { message: `Request ${request.requestNumber} received. We will contact you when sourcing starts.`, data: { requestNumber: request.requestNumber, id: request.id } };
   }, { scope: "product_request.submit" });
+}
+
+/** Edits a request that is still attached to the caller's cart (before checkout). */
+export async function updateCartRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { user } = await getViewer();
+    const cartId = await currentCartId(true);
+    if (!cartId) throw new AppError("Your shopping cart could not be loaded. Refresh the page and try again.", "CART_UNAVAILABLE", 409);
+    await updateCartProductRequest(
+      {
+        id: str(fd, "id"),
+        cartId,
+        fields: {
+          productName: str(fd, "productName"),
+          description: str(fd, "description"),
+          categoryId: str(fd, "categoryId"),
+          brandId: str(fd, "brandId"),
+          subBrandId: str(fd, "subBrandId"),
+          modelNumber: str(fd, "modelNumber"),
+          compatibility: str(fd, "compatibility"),
+          specifications: str(fd, "specifications"),
+          referenceImageUrl: str(fd, "referenceImageUrl"),
+          productLink: str(fd, "productLink"),
+          instructions: str(fd, "instructions"),
+          quantity: Number(str(fd, "quantity") || 1),
+          budget: str(fd, "budget") ? Number(str(fd, "budget")) : undefined,
+          currency: str(fd, "currency") || "NGN",
+        },
+      },
+      user,
+    );
+    revalidatePath("/cart");
+    return { message: "Request updated." };
+  }, { scope: "product_request.update" });
+}
+
+/** Removes a request from the caller's cart before the order is submitted. */
+export async function removeCartRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { user } = await getViewer();
+    const cartId = await currentCartId(true);
+    if (!cartId) throw new AppError("Your shopping cart could not be loaded. Refresh the page and try again.", "CART_UNAVAILABLE", 409);
+    await removeCartProductRequest({ id: str(fd, "id"), cartId }, user);
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
+    return { message: "Request removed from this cart." };
+  }, { scope: "product_request.remove" });
 }
 
 export async function trackProductRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

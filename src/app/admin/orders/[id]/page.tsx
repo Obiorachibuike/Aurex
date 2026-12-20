@@ -16,6 +16,8 @@ import { FULFILMENT_TRANSITIONS, getOrderFull, ORDER_STATUS_LABELS } from "@/ser
 import { getFinanceBranchScope, getOrderFinance } from "@/services/customer-finance";
 import { listWarehousesDetailed, scopeAllowsBranch } from "@/services/locations";
 import { listDocuments } from "@/services/documents";
+import { listQuotationsForRequest, listRequestsForOrder } from "@/services/quotations";
+import { addQuotationToOrderAction } from "@/actions/quotations";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -39,11 +41,17 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
   ]);
   const canManage = hasPermission(user, "orders.manage");
   const canPay = hasPermission(user, "payments.manage");
+  const canQuote = hasPermission(user, "quotations.manage");
+  const orderRequests = canQuote ? await listRequestsForOrder(id, { user }).catch(() => []) : [];
+  const requestQuotations = new Map<string, Awaited<ReturnType<typeof listQuotationsForRequest>>>();
+  if (canQuote) {
+    for (const r of orderRequests) requestQuotations.set(r.id, await listQuotationsForRequest(r.id, user).catch(() => []));
+  }
   const next = (FULFILMENT_TRANSITIONS[o.status] ?? []).filter((s) => s !== "CANCELLED");
-  const canCancel = ["PENDING", "AWAITING_PAYMENT", "PAYMENT_FAILED"].includes(o.status);
+  const canCancel = !o.paidAt && o.paymentState === "UNPAID" && !["SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED"].includes(o.status);
   const refundedSoFar = o.refunds.filter((r) => r.status === "PROCESSED").reduce((s, r) => s + r.amount, 0);
   const refundableBalance = Math.max(0, o.total - refundedSoFar);
-  const canIssueStaffRefund = canPay && !!o.paidAt && o.status !== "REFUNDED" && o.status !== "CANCELLED" && refundableBalance > 0;
+  const canIssueStaffRefund = canPay && o.paymentState !== "REFUNDED" && o.paymentState !== "UNPAID" && refundableBalance > 0;
   const a = o.shippingAddress;
   const money = (minor: number) => formatMoney(minor, o.currency);
 
@@ -60,6 +68,7 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
         actions={
           <>
             <StatusBadge status={o.status} />
+            <StatusBadge status={o.paymentState} />
             <Link href="/admin/orders" className="btn btn-outline btn-sm">
               Back
             </Link>
@@ -130,6 +139,48 @@ export default async function OrderAdmin({ params }: { params: Promise<{ id: str
               ) : null}
             </dl>
           </Section>
+
+          {canQuote && orderRequests.length ? (
+            <Section title="Requested products & quotations">
+              <div className="space-y-4 p-5">
+                <p className="text-sm text-muted">Approved quotations were added to this order in a single transaction — stock reserved, totals recalculated, payment balance updated, and a supplementary invoice issued. Amounts below come from the order ledger.</p>
+                {orderRequests.map((r) => {
+                  const qs = requestQuotations.get(r.id) ?? [];
+                  return (
+                    <div key={r.id} className="rounded-xl border border-line p-4" data-testid="order-request">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-medium">{r.productName} × {r.quantity}</p>
+                          <p className="text-xs text-faint">{r.requestNumber}{r.orderId ? "" : " · not linked to this order"}</p>
+                        </div>
+                        <StatusBadge status={r.status} labels={{ REQUESTED: "Pending Review" }} />
+                      </div>
+                      {qs.length ? (
+                        <ul className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
+                          {qs.map((q) => (
+                            <li key={q.id} className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-muted">v{q.version} · {q.status.replace(/_/g, " ")} · <span className="tabular-nums text-ink">{formatMoney(q.totalMinor, q.currency)}</span>{q.decidedAt ? ` · ${q.approvalMethod === "ADMIN_OVERRIDE" ? "override" : "customer"} ${q.status.toLowerCase()}` : ""}</span>
+                              {q.status === "APPROVED" && !q.addedToOrderAt && q.orderId === id ? (
+                                <JsonForm action={addQuotationToOrderAction}>
+                                  <input type="hidden" name="quotationId" value={q.id} />
+                                  <Submit className="btn-sm btn-gold" confirm="Add this approved quotation to the order? Stock, totals, balance and a supplementary invoice are handled in one transaction.">Add to order</Submit>
+                                </JsonForm>
+                              ) : q.status === "ADDED" ? (
+                                <span className="text-xs text-success">Added {q.addedToOrderAt ? formatDate(q.addedToOrderAt) : ""}</span>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-3 border-t border-line pt-3 text-xs text-faint">No quotation yet — prepare one on the requests desk.</p>
+                      )}
+                    </div>
+                  );
+                })}
+                <Link href="/admin/product-requests" className="btn btn-outline btn-sm">Open requests desk</Link>
+              </div>
+            </Section>
+          ) : null}
 
           <Section title="Invoice">
             <div className="space-y-4 p-5">

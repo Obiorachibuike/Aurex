@@ -7,18 +7,36 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/utils";
-import { listProductsAdmin } from "@/services/admin-catalog";
+import { listProductsAdmin, listTaxonomy } from "@/services/admin-catalog";
 import { ProductExport } from "@/components/admin/product-export";
 
 export const metadata: Metadata = { title: "Products" };
 const STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
 
-export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
+export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; page?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
-  const res = await listProductsAdmin({ q: sp.q, status, page: Number(sp.page) || 1 });
-  const href = (page: number) => `/admin/products?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { status } : {}), page: String(page) })}`;
+  const [res, taxonomy] = await Promise.all([
+    listProductsAdmin({ q: sp.q, status, categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, page: Number(sp.page) || 1 }),
+    listTaxonomy(),
+  ]);
+  const categories = taxonomy.categories.filter((c) => c.isActive);
+  // Dependent filters: a category narrows brands (when it has assignments), a brand narrows sub-brands.
+  const category = categories.find((c) => c.id === sp.categoryId);
+  const brands = taxonomy.brands
+    .filter((b) => b.isActive)
+    .filter((b) => (category && category.brandIds.length ? category.brandIds.includes(b.id) : true));
+  const brand = taxonomy.brands.find((b) => b.id === sp.brandId);
+  const subBrands = taxonomy.subBrands.filter((sb) => sb.isActive && (!sp.brandId || sb.brandId === sp.brandId) && (!brand || sb.brandId === brand.id));
+  const baseParams = {
+    ...(sp.q ? { q: sp.q } : {}),
+    ...(status ? { status } : {}),
+    ...(sp.categoryId ? { categoryId: sp.categoryId } : {}),
+    ...(sp.brandId ? { brandId: sp.brandId } : {}),
+    ...(sp.subBrandId ? { subBrandId: sp.subBrandId } : {}),
+  };
+  const href = (page: number) => `/admin/products?${new URLSearchParams({ ...baseParams, page: String(page) })}`;
   return (
     <>
       <AdminHeader
@@ -26,7 +44,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         description={`${res.total} product(s)`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <ProductExport query={new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { status } : {}) }).toString()} />
+            <ProductExport query={new URLSearchParams(baseParams).toString()} />
             <Link href="/admin/products/import" className="btn btn-outline" data-testid="bulk-import">
               <Upload className="size-4" aria-hidden /> Bulk import
             </Link>
@@ -38,6 +56,9 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
       />
       <SearchForm action="/admin/products" q={sp.q} placeholder="Search by name or SKU">
         <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input w-auto"><option value="">All statuses</option>{STATUSES.map((s) => (<option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>))}</select>
+        <select name="categoryId" defaultValue={sp.categoryId ?? ""} aria-label="Category" className="input w-auto" data-testid="filter-category"><option value="">All categories</option>{categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select>
+        <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
+        <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
       </SearchForm>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
@@ -48,7 +69,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 <td>
                   <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:text-gold-bright">
                     <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-card"><ProductImage src={p.image} alt="" sizes="40px" /></span>
-                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category} · <span className="font-mono">{p.sku}</span></span></span>
+                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category}{p.brand ? ` · ${p.brand}` : ""}{p.subBrand ? ` / ${p.subBrand}` : ""} · <span className="font-mono">{p.sku}</span></span></span>
                   </Link>
                 </td>
                 <td><StatusBadge status={p.status} />{p.isDemo ? <span className="badge ml-1">Demo</span> : null}</td>

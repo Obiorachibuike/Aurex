@@ -17,7 +17,11 @@ import { listStaffUsers } from "@/services/admin";
 import { listVariantOptions, listWarehousesDetailed } from "@/services/locations";
 import { listOrdersAdmin } from "@/services/orders";
 import { listSuppliers } from "@/services/procurement";
-import { getProductRequest, listProductRequests } from "@/services/product-requests";
+import { getProductRequest, listProductRequests, listRequestTaxonomy } from "@/services/product-requests";
+import { listQuotationsForRequest } from "@/services/quotations";
+import { addQuotationToOrderAction, overrideQuotationAction, submitQuotationAction } from "@/actions/quotations";
+import { QuotationBuilder } from "@/components/admin/quotation-builder";
+import { PRODUCT_REQUEST_STATUSES } from "@/services/product-requests";
 
 export const metadata: Metadata = { title: "Product requests" };
 
@@ -36,6 +40,12 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
     listOrdersAdmin({ page: 1, pageSize: 100 }),
   ]);
   const selected = sp.id ? await getProductRequest(sp.id, user).catch(() => null) : null;
+  const canQuote = permissionGranted(user.permissions, "quotations.manage");
+  const canOverride = permissionGranted(user.permissions, "quotations.override");
+  const [taxonomy, quotations] = await Promise.all([
+    canQuote && selected ? listRequestTaxonomy() : Promise.resolve(null),
+    canQuote && selected ? listQuotationsForRequest(selected.request.id, user).catch(() => []) : Promise.resolve([]),
+  ]);
   const counts = {
     open: requests.filter((row) => ["REQUESTED", "SOURCING", "ORDERED"].includes(row.request.status)).length,
     listed: requests.filter((row) => ["LISTED", "NOTIFIED"].includes(row.request.status)).length,
@@ -57,8 +67,8 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
         <Section title="Requests">
           <form className="flex flex-wrap gap-2 border-b border-line p-4" action="/admin/product-requests">
             <input name="q" defaultValue={sp.q ?? ""} className="input max-w-xs" placeholder="Search request, product or customer" />
-            <select name="status" defaultValue={sp.status ?? "ALL"} className="input max-w-[12rem]">
-              {["ALL", "REQUESTED", "SOURCING", "ORDERED", "LISTED", "NOTIFIED", "FULFILLED", "REJECTED", "CANCELLED"].map((status) => <option key={status} value={status}>{status.replace(/_/g, " ")}</option>)}
+            <select name="status" defaultValue={sp.status ?? "ALL"} className="input max-w-[14rem]">
+              {["ALL", ...PRODUCT_REQUEST_STATUSES].map((status) => <option key={status} value={status}>{status === "REQUESTED" ? "REQUESTED (pending review)" : status.replace(/_/g, " ")}</option>)}
             </select>
             <button className="btn btn-sm btn-outline" type="submit">Filter</button>
           </form>
@@ -157,6 +167,96 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
                     <div><label className="label">Notification note</label><input name="note" className="input" placeholder="Optional price, compatibility or pickup note" /></div>
                     <Submit className="btn-sm" confirm="Queue availability updates to this customer?">Notify customer</Submit>
                   </JsonForm>
+                </Section>
+              ) : null}
+
+              {canQuote && taxonomy ? (
+                <Section title="Quotation">
+                  {quotations.length ? (
+                    <div className="overflow-x-auto table-scroll" tabIndex={0}>
+                      <table className="table">
+                        <thead><tr><th>Version</th><th>Status</th><th>Total</th><th>Timeline</th><th>Approval</th><th>Actions</th></tr></thead>
+                        <tbody>
+                          {quotations.map((q) => (
+                            <tr key={q.id} data-testid="quotation-row">
+                              <td className="font-medium">v{q.version}</td>
+                              <td><span className="badge badge-gold">{q.status.replace(/_/g, " ")}</span></td>
+                              <td className="tabular-nums">{formatMoney(q.totalMinor, q.currency)}</td>
+                              <td className="text-xs text-muted">{q.submittedAt ? `Sent ${formatDate(q.submittedAt)}` : "Draft"}</td>
+                              <td className="text-xs text-muted">
+                                {q.decidedAt ? (
+                                  <>
+                                    {q.approvalMethod === "ADMIN_OVERRIDE" ? "Override" : "Customer"} · {q.status.replace(/_/g, " ")} · {formatDate(q.decidedAt)}
+                                    {q.overrideReason ? <span className="block text-warning-ink">Reason: {q.overrideReason}</span> : null}
+                                  </>
+                                ) : "Awaiting customer"}
+                                {q.addedToOrderAt ? <span className="block text-success">Added to order {formatDate(q.addedToOrderAt)}</span> : null}
+                              </td>
+                              <td>
+                                <div className="flex flex-wrap gap-2">
+                                  {q.status === "DRAFT" ? (
+                                    <JsonForm action={submitQuotationAction}><input type="hidden" name="quotationId" value={q.id} /><Submit className="btn-sm btn-gold" confirm="Send this quotation to the customer for approval?">Submit</Submit></JsonForm>
+                                  ) : null}
+                                  {q.status === "APPROVED" && q.orderId ? (
+                                    <JsonForm action={addQuotationToOrderAction}><input type="hidden" name="quotationId" value={q.id} /><Submit className="btn-sm btn-gold" confirm={`Add quotation v${q.version} to the customer's linked order? Stock is reserved and totals are recalculated in one transaction.`}>Add to order</Submit></JsonForm>
+                                  ) : q.status === "APPROVED" && !q.orderId ? (
+                                    <span className="text-xs text-warning-ink">No customer order linked yet</span>
+                                  ) : null}
+                                  {(q.status === "SUBMITTED" || q.status === "REJECTED") && canOverride ? (
+                                    <JsonForm action={overrideQuotationAction} className="contents">
+                                      <input type="hidden" name="quotationId" value={q.id} />
+                                      <input name="reason" required minLength={10} maxLength={1000} className="input max-w-[10rem]" placeholder="Override reason *" />
+                                      <Submit className="btn-sm btn-outline" confirm="Approve this quotation without the customer's decision? They will be notified of the override.">Override approve</Submit>
+                                    </JsonForm>
+                                  ) : null}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="p-5 text-sm text-muted">No quotation yet. Prepare one below — the customer can approve or reject it from their order page.</p>
+                  )}
+                  <QuotationBuilder
+                    requestId={selected.request.id}
+                    variants={variants}
+                    taxonomy={taxonomy}
+                    existing={(() => {
+                      const q = quotations[0];
+                      if (!q) return null;
+                      return {
+                        id: q.id,
+                        status: q.status as string,
+                        customerNote: q.customerNote ?? "",
+                        internalNote: q.internalNote ?? "",
+                        supplierName: q.supplierName ?? "",
+                        supplierContact: q.supplierContact ?? "",
+                        estimatedAvailability: q.estimatedAvailability ?? "",
+                        sourcingTimeframe: q.sourcingTimeframe ?? "",
+                        chargesMinor: q.chargesMinor,
+                        lines: q.items.map((li) => ({
+                          id: li.id,
+                          productName: li.productName,
+                          description: li.description ?? "",
+                          modelNumber: li.modelNumber ?? "",
+                          compatibility: li.compatibility ?? "",
+                          requestedQty: li.requestedQty,
+                          quotedQty: li.quotedQty,
+                          unitPriceMinor: li.unitPriceMinor,
+                          currency: q.currency,
+                          internalCostMinor: li.internalCostMinor ?? "",
+                          supplierSku: li.supplierSku ?? "",
+                          variantId: li.variantId ?? "",
+                          brandId: li.brandId ?? "",
+                          subBrandId: li.subBrandId ?? "",
+                          warrantyMonths: "",
+                          qualityGrade: "",
+                        })),
+                      };
+                    })()}
+                  />
                 </Section>
               ) : null}
 

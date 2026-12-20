@@ -56,7 +56,9 @@ export function RequisitionLines({ variants, initial = [] }: { variants: Variant
       <details className="rounded-lg border border-line p-3">
         <summary className="cursor-pointer text-sm font-medium">Import a purchase list (CSV or pasted spreadsheet)</summary>
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-muted">Paste rows as Item, Quantity or SKU, Quantity. A header row is optional. Matching SKUs/products are linked; duplicate items are consolidated. Review every imported line before creating the draft.</p>
+          <p className="text-xs text-muted">Paste rows as Item, Quantity or SKU, Quantity. A header row is optional. Matching SKUs/products are linked; duplicate items are consolidated. Review every imported line before creating the draft — nothing is saved until you submit.{" "}
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent("item,quantity\nEXAMPLE-SKU-001,2\n")}`} download="requisition-template.csv" className="link">Download template</a>
+          </p>
           <textarea className="input min-h-24" value={pasted} onChange={(event) => setPasted(event.target.value)} placeholder={'Item,Quantity\\nSKU-123,4'} aria-label="Paste purchase list" />
           <button type="button" className="btn btn-sm btn-outline" onClick={importRows}>Import rows</button>
           {importMessage ? <p role="status" className="text-xs text-muted">{importMessage}</p> : null}

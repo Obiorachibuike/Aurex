@@ -34,6 +34,8 @@ const BASE_PERMISSIONS = {
   "customer_finance.export": "Export customer debt, ledger and statement reports",
   "inventory.reconcile": "Run inventory reconciliation and post correction movements",
   "inventory.returns": "Approve, receive and restock customer returns",
+  "quotations.manage": "Prepare, submit, revise and decide customer quotations",
+  "quotations.override": "Add approved quotations to orders without customer approval (reason required)",
 } as const;
 
 const ADVANCED_RESOURCES = [

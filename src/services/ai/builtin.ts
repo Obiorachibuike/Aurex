@@ -267,7 +267,7 @@ export async function builtinTurn(text: string, ctx: ToolContext, exec: Exec): P
     }
     const o = d(res);
     const tracking = o.tracking as { carrier?: string; tracking_number?: string } | null;
-    return { text: `Order ${o.order_number} is currently: ${o.status}. ${o.payment_verified ? "Payment has been verified." : "Payment has not been verified yet."} Total: ${money(Number(o.total_amount ?? o.total_ngn), typeof o.currency === "string" ? o.currency : "NGN")}. Delivery: ${o.delivery_method}.${tracking?.tracking_number ? ` Tracking: ${tracking.carrier ?? ""} ${tracking.tracking_number}.` : ""}` };
+    return { text: `Order ${o.order_number} is currently: ${o.status}. ${o.payment_verified ? "Payment has been verified." : "Payment has not been verified yet."} Payment status: ${o.payment_status ?? (o.payment_verified ? "Paid" : "Unpaid")}. Total: ${money(Number(o.total_amount ?? o.total_ngn), typeof o.currency === "string" ? o.currency : "NGN")}. Delivery: ${o.delivery_method}.${tracking?.tracking_number ? ` Tracking: ${tracking.carrier ?? ""} ${tracking.tracking_number}.` : ""}` };
   }
 
   const [devices, cats] = await Promise.all([listDeviceRecords(), listCategoryRecords()]);

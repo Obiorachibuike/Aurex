@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, permissions, rolePermissions, roles, shippingMethods, shippingZones, users } from "@/db/schema";
+import { brands, categories, customerGroups, deviceModels, knowledgeDocuments, permissions, rolePermissions, roles, shippingMethods, shippingZones, subBrands, users } from "@/db/schema";
 import { getMainAdminEmail, PERMISSIONS, SYSTEM_ROLES, type RoleKey } from "@/lib/auth/permissions";
 import { slugify } from "@/lib/utils";
 import { seedAccounting } from "./accounting";
@@ -155,6 +155,18 @@ export async function seedBase(db: Db): Promise<void> {
   for (const [i, c] of CATEGORY_SEED.entries()) await db.insert(categories).values({ ...c, sortOrder: i }).onConflictDoNothing({ target: categories.slug });
   for (const b of BRAND_SEED) await db.insert(brands).values({ name: b, slug: slugify(b) }).onConflictDoNothing();
   const brandRows = await db.select().from(brands).where(inArray(brands.name, BRAND_SEED));
+  // Configurable sub-brands (never hardcoded in app logic): DD/GX quality lines under the
+  // Apple/iPhone brands used for replacement parts. Idempotent — unique (brand, name) wins.
+  const appleBrands = await db.select().from(brands).where(sql`lower(${brands.name}) like 'apple%'`);
+  for (const ab of appleBrands) {
+    for (const sbName of ["DD", "GX"]) {
+      const nameKey = sbName.toLocaleLowerCase("en-US");
+      await db
+        .insert(subBrands)
+        .values({ brandId: ab.id, name: sbName, nameKey, slug: slugify(sbName), description: `${sbName} quality line for ${ab.name} replacement parts` })
+        .onConflictDoNothing();
+    }
+  }
   for (const d of DEVICE_SEED) {
     const brand = brandRows.find((b) => b.name === d.brand)!;
     await db.insert(deviceModels).values({ brandId: brand.id, name: d.name, slug: slugify(`${d.brand} ${d.name}`), modelNumbers: d.modelNumbers, aliases: d.aliases }).onConflictDoNothing({ target: deviceModels.slug });

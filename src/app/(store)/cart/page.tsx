@@ -5,23 +5,111 @@ import { CartLineControls, CouponBox } from "@/components/store/cart-buttons";
 import { EmptyState, ProductImage } from "@/components/ui/bits";
 import { getCurrentCart, getViewer } from "@/lib/viewer";
 import { saveGuestCartRecoveryAction } from "@/actions/cart";
+import { removeCartRequestAction } from "@/actions/product-requests";
+import { listCartProductRequests, listRequestTaxonomy } from "@/services/product-requests";
+import { RequestForm, type RequestFormInitial } from "@/components/store/request-form";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { getStorefrontMoney } from "@/services/display-money";
 import { displayRateNote, formatDisplayMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Your cart", robots: { index: false } };
 
-export default async function CartPage() {
-  const [cart, display, { user }] = await Promise.all([getCurrentCart(), getStorefrontMoney(), getViewer()]);
+function requestInitial(r: Awaited<ReturnType<typeof listCartProductRequests>>[number]): RequestFormInitial {
+  return {
+    id: r.id,
+    productName: r.productName,
+    description: r.description,
+    categoryId: r.categoryId,
+    brandId: r.brandId,
+    subBrandId: r.subBrandId,
+    modelNumber: r.modelNumber,
+    compatibility: r.compatibility,
+    specifications: r.specifications,
+    referenceImageUrl: r.referenceImageUrl,
+    productLink: r.productLink,
+    instructions: r.instructions,
+    quantity: r.quantity,
+  };
+}
+
+function RequestsSection({
+  requests,
+  taxonomy,
+  editingId,
+  compact = false,
+}: {
+  requests: Awaited<ReturnType<typeof listCartProductRequests>>;
+  taxonomy: Awaited<ReturnType<typeof listRequestTaxonomy>>;
+  editingId: string | null;
+  compact?: boolean;
+}) {
+  const editing = requests.find((r) => r.id === editingId) ?? null;
+  return (
+    <section className="mt-8" aria-labelledby="cart-requests-h" data-testid="cart-requests">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="cart-requests-h" className="text-lg font-semibold">Requested products ({requests.length})</h2>
+        <Link href="/request-product" className="link text-sm">Open the full request form</Link>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        Requested products are not charged now — after sourcing we send a quotation for your approval, and the items are added to this order.
+      </p>
+      {requests.length ? (
+        <ul className="mt-3 space-y-2">
+          {requests.map((r) => (
+            <li key={r.id} className="card flex flex-wrap items-center justify-between gap-3 p-3.5" data-testid="cart-request">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{r.productName}</p>
+                <p className="mt-0.5 text-xs text-faint">
+                  Qty {r.quantity}
+                  {r.modelNumber ? ` · ${r.modelNumber}` : ""}
+                  {r.compatibility ? ` · Fits ${r.compatibility}` : ""}
+                  {" · awaiting quotation"}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href={`/cart?editRequest=${r.id}`} className="btn btn-ghost btn-sm">Edit</Link>
+                <ActionForm action={removeCartRequestAction} className="flex">
+                  <input type="hidden" name="id" value={r.id} />
+                  <SubmitButton className="btn-ghost btn-sm text-danger" confirm={`Remove “${r.productName}” from this cart?`}>Remove</SubmitButton>
+                </ActionForm>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-faint">Nothing requested yet.</p>
+      )}
+      <details className="panel mt-4 p-4" open={requests.length > 0 && compact}>
+        <summary className="link cursor-pointer text-sm font-medium">Can&apos;t find what you&apos;re looking for? Request a product</summary>
+        <div className="mt-4">
+          <RequestForm taxonomy={taxonomy} attachToCart initial={editing ? requestInitial(editing) : undefined} submitLabel={editing ? "Save request" : "Add to this order"} />
+        </div>
+      </details>
+    </section>
+  );
+}
+
+export default async function CartPage({ searchParams }: { searchParams: Promise<{ editRequest?: string }> }) {
+  const [cart, display, { user }, sp] = await Promise.all([getCurrentCart(), getStorefrontMoney(), getViewer(), searchParams]);
   const money = (minor: number) => formatDisplayMoney(minor, display);
   const rateNote = displayRateNote(display);
+  const [requests, taxonomy] = await Promise.all([
+    cart.id ? listCartProductRequests(cart.id) : Promise.resolve([]),
+    listRequestTaxonomy(),
+  ]);
+  const editingId = typeof sp.editRequest === "string" ? sp.editRequest : null;
   if (!cart.lines.length) {
     return (
       <div className="container-x py-12">
         <h1 className="mb-6 text-3xl font-semibold">Your cart</h1>
-        <EmptyState icon={<ShoppingBag className="size-5" />} title="Your cart is empty" action={<Link href="/products" className="btn btn-gold">Shop parts</Link>}>
-          Find the right part for your phone by model, or ask the AVALON assistant to help.
-        </EmptyState>
+        {requests.length || !editingId ? (
+          <RequestsSection requests={requests} taxonomy={taxonomy} editingId={editingId} />
+        ) : null}
+        <div className="mt-8">
+          <EmptyState icon={<ShoppingBag className="size-5" />} title="Your cart is empty" action={<Link href="/products" className="btn btn-gold">Shop parts</Link>}>
+            Find the right part for your phone by model, or ask the AVALON assistant to help.
+          </EmptyState>
+        </div>
       </div>
     );
   }
@@ -105,6 +193,7 @@ export default async function CartPage() {
           <Link href="/products" className="btn btn-ghost mt-2 w-full">Continue shopping</Link>
         </aside>
       </div>
+      <RequestsSection requests={requests} taxonomy={taxonomy} editingId={editingId} />
     </div>
   );
 }

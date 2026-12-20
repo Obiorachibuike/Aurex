@@ -66,6 +66,8 @@ export const documentCreateSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
   issue: z.boolean().default(true),
   immutable: z.boolean().default(true),
+  /** Supplementary invoices are extra issue documents (own AVL number) after an order changes. */
+  supplementary: z.boolean().default(false),
   snapshot: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -203,6 +205,7 @@ export async function createDocument(raw: unknown, actorId: string | null) {
         amount: v.amount ?? snapshot.total ?? null,
         locale: v.locale,
         immutable: v.immutable,
+        supplementary: v.supplementary,
         currentVersion: 1,
         issuedAt,
         issuedBy: v.issue ? actorId : null,
@@ -230,13 +233,13 @@ export async function createDocument(raw: unknown, actorId: string | null) {
   return number;
 }
 
-export async function createOrderDocument(orderId: string, type: Extract<DocumentType, "INVOICE" | "RECEIPT" | "DELIVERY_NOTE" | "CREDIT_NOTE" | "DEBIT_NOTE" | "REFUND" | "WARRANTY">, actorId: string | null, options: { issue?: boolean; reason?: string } = {}) {
+export async function createOrderDocument(orderId: string, type: Extract<DocumentType, "INVOICE" | "RECEIPT" | "DELIVERY_NOTE" | "CREDIT_NOTE" | "DEBIT_NOTE" | "REFUND" | "WARRANTY">, actorId: string | null, options: { issue?: boolean; reason?: string; supplementary?: boolean } = {}) {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) throw new NotFoundError("Order not found.", "ORDER_NOT_FOUND");
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   const store = await getSetting("store");
   const snapshot: DocumentSnapshot = {
-    title: type === "INVOICE" ? "Tax invoice" : type === "RECEIPT" ? "Payment receipt" : type === "DELIVERY_NOTE" ? "Delivery note" : type === "CREDIT_NOTE" ? "Credit note" : type === "DEBIT_NOTE" ? "Debit note" : type === "REFUND" ? "Refund note" : "Warranty certificate",
+    title: type === "INVOICE" ? (options.supplementary ? "Supplementary tax invoice" : "Tax invoice") : type === "RECEIPT" ? "Payment receipt" : type === "DELIVERY_NOTE" ? "Delivery note" : type === "CREDIT_NOTE" ? "Credit note" : type === "DEBIT_NOTE" ? "Debit note" : type === "REFUND" ? "Refund note" : "Warranty certificate",
     currency: order.currency,
     locale: order.locale,
     seller: { name: store.name, legalName: store.legalName, address: store.address, email: store.supportEmail, phone: store.supportPhone, logoUrl: store.logoUrl || undefined },
@@ -263,8 +266,29 @@ export async function createOrderDocument(orderId: string, type: Extract<Documen
     notes: options.reason ?? order.notes ?? undefined,
     issue: options.issue ?? true,
     immutable: true,
+    supplementary: options.supplementary ?? false,
     snapshot: snapshot as unknown as Record<string, unknown>,
   }, actorId);
+}
+
+/** The canonical (non-supplementary) invoice for an order, if one has been issued. */
+export async function getCanonicalInvoice(orderId: string) {
+  const [doc] = await db
+    .select()
+    .from(documents)
+    .where(
+      and(
+        eq(documents.entityType, "order"),
+        eq(documents.entityId, orderId),
+        eq(documents.type, "INVOICE"),
+        eq(documents.supplementary, false),
+        // Previews (DRAFT) are never the canonical invoice.
+        eq(documents.status, "ISSUED"),
+      ),
+    )
+    .orderBy(desc(documents.issuedAt))
+    .limit(1);
+  return doc ?? null;
 }
 
 export async function listDocuments(filter: { type?: string; status?: string; q?: string; customerId?: string; entityType?: string; entityId?: string; limit?: number } = {}) {

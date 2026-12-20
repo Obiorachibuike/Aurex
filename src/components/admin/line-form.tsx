@@ -56,6 +56,73 @@ export function LineForm({
   const [state, setState] = useState<ActionState>(null);
   const [duplicateVariantId, setDuplicateVariantId] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [pasted, setPasted] = useState("");
+  const [importMessage, setImportMessage] = useState("");
+
+  /**
+   * CSV / paste import: detects a header row, maps columns (SKU or item, quantity,
+   * unit cost), matches lines against the loaded options by SKU then name, and
+   * consolidates duplicates. Rows only enter the editable preview below — nothing
+   * touches the database until the form is submitted.
+   */
+  const importPasted = () => {
+    const rows = pasted
+      .trim()
+      .split(/\r?\n/)
+      .map((row) => row.split(/\t|,/).map((cell) => cell.trim().replace(/^"|"$/g, "")))
+      .filter((row) => row.some(Boolean));
+    if (!rows.length) {
+      setImportMessage("Paste rows with SKU or item name and quantity first.");
+      return;
+    }
+    const first = (rows[0] ?? []).map((c) => c.toLowerCase());
+    const hasHeader = first.some((c) => /sku|item|product|description|qty|quantity|cost|price/.test(c));
+    const header = hasHeader ? first : [];
+    const findCol = (re: RegExp) => (header.length ? header.findIndex((c) => re.test(c)) : -1);
+    const skuIndex = hasHeader ? findCol(/sku|item|product|description/) : 0;
+    const qtyIndex = hasHeader ? findCol(/qty|quantity|count/) : 1;
+    const costIndex = hasHeader ? findCol(/cost|price/) : 2;
+    const data = rows.slice(hasHeader ? 1 : 0);
+    let imported = 0;
+    let invalid = 0;
+    let unmatched = 0;
+    setLines((current) => {
+      const next = [...current];
+      for (const row of data) {
+        const label = (skuIndex >= 0 ? row[skuIndex] : "")?.trim();
+        const qty = Number(qtyIndex >= 0 ? row[qtyIndex] || 1 : 1);
+        const costRaw = costIndex >= 0 ? row[costIndex] : "";
+        if (!label || !Number.isInteger(qty) || qty < 1 || qty > 1_000_000) {
+          invalid++;
+          continue;
+        }
+        const opt =
+          options.find((o) => o.sub?.toLowerCase().split(" · ")[0] === label.toLowerCase()) ??
+          options.find((o) => o.label.toLowerCase() === label.toLowerCase()) ??
+          options.find((o) => (o.sub ?? "").toLowerCase().includes(label.toLowerCase()));
+        if (!opt) {
+          unmatched++;
+          continue;
+        }
+        const unitCost = costRaw && Number.isFinite(Number(costRaw)) && Number(costRaw) >= 0 ? Math.round(Number(costRaw) * 100) : (opt.cost ?? 0);
+        const existing = next.find((l) => l.variantId === opt.id || (!!opt.productId && l.productId === opt.productId));
+        if (existing) {
+          existing.quantity += qty;
+          if (costRaw) existing.unitCost = unitCost;
+        } else {
+          next.push({ variantId: opt.id, productId: opt.productId, quantity: qty, unitCost, extra: 0, second: 0, batchNumber: "", serialNumbers: "", expiresAt: "" });
+        }
+        imported++;
+      }
+      return next;
+    });
+    setImportMessage(
+      `Parsed ${imported} matched row(s); duplicates consolidated.${invalid ? ` Skipped ${invalid} invalid row(s).` : ""}${unmatched ? ` ${unmatched} row(s) had no catalogue SKU match — add those from the selector above.` : ""} Review the preview below before submitting.`,
+    );
+    setPasted("");
+  };
+
+  const templateHref = `data:text/csv;charset=utf-8,${encodeURIComponent("sku,quantity,unit_cost\nEXAMPLE-SKU-001,2,45000\n")}`;
 
   const update = (i: number, patch: Partial<(typeof lines)[number]>) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   const add = (id: string) => {
@@ -141,6 +208,27 @@ export function LineForm({
             </option>
           ))}
         </select>
+
+      <details className="rounded-xl border border-line bg-card/40 p-3" data-testid="csv-import">
+        <summary className="cursor-pointer text-sm font-medium">Paste CSV / spreadsheet rows (SKU, quantity, unit cost)</summary>
+        <p className="mt-2 text-xs text-faint">
+          Optional columns are auto-mapped from the header row; rows are matched by SKU then item name and duplicate rows are consolidated.
+          Nothing is saved until you submit — edit the preview below first.
+          <a href={templateHref} download="lines-template.csv" className="link ml-1">Download template</a>
+        </p>
+        <textarea
+          aria-label="Paste CSV rows"
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          rows={3}
+          className="input mt-2 font-mono text-xs"
+          placeholder={'sku,quantity,unit_cost\nABC-123,2,45000'}
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" className="btn btn-outline btn-sm" onClick={importPasted} disabled={!pasted.trim()}>Add rows to preview</button>
+          {importMessage ? <p role="status" className="text-xs text-muted">{importMessage}</p> : null}
+        </div>
+      </details>
       </div>
       {duplicateVariantId ? <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
         <p className="font-medium">This product is already in the order list.</p>

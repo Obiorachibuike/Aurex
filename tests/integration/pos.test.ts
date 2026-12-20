@@ -24,7 +24,7 @@ describe("unified point of sale", () => {
     };
     const result = await checkoutPos(input, cashier.id, cashier.name);
 
-    expect(result).toMatchObject({ status: "PAID", total: 250_000, replayed: false, cashierName: cashier.name });
+    expect(result).toMatchObject({ status: "COMPLETED", total: 250_000, replayed: false, cashierName: cashier.name });
     expect(result.items).toEqual([{ productName: product.name, sku: variant.sku, quantity: 2, unitPrice: 125_000, lineTotal: 250_000 }]);
     const [order] = await db.select().from(orders).where(eq(orders.id, result.id));
     expect(order).toMatchObject({ source: "POS", cashierId: cashier.id, inventoryState: "COMMITTED", paidAt: expect.any(Date) });
@@ -110,7 +110,7 @@ describe("unified point of sale", () => {
     );
 
     expect(sale).toMatchObject({
-      status: "PAID",
+      status: "COMPLETED",
       pricingTier: "WHOLESALE",
       paymentMethod: "SPLIT",
       subtotal: 1_200_000,
@@ -127,7 +127,7 @@ describe("unified point of sale", () => {
     expect(summary.byTender.CASH).toBeGreaterThanOrEqual(500_000);
     expect(summary.byTender.CARD_TERMINAL).toBeGreaterThanOrEqual(600_000);
 
-    // Full POS counter refund with restock returns stock from 7 -> 10 and marks order REFUNDED
+    // Full POS counter refund with restock returns stock from 7 -> 10 and derives REFUNDED standing
     const refundRes = await recordStaffRefund(sale.id, manager, {
       reason: "Customer exchanged for another model at counter",
       restock: true,
@@ -138,7 +138,7 @@ describe("unified point of sale", () => {
     expect(await stockOf(variant.id)).toEqual({ onHand: 10, reserved: 0, available: 10 });
 
     const [refundedOrder] = await db.select().from(orders).where(eq(orders.id, sale.id));
-    expect(refundedOrder!.status).toBe("REFUNDED");
+    expect(refundedOrder!.paymentState).toBe("REFUNDED");
 
     // Also verify customer-requested refund approved via decideRefund on a CARD_TERMINAL POS sale
     const terminalSale = await checkoutPos(

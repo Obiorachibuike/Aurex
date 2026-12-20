@@ -7,14 +7,22 @@ import { Pagination } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getInventoryReport, listMovements } from "@/services/admin";
+import { listRequestTaxonomy } from "@/services/product-requests";
 
 export const metadata: Metadata = { title: "Inventory" };
 
-export default async function InventoryAdmin({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; page?: string }> }) {
+export default async function InventoryAdmin({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; categoryId?: string; brandId?: string; subBrandId?: string; page?: string }> }) {
   await requireStaffPage("inventory.manage");
   const sp = await searchParams;
   const view = sp.view === "low" || sp.view === "out" ? sp.view : "all";
-  const [r, moves] = await Promise.all([getInventoryReport({ q: sp.q, view, page: Number(sp.page) || 1 }), listMovements(25)]);
+  const taxonomy = await listRequestTaxonomy();
+  const category = taxonomy.categories.find((c) => c.id === sp.categoryId);
+  const brands = taxonomy.brands.filter((b) => (category && category.brandIds.length ? category.brandIds.includes(b.id) : true));
+  const subBrands = taxonomy.subBrands.filter((sb) => (!sp.brandId || sb.brandId === sp.brandId));
+  const [r, moves] = await Promise.all([
+    getInventoryReport({ q: sp.q, view, categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, page: Number(sp.page) || 1 }),
+    listMovements(25),
+  ]);
   const base = (v: string) => `/admin/inventory${v === "all" ? "" : `?view=${v}`}`;
   return (
     <>
@@ -27,7 +35,12 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
         <Stat label="Out of stock" value={r.summary.out} tone={r.summary.out ? "warn" : undefined} href={base("out")} />
       </div>
       <Tabs current={base(view)} tabs={[[base("all"), "All"], [base("low"), "Low stock", r.summary.low], [base("out"), "Out of stock", r.summary.out]]} />
-      <SearchForm action="/admin/inventory" q={sp.q} placeholder="Search product or SKU">{view !== "all" ? <input type="hidden" name="view" value={view} /> : null}</SearchForm>
+      <SearchForm action="/admin/inventory" q={sp.q} placeholder="Search product or SKU">
+        {view !== "all" ? <input type="hidden" name="view" value={view} /> : null}
+        <select name="categoryId" defaultValue={sp.categoryId ?? ""} aria-label="Category" className="input w-auto" data-testid="filter-category"><option value="">All categories</option>{taxonomy.categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select>
+        <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
+        <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
+      </SearchForm>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Product</th><th className="text-right">On hand</th><th className="text-right">Reserved</th><th className="text-right">Available</th><th>Adjust</th></tr></thead>
@@ -53,7 +66,7 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
           </tbody>
         </table>
       </div>
-      <div className="my-5"><Pagination page={r.page} pageCount={r.pageCount} hrefFor={(p) => `/admin/inventory?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(view !== "all" ? { view } : {}), page: String(p) })}`} /></div>
+      <div className="my-5"><Pagination page={r.page} pageCount={r.pageCount} hrefFor={(p) => `/admin/inventory?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(view !== "all" ? { view } : {}), ...(sp.categoryId ? { categoryId: sp.categoryId } : {}), ...(sp.brandId ? { brandId: sp.brandId } : {}), ...(sp.subBrandId ? { subBrandId: sp.subBrandId } : {}), page: String(p) })}`} /></div>
       <Section title="Recent stock movements">
         <div className="overflow-x-auto table-scroll" tabIndex={0}>
           <table className="table">

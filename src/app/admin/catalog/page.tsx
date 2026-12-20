@@ -1,7 +1,7 @@
 import { ExternalLink, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { deleteBrandAction, deleteCategoryAction, saveBrandAction, saveCategoryAction, saveDeviceAction } from "@/actions/admin";
+import { deleteBrandAction, deleteCategoryAction, deleteSubBrandAction, saveBrandAction, saveCategoryAction, saveDeviceAction, saveSubBrandAction } from "@/actions/admin";
 import { AdminHeader, Section } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { requireStaffPage } from "@/lib/auth/session";
@@ -64,7 +64,27 @@ function BrandForm({ b, categories }: { b?: Taxonomy["brands"][number]; categori
   );
 }
 
-export default async function CatalogAdmin({ searchParams }: { searchParams: Promise<{ q?: string; view?: string }> }) {
+function SubBrandForm({ sb, brands }: { sb?: Taxonomy["subBrands"][number]; brands: Taxonomy["brands"] }) {
+  const k = sb?.id ?? "new";
+  return (
+    <ActionForm action={saveSubBrandAction} resetOnSuccess={!sb} className="grid gap-3 sm:grid-cols-2">
+      {sb ? <input type="hidden" name="id" value={sb.id} /> : null}
+      <div>
+        <label className="label" htmlFor={`sb-brand-${k}`}>Main brand</label>
+        <select id={`sb-brand-${k}`} name="brandId" required defaultValue={sb?.brandId ?? ""} className="input">
+          <option value="" disabled>Select…</option>
+          {brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+        </select>
+      </div>
+      <div><label className="label" htmlFor={`sb-name-${k}`}>Sub-brand name</label><input id={`sb-name-${k}`} name="name" required minLength={2} maxLength={60} defaultValue={sb?.name} placeholder="e.g. DD, GX" className="input" /></div>
+      <div className="sm:col-span-2"><label className="label" htmlFor={`sb-desc-${k}`}>Description (optional)</label><input id={`sb-desc-${k}`} name="description" maxLength={500} defaultValue={sb?.description ?? ""} className="input" /></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isActive" defaultChecked={sb?.isActive ?? true} className="check" /> Active (archive instead of deleting)</label>
+      <div className="self-end"><SubmitButton className="btn-sm">{sb ? "Save sub-brand" : "Add sub-brand"}</SubmitButton></div>
+    </ActionForm>
+  );
+}
+
+export default async function CatalogAdmin({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; sbBrand?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const q = sp.q?.trim().toLowerCase() ?? "";
@@ -77,6 +97,10 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
     return true;
   });
   const brands = t.brands.filter((b) => !q || `${b.name} ${b.slug} ${b.description ?? ""}`.toLowerCase().includes(q));
+  const sbBrandId = sp.sbBrand ?? "";
+  const subBrands = t.subBrands
+    .filter((sb) => !sbBrandId || sb.brandId === sbBrandId)
+    .filter((sb) => !q || `${sb.name} ${sb.description ?? ""}`.toLowerCase().includes(q));
   const nameOf = (id: string | null) => (id ? t.categories.find((c) => c.id === id)?.name ?? "—" : "Top level");
 
   return (
@@ -191,19 +215,12 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
                     </div>
                   </div>
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs text-danger">Delete…</summary>
+                    <summary className="cursor-pointer text-xs text-danger">Archive…</summary>
                     <div className="mt-2 rounded-lg border border-danger/30 bg-danger/5 p-3">
                       <ActionForm action={deleteBrandAction} className="grid gap-2">
                         <input type="hidden" name="id" value={b.id} />
-                        <p className="text-sm">Products using this brand will be moved to the replacement below. Historical orders keep their records.</p>
-                        <div>
-                          <label className="label" htmlFor={`reassign-brand-${b.id}`}>Move products to</label>
-                          <select id={`reassign-brand-${b.id}`} name="reassignToId" className="input">
-                            <option value="">No replacement (only works if no products use this brand)</option>
-                            {t.brands.filter((x) => x.id !== b.id).map((x) => (<option key={x.id} value={x.id}>{x.name}</option>))}
-                          </select>
-                        </div>
-                        <SubmitButton className="btn-danger btn-sm" confirm={`Delete brand "${b.name}"?`}>Delete brand</SubmitButton>
+                        <p className="text-sm">Archiving hides this brand from filters and forms. Products and historical orders keep it — nothing is deleted.</p>
+                        <SubmitButton className="btn-danger btn-sm" confirm={`Archive brand "${b.name}"?`}>Archive brand</SubmitButton>
                       </ActionForm>
                     </div>
                   </details>
@@ -216,6 +233,59 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
             <details>
               <summary className="link cursor-pointer text-sm">Add a brand</summary>
               <div className="mt-3"><BrandForm categories={t.categories} /></div>
+            </details>
+          </div>
+        </Section>
+
+        <Section title={`Sub-brands (${subBrands.length}${sbBrandId ? ` of ${t.subBrands.length}` : ""})`}>
+          <form action="/admin/catalog" className="flex flex-wrap gap-2 border-b border-line p-5">
+            <select name="sbBrand" defaultValue={sbBrandId} aria-label="Filter by brand" className="input w-auto" data-testid="subbrand-brand-filter">
+              <option value="">All brands</option>
+              {t.brands.filter((b) => b.isActive).map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </select>
+            {sbBrandId || sp.q ? <button className="btn btn-outline">Filter</button> : null}
+            <input type="hidden" name="q" value={sp.q ?? ""} />
+            <input type="hidden" name="view" value={view} />
+          </form>
+          <ul className="divide-y divide-line">
+            {subBrands.map((sb) => (
+              <li key={sb.id} className="px-5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      {sb.name}
+                      <span className="ml-2 text-xs font-normal text-faint">under {sb.brand}</span>
+                      {!sb.isActive ? <span className="badge ml-2">Archived</span> : null}
+                    </p>
+                    <p className="mt-0.5 text-xs text-faint">{sb.productCount} product{sb.productCount === 1 ? "" : "s"}{sb.description ? ` · ${sb.description}` : ""}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <details>
+                      <summary className="link cursor-pointer text-sm">Edit</summary>
+                      <div className="mt-3 w-full min-w-72"><SubBrandForm sb={sb} brands={t.brands.filter((b) => b.isActive)} /></div>
+                    </details>
+                    {sb.productCount === 0 ? (
+                      <details>
+                        <summary className="cursor-pointer text-xs text-danger">Delete…</summary>
+                        <div className="mt-2 rounded-lg border border-danger/30 bg-danger/5 p-3">
+                          <ActionForm action={deleteSubBrandAction} className="grid gap-2">
+                            <input type="hidden" name="id" value={sb.id} />
+                            <p className="text-sm">No products use this sub-brand. If products did, you would archive it instead.</p>
+                            <SubmitButton className="btn-danger btn-sm" confirm={`Delete sub-brand "${sb.name}"?`}>Delete sub-brand</SubmitButton>
+                          </ActionForm>
+                        </div>
+                      </details>
+                    ) : null}
+                  </div>
+                </div>
+              </li>
+            ))}
+            {!subBrands.length ? <li className="px-5 py-10 text-center text-sm text-muted">No sub-brands match. Add one below.</li> : null}
+          </ul>
+          <div className="border-t border-line p-5">
+            <details open={!t.subBrands.length}>
+              <summary className="link cursor-pointer text-sm">Add a sub-brand</summary>
+              <div className="mt-3"><SubBrandForm brands={t.brands.filter((b) => b.isActive)} /></div>
             </details>
           </div>
         </Section>

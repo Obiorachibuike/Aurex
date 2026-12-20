@@ -21,6 +21,7 @@ import {
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { randomToken } from "@/lib/crypto";
 import { audit } from "./audit";
+import { recalculateOrderPaymentStateTx } from "./order-shared";
 import { recordCustomerActivity } from "./crm-directory";
 import { type BranchScope, scopeAllowsBranch } from "./locations";
 import { getSetting } from "./settings";
@@ -403,6 +404,38 @@ export async function ensureOrderChargeTx(
   return result.entry;
 }
 
+/**
+ * Posts the CHARGE for an approved quotation added to an existing order. Separate
+ * idempotency key per quotation, so a retried "add to order" can never charge twice
+ * while the original order charge stays untouched.
+ */
+export async function postOrderSupplementChargeTx(
+  tx: DbOrTx,
+  order: typeof orders.$inferSelect,
+  input: { quotationId: string; amountMinor: number; description: string; actorId?: string | null; branchId?: string | null },
+) {
+  if (!order.userId) return null;
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) return null;
+  const currency = order.baseCurrency || order.currency || "NGN";
+  const result = await postEntryTx(tx, {
+    customerId: order.userId,
+    type: "CHARGE",
+    debit: input.amountMinor,
+    transactionRef: `ORDER:${order.id}`,
+    sourceType: "QUOTATION_ADD",
+    sourceId: input.quotationId,
+    orderId: order.id,
+    branchId: input.branchId !== undefined ? input.branchId : order.branchId,
+    description: input.description,
+    actorId: input.actorId ?? null,
+    occurredAt: new Date(),
+    idempotencyKey: `order-charge:${order.id}:quotation:${input.quotationId}`,
+    currency,
+    metadata: { orderNumber: order.number, quotationId: input.quotationId },
+  });
+  return result.entry;
+}
+
 export async function reverseOrderChargeTx(tx: DbOrTx, orderId: string, actorId: string | null, reason: string) {
   const [charge] = await tx
     .select()
@@ -683,6 +716,7 @@ export async function recordCustomerPayment(raw: unknown, actor: SessionUser, sc
         remaining -= amount;
       }
     }
+    if (input.orderId) await recalculateOrderPaymentStateTx(tx, input.orderId);
     await refreshAccountBalancesTx(tx, input.customerId, currency);
     await audit({
       actorId: actor.id,
@@ -1569,6 +1603,7 @@ export async function postExistingReceivablePaymentTx(
       remaining -= amount;
     }
   }
+  if (payment.orderId) await recalculateOrderPaymentStateTx(tx, payment.orderId, { legacyPaidFallback: order?.total });
   await refreshAccountBalancesTx(tx, customerId, currency);
   await recordCustomerActivity({
     userId: customerId,
@@ -1679,6 +1714,7 @@ export async function postRecordedPaymentTx(
       remaining -= allocatedAmount;
     }
   }
+  await recalculateOrderPaymentStateTx(tx, input.order.id, { legacyPaidFallback: input.order.total });
   await refreshAccountBalancesTx(tx, input.order.userId, currency);
   return posted.entry;
 }

@@ -142,6 +142,15 @@
 [data-theme-resolved="light"] .badge-green { color: #145C38; }
 [data-theme-resolved="light"] .badge-red { color: #9E2C22; }
 [data-theme-resolved="light"] .badge-amber { color: #744300; }
+[data-theme-resolved="light"] .badge-orange { color: #9A4A0A; }
+[data-theme-resolved="light"] .badge-yellow { color: #7A5D00; }
+[data-theme-resolved="light"] .badge-blue { color: #14508C; }
+[data-theme-resolved="light"] .badge-teal { color: #0F6B63; }
+[data-theme-resolved="light"] .badge-cyan { color: #0E6070; }
+[data-theme-resolved="light"] .badge-indigo { color: #2C459A; }
+[data-theme-resolved="light"] .badge-darkgreen { color: #145C38; }
+[data-theme-resolved="light"] .badge-grey { color: #52525B; }
+[data-theme-resolved="light"] .badge-brown { color: #7A4A12; }
 [data-theme-resolved="light"] .badge-gold { color: #755708; }
 [data-theme-resolved="light"] .btn-danger { color: #9E2C22; }
 [data-theme-resolved="light"] .text-gold-gradient { color: #755708; background: none; -webkit-background-clip: initial; background-clip: initial; }
@@ -187,6 +196,16 @@
   .badge-green { color: var(--color-success-ink); border-color: rgb(76 195 138 / 0.35); background: rgb(76 195 138 / 0.1); }
   .badge-red { color: var(--color-danger-ink); border-color: rgb(239 106 94 / 0.35); background: rgb(239 106 94 / 0.1); }
   .badge-amber { color: var(--color-warning-ink); border-color: rgb(232 163 61 / 0.35); background: rgb(232 163 61 / 0.1); }
+  /* AVALON status palette: orange, yellow, blue, teal, cyan, indigo, dark green, grey, brown. */
+  .badge-orange { color: #FF9F5E; border-color: rgb(255 138 61 / 0.38); background: rgb(255 138 61 / 0.1); }
+  .badge-yellow { color: #F2D24B; border-color: rgb(242 210 75 / 0.35); background: rgb(242 210 75 / 0.1); }
+  .badge-blue { color: #6EB6FF; border-color: rgb(77 156 255 / 0.35); background: rgb(77 156 255 / 0.1); }
+  .badge-teal { color: #4FD1C5; border-color: rgb(79 209 197 / 0.35); background: rgb(79 209 197 / 0.1); }
+  .badge-cyan { color: #67E8F9; border-color: rgb(103 232 249 / 0.32); background: rgb(103 232 249 / 0.09); }
+  .badge-indigo { color: #93AEF6; border-color: rgb(130 160 245 / 0.35); background: rgb(130 160 245 / 0.1); }
+  .badge-darkgreen { color: #58D38C; border-color: rgb(34 160 107 / 0.4); background: rgb(20 120 75 / 0.16); }
+  .badge-grey { color: #A8A8B0; border-color: rgb(168 168 176 / 0.3); background: rgb(168 168 176 / 0.08); }
+  .badge-brown { color: #D2A268; border-color: rgb(180 122 66 / 0.38); background: rgb(150 99 45 / 0.14); }
   .eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-gold-bright); }
   .text-gold-gradient { color: var(--color-gold-bright); }
 

@@ -31,7 +31,7 @@ import { commitReservation, reserveStock } from "./inventory";
 import { assertCreditAvailableTx, ensureOrderChargeTx, postRecordedPaymentTx } from "./customer-finance";
 import { awardOrderPointsTx, processReferralForCompletedOrderTx } from "./loyalty";
 import { recordCustomerActivityForIdentity } from "./crm-directory";
-import { recordOrderCreation } from "./order-shared";
+import { recordOrderCreation, recalculateOrderPaymentStateTx } from "./order-shared";
 import { getSetting } from "./settings";
 import { computeTotals, MAX_ORDER_TOTAL } from "./totals";
 
@@ -518,7 +518,8 @@ export async function checkoutPos(
         email: resolvedEmail || "walk-in@pos.aurex.invalid",
         phone: resolvedPhone,
         customerName: resolvedName,
-        status: isCreditSale ? "AWAITING_PAYMENT" : "PAID",
+        status: isCreditSale ? "PENDING" : "COMPLETED",
+        paymentState: isCreditSale ? "UNPAID" : "PAID",
         pricingTier,
         currency: "NGN",
         subtotal: totals.subtotal,
@@ -586,7 +587,7 @@ export async function checkoutPos(
     }, tx);
     await recordOrderCreation(tx, {
       orderId: order.id,
-      status: isCreditSale ? "AWAITING_PAYMENT" : "PAID",
+      status: isCreditSale ? "PENDING" : "COMPLETED",
       note: isCreditSale ? `Credit sale approved (${methodLabel}); due ${credit?.dueAt.toLocaleDateString("en-NG") ?? "on agreed terms"}.` : `POS sale completed (${methodLabel}).`,
       actorId: cashierId,
       items: pricedLines.map((line) => ({
@@ -640,6 +641,8 @@ export async function checkoutPos(
       });
     }
 
+    // Derived financial standing follows the captured payment legs (idempotent on re-runs).
+    await recalculateOrderPaymentStateTx(tx, order.id, isCreditSale ? {} : { legacyPaidFallback: order.total });
     await commitReservation(tx, order.id, cashierId);
 
     // Only a completed paid POS sale earns points immediately; online orders earn on delivery.

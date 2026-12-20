@@ -8,21 +8,22 @@ import { cn } from "@/lib/utils";
 
 type Opt = { id: string; name: string };
 type BrandOpt = Opt & { categoryIds?: string[] };
+type SubBrandOpt = Opt & { brandId: string };
 type Device = { id: string; name: string; brand: string };
 export type VariantForm = {
   id?: string; sku: string; barcode: string; name: string; retailPrice: string; compareAtPrice: string; wholesalePrice: string; costPrice: string;
   minWholesaleQty: string; stock: string; lowStockThreshold: string; attributes: { key: string; value: string }[];
 };
 export type ProductFormValue = {
-  name: string; description: string; categoryId: string; brandId: string; qualityGrade: string; warrantyMonths: string; warrantyInfo: string;
+  name: string; description: string; categoryId: string; brandId: string; subBrandId: string; qualityGrade: string; warrantyMonths: string; warrantyInfo: string;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED"; isFeatured: boolean; isUniversal: boolean;
   specs: { key: string; value: string }[]; images: { url: string; alt: string; publicId?: string | null }[]; deviceIds: string[]; variants: VariantForm[];
 };
 
 export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", costPrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5", attributes: [] };
-export const EMPTY_PRODUCT: ProductFormValue = { name: "", description: "", categoryId: "", brandId: "", qualityGrade: "", warrantyMonths: "0", warrantyInfo: "", status: "DRAFT", isFeatured: false, isUniversal: false, specs: [], images: [], deviceIds: [], variants: [EMPTY_VARIANT] };
+export const EMPTY_PRODUCT: ProductFormValue = { name: "", description: "", categoryId: "", brandId: "", subBrandId: "", qualityGrade: "", warrantyMonths: "0", warrantyInfo: "", status: "DRAFT", isFeatured: false, isUniversal: false, specs: [], images: [], deviceIds: [], variants: [EMPTY_VARIANT] };
 
-export function ProductForm({ productId, initial, categories, brands, devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: BrandOpt[]; devices: Device[]; uploadsEnabled: boolean }) {
+export function ProductForm({ productId, initial, categories, brands, subBrands = [], devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: BrandOpt[]; subBrands?: SubBrandOpt[]; devices: Device[]; uploadsEnabled: boolean }) {
   const [v, setV] = useState(initial);
   const [state, formAction, pending] = useActionState(saveProductAction, null);
   const [uploading, startUpload] = useTransition();
@@ -38,7 +39,7 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
   const payload = useMemo(
     () =>
       JSON.stringify({
-        name: v.name, description: v.description, categoryId: v.categoryId, brandId: v.brandId || null, qualityGrade: v.qualityGrade || null,
+        name: v.name, description: v.description, categoryId: v.categoryId, brandId: v.brandId || null, subBrandId: v.subBrandId || null, qualityGrade: v.qualityGrade || null,
         warrantyMonths: Number(v.warrantyMonths) || 0, warrantyInfo: v.warrantyInfo || null, status: v.status, isFeatured: v.isFeatured, isUniversal: v.isUniversal,
         specs: Object.fromEntries(v.specs.filter((s) => s.key.trim()).map((s) => [s.key.trim(), s.value])),
         images: v.images.map((i) => ({ url: i.url, alt: i.alt || null, publicId: i.publicId ?? null })),
@@ -61,6 +62,10 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
   }, [brandOptions, v.categoryId]);
 
   const brandHiddenByFilter = v.brandId && !shownBrands.some((b) => b.id === v.brandId);
+
+  // Dependent Category → Brand → Sub-brand: sub-brands only exist under the chosen brand.
+  const shownSubBrands = useMemo(() => (v.brandId ? subBrands.filter((sb) => sb.brandId === v.brandId) : []), [subBrands, v.brandId]);
+  const subBrandHidden = v.subBrandId && !shownSubBrands.some((sb) => sb.id === v.subBrandId);
 
   const changeCategory = (categoryId: string) => {
     set("categoryId", categoryId);
@@ -153,7 +158,7 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
           </div>
           <div>
             <label htmlFor="p-brand" className="label">Brand{v.categoryId ? (brandsRestricted ? " (assigned to this category)" : "") : ""}</label>
-            <select id="p-brand" value={v.brandId} onChange={(e) => set("brandId", e.target.value)} className="input">
+            <select id="p-brand" value={v.brandId} onChange={(e) => { set("brandId", e.target.value); if (v.subBrandId) set("subBrandId", ""); }} className="input">
               <option value="">None / generic</option>
               {brandHiddenByFilter ? <option value={v.brandId}>Current brand (not assigned to this category)</option> : null}
               {shownBrands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
@@ -170,6 +175,15 @@ export function ProductForm({ productId, initial, categories, brands, devices, u
                 </button>
               </div>
             ) : null}
+          </div>
+          <div>
+            <label htmlFor="p-subbrand" className="label">Sub-brand{v.brandId ? "" : " (choose a brand first)"}</label>
+            <select id="p-subbrand" value={v.subBrandId} disabled={!v.brandId} onChange={(e) => set("subBrandId", e.target.value)} className="input" data-testid="product-subbrand-select">
+              <option value="">{v.brandId ? "None" : "—"}</option>
+              {subBrandHidden ? <option value={v.subBrandId}>Current sub-brand</option> : null}
+              {shownSubBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}
+            </select>
+            <p className="hint">{v.brandId ? "Optional — sub-brands of the selected brand (e.g. DD, GX)." : "Select a brand to see its sub-brands."}</p>
           </div>
         </div>
       </fieldset>

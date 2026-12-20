@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { brands, categories, categoryBrands, coupons, deviceModels, inventory, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
+import { brands, categories, subBrands, categoryBrands, coupons, deviceModels, inventory, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { escapeLike, slugify } from "@/lib/utils";
@@ -41,6 +41,7 @@ export const productInputSchema = z
     description: z.string().trim().max(8000).default(""),
     categoryId: z.string().uuid("Choose a category"),
     brandId: z.string().uuid().nullable().optional(),
+    subBrandId: z.string().uuid().nullable().optional(),
     qualityGrade: z.string().trim().max(60).nullable().optional(),
     warrantyMonths: z.number().int().min(0).max(120).default(0),
     warrantyInfo: z.string().trim().max(1000).nullable().optional(),
@@ -80,6 +81,7 @@ function translateUnique(e: unknown): never {
   if (cause?.code === "23505") {
     if (cause.constraint?.includes("sku")) throw new AppError("That SKU is already used by another product.", "DUPLICATE_SKU", 409);
     if (cause.constraint?.includes("barcode")) throw new AppError("That barcode is already assigned to another variant.", "DUPLICATE_BARCODE", 409);
+    if (cause.constraint?.includes("sub_brand")) throw new AppError("That sub-brand already exists under this brand.", "DUPLICATE_SUBBRAND", 409);
     throw new AppError("A record with the same name or code already exists.", "DUPLICATE", 409);
   }
   throw e;
@@ -106,23 +108,34 @@ export async function assertBrandAllowedInCategory(categoryId: string, brandId: 
   }
 }
 
+/** A sub-brand must belong to the product's main brand (dependent taxonomy). */
+export async function assertSubBrandAllowed(subBrandId: string | null | undefined, brandId: string | null | undefined): Promise<void> {
+  if (!subBrandId) return;
+  const [sub] = await db.select({ brandId: subBrands.brandId, name: subBrands.name }).from(subBrands).where(eq(subBrands.id, subBrandId));
+  if (!sub) throw new AppError("Choose a valid sub-brand.", "INVALID_SUBBRAND", 400);
+  if (!brandId || sub.brandId !== brandId) {
+    throw new AppError(`Sub-brand "${sub.name}" belongs to a different brand. Choose the matching brand first.`, "SUBBRAND_REQUIRES_BRAND", 400);
+  }
+}
+
 /** Creates or updates a product with its variants, images, compatibility and opening stock in one transaction. */
 export async function saveProduct(raw: ProductInput, actorId: string | null, productId?: string): Promise<{ id: string; slug: string }> {
   const input = productInputSchema.parse(raw);
   const slug = await uniqueSlug(input.slug || input.name, productId);
   await assertBrandAllowedInCategory(input.categoryId, input.brandId ?? null);
+  await assertSubBrandAllowed(input.subBrandId ?? null, input.brandId ?? null);
   try {
     const result = await db.transaction(async (tx) => {
       const [category] = await tx.select().from(categories).where(eq(categories.id, input.categoryId));
       if (!category) throw new AppError("Choose a valid category.", "INVALID_CATEGORY", 400);
-      await reserveProductName(tx, input.name, input.categoryId, input.brandId ?? null, productId);
+      await reserveProductName(tx, input.name, input.categoryId, input.brandId ?? null, input.subBrandId ?? null, productId);
       if (input.brandId) {
         const [brand] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId));
         if (!brand) throw new AppError("Choose a valid brand.", "INVALID_BRAND", 400);
       }
       const skuPrefix = deriveSkuPrefix(category);
       const base = {
-        name: input.name, slug, description: input.description, categoryId: input.categoryId, brandId: input.brandId ?? null,
+        name: input.name, slug, description: input.description, categoryId: input.categoryId, brandId: input.brandId ?? null, subBrandId: input.subBrandId ?? null,
         qualityGrade: input.qualityGrade || null, warrantyMonths: input.warrantyMonths, warrantyInfo: input.warrantyInfo || null,
         status: input.status, isFeatured: input.isFeatured, isUniversal: input.isUniversal, specs: input.specs,
       };
@@ -205,7 +218,7 @@ export async function deleteProduct(productId: string, actorId: string | null): 
   clearCatalogCache();
 }
 
-export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; page?: number; pageSize?: number }) {
+export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; brandId?: string; subBrandId?: string; page?: number; pageSize?: number }) {
   const pageSize = Math.min(filter.pageSize ?? 25, 100);
   const page = Math.max(1, filter.page ?? 1);
   const q = filter.q?.trim();
@@ -213,6 +226,8 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     isNull(products.deletedAt),
     filter.status ? eq(products.status, filter.status) : undefined,
     filter.categoryId ? eq(products.categoryId, filter.categoryId) : undefined,
+    filter.brandId ? eq(products.brandId, filter.brandId) : undefined,
+    filter.subBrandId ? eq(products.subBrandId, filter.subBrandId) : undefined,
     q ? or(ilike(products.name, `%${escapeLike(q)}%`), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${`%${escapeLike(q)}%`})`) : undefined,
   );
   const [{ count } = { count: 0 }] = await db.select({ count: sql<number>`count(*)::int` }).from(products).where(where);
@@ -220,6 +235,8 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     .select({
       id: products.id, name: products.name, slug: products.slug, status: products.status, isFeatured: products.isFeatured, isDemo: products.isDemo, soldCount: products.soldCount, updatedAt: products.updatedAt,
       category: categories.name,
+      brand: brands.name,
+      subBrand: subBrands.name,
       image: sql<string | null>`(select url from ${productImages} i where i.product_id = ${products.id} order by i.sort_order limit 1)`,
       sku: sql<string | null>`(select string_agg(v.sku, ', ' order by v.is_default desc) from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`,
       minPrice: sql<number | null>`(select min(v.retail_price)::int from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`,
@@ -228,6 +245,8 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     })
     .from(products)
     .innerJoin(categories, eq(categories.id, products.categoryId))
+    .leftJoin(brands, eq(brands.id, products.brandId))
+    .leftJoin(subBrands, eq(subBrands.id, products.subBrandId))
     .where(where)
     .orderBy(desc(products.updatedAt))
     .limit(pageSize)
@@ -390,27 +409,110 @@ async function uniqueBrandSlug(name: string): Promise<string> {
  * Deletes a brand. Refuses while products use it (unless a replacement
  * brand is given). Historical orders keep their product references.
  */
-export async function deleteBrand(brandId: string, actorId: string | null, reassignToId?: string | null) {
-  await db.transaction(async (tx) => {
-    const [brand] = await tx.select().from(brands).where(eq(brands.id, brandId));
-    if (!brand) throw new NotFoundError("Brand not found.");
-    const [inUse] = await tx.select({ c: sql<number>`count(*)::int` }).from(products).where(and(eq(products.brandId, brandId), isNull(products.deletedAt)));
-    if ((inUse?.c ?? 0) > 0) {
-      if (!reassignToId || reassignToId === brandId) {
-        throw new AppError(
-          `"${brand.name}" is used by ${inUse!.c} product(s). Choose a replacement brand to move them to before deleting.`,
-          "BRAND_IN_USE",
-          409,
-        );
-      }
-      const [target] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, reassignToId));
-      if (!target) throw new AppError("Choose a valid replacement brand.", "INVALID_BRAND", 400);
-      await tx.update(products).set({ brandId: reassignToId }).where(eq(products.brandId, brandId));
-    }
-    await tx.delete(brands).where(eq(brands.id, brandId));
-    await audit({ actorId, action: "brand.delete", entityType: "brand", entityId: brandId, metadata: { name: brand.name, movedProducts: inUse?.c ?? 0, reassignToId: reassignToId ?? null } }, tx);
-  });
+/**
+ * Archives a brand (isActive=false) — brands are never hard-deleted (spec §2
+ * archive-not-delete): products keep their brand, historical orders keep their
+ * snapshots, and archived brands disappear from dependent filters while
+ * remaining visible with includeArchived. Kept async for call-site compatibility;
+ * `reassignToId` is accepted but ignored — nothing needs moving on an archive.
+ */
+export async function deleteBrand(brandId: string, actorId: string | null, _reassignToId?: string | null) {
+  const [brand] = await db.select().from(brands).where(eq(brands.id, brandId));
+  if (!brand) throw new NotFoundError("Brand not found.");
+  if (brand.isActive) {
+    await db.update(brands).set({ isActive: false }).where(eq(brands.id, brandId));
+    await audit({ actorId, action: "brand.archive", entityType: "brand", entityId: brandId, metadata: { name: brand.name } });
+  }
   clearCatalogCache();
+}
+
+/* ───────────── Sub-brands (children of a main brand) ─────────────
+ * DD/GX-style variants live as configurable records under a main brand —
+ * never hardcoded. Names are unique per brand; archive (isActive=false)
+ * instead of deleting, so history and filters stay stable.
+ */
+
+export const subBrandSchema = z.object({
+  brandId: z.string().uuid("Choose a brand"),
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(500).optional(),
+  isActive: z.boolean().default(true),
+});
+export async function saveSubBrand(raw: z.input<typeof subBrandSchema>, actorId: string | null, id?: string): Promise<{ id: string }> {
+  const v = subBrandSchema.parse(raw);
+  const [brand] = await db.select().from(brands).where(eq(brands.id, v.brandId));
+  if (!brand) throw new AppError("Choose a brand.", "INVALID_BRAND", 400);
+  const values = {
+    brandId: v.brandId, name: v.name, description: v.description || null, isActive: v.isActive,
+    // Normalized duplicate key + per-brand slug (unique indexes sub_brands_brand_name_key_uq / _slug_uq).
+    nameKey: v.name.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US"),
+    slug: await uniqueSubBrandSlug(v.brandId, v.name),
+  };
+  let subBrandId = id;
+  try {
+    if (id) await db.update(subBrands).set({ ...values, slug: values.slug }).where(eq(subBrands.id, id));
+    else {
+      const [created] = await db.insert(subBrands).values(values).returning({ id: subBrands.id });
+      subBrandId = created!.id;
+    }
+  } catch (e) { translateUnique(e); }
+  await audit({ actorId, action: id ? "subBrand.update" : "subBrand.create", entityType: "sub_brand", entityId: subBrandId ?? null, metadata: { name: v.name, brandId: v.brandId, isActive: v.isActive } });
+  clearCatalogCache();
+  return { id: subBrandId! };
+}
+
+async function uniqueSubBrandSlug(brandId: string, name: string): Promise<string> {
+  const root = slugify(name) || "sub-brand";
+  for (let i = 0; i < 50; i++) {
+    const candidate = i === 0 ? root : `${root}-${i + 1}`;
+    const [hit] = await db.select({ id: subBrands.id }).from(subBrands).where(and(eq(subBrands.brandId, brandId), eq(subBrands.slug, candidate)));
+    if (!hit) return candidate;
+  }
+  return `${root}-${Date.now().toString(36)}`;
+}
+
+/**
+ * Deletes a sub-brand. Refuses while products use it — archive it
+ * (isActive=false) instead so catalogue history and filters keep working.
+ */
+export async function deleteSubBrand(subBrandId: string, actorId: string | null) {
+  const [subBrand] = await db.select().from(subBrands).where(eq(subBrands.id, subBrandId));
+  if (!subBrand) throw new NotFoundError("Sub-brand not found.");
+  const [inUse] = await db.select({ c: sql<number>`count(*)::int` }).from(products).where(and(eq(products.subBrandId, subBrandId), isNull(products.deletedAt)));
+  if ((inUse?.c ?? 0) > 0) {
+    throw new AppError(`"${subBrand.name}" is used by ${inUse!.c} product(s). Archive it instead of deleting.`, "SUBBRAND_IN_USE", 409);
+  }
+  await db.delete(subBrands).where(eq(subBrands.id, subBrandId));
+  await audit({ actorId, action: "subBrand.delete", entityType: "sub_brand", entityId: subBrandId, metadata: { name: subBrand.name, brandId: subBrand.brandId } });
+  clearCatalogCache();
+}
+
+export async function listSubBrands(filter?: { brandId?: string; q?: string; includeArchived?: boolean }) {
+  const conditions = [
+    filter?.brandId ? eq(subBrands.brandId, filter.brandId) : undefined,
+    filter?.q ? ilike(subBrands.name, `%${escapeLike(filter.q)}%`) : undefined,
+    filter?.includeArchived ? undefined : eq(subBrands.isActive, true),
+  ];
+  const rows = await db
+    .select({ id: subBrands.id, brandId: subBrands.brandId, brand: brands.name, name: subBrands.name, description: subBrands.description, isActive: subBrands.isActive })
+    .from(subBrands)
+    .innerJoin(brands, eq(brands.id, subBrands.brandId))
+    .where(and(...conditions))
+    .orderBy(asc(brands.name), asc(subBrands.name));
+  const counts = await db.select({ subBrandId: products.subBrandId, c: sql<number>`count(*)::int` }).from(products).where(and(isNull(products.deletedAt), sql`${products.subBrandId} is not null`)).groupBy(products.subBrandId);
+  const countBy = new Map(counts.map((r) => [r.subBrandId, r.c]));
+  return rows.map((r) => ({ ...r, productCount: countBy.get(r.id) ?? 0 }));
+}
+
+/** Sub-brands valid for a brand — the dependent Category→Brand→Sub-brand step. */
+export async function listSubBrandsForBrand(brandId: string | null | undefined, opts?: { includeArchived?: boolean }) {
+  if (!brandId) return { subBrands: [] as Array<{ id: string; name: string; isActive: boolean }>, restricted: false as const };
+  const rows = await db
+    .select({ id: subBrands.id, name: subBrands.name, isActive: subBrands.isActive })
+    .from(subBrands)
+    .where(and(eq(subBrands.brandId, brandId), opts?.includeArchived ? undefined : eq(subBrands.isActive, true)))
+    .orderBy(asc(subBrands.name));
+  return { subBrands: rows, restricted: true as const };
 }
 
 export const deviceSchema = z.object({ brandId: z.string().uuid("Choose a brand"), name: z.string().trim().min(2).max(80), modelNumbers: z.string().max(300).optional(), aliases: z.string().max(300).optional(), isActive: z.boolean().default(true) });
@@ -428,14 +530,16 @@ export async function saveDevice(raw: z.input<typeof deviceSchema>, actorId: str
 }
 
 export async function listTaxonomy() {
-  const [cats, brs, devs, groups, links, productCounts, childCounts] = await Promise.all([
+  const [cats, brs, subs, devs, groups, links, productCounts, childCounts, subBrandCounts] = await Promise.all([
     db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)),
     db.select().from(brands).orderBy(asc(brands.name)),
+    db.select({ id: subBrands.id, brandId: subBrands.brandId, brand: brands.name, name: subBrands.name, description: subBrands.description, isActive: subBrands.isActive }).from(subBrands).innerJoin(brands, eq(brands.id, subBrands.brandId)).orderBy(asc(brands.name), asc(subBrands.name)),
     db.select({ id: deviceModels.id, name: deviceModels.name, brandId: deviceModels.brandId, brand: brands.name, modelNumbers: deviceModels.modelNumbers, aliases: deviceModels.aliases, isActive: deviceModels.isActive }).from(deviceModels).innerJoin(brands, eq(brands.id, deviceModels.brandId)).orderBy(asc(brands.name), asc(deviceModels.name)),
     db.select().from(customerGroups).orderBy(asc(customerGroups.name)),
     db.select().from(categoryBrands),
     db.select({ categoryId: products.categoryId, c: sql<number>`count(*)::int` }).from(products).where(isNull(products.deletedAt)).groupBy(products.categoryId),
     db.select({ parentId: categories.parentId, c: sql<number>`count(*)::int` }).from(categories).where(sql`${categories.parentId} is not null`).groupBy(categories.parentId),
+    db.select({ subBrandId: products.subBrandId, c: sql<number>`count(*)::int` }).from(products).where(and(isNull(products.deletedAt), sql`${products.subBrandId} is not null`)).groupBy(products.subBrandId),
   ]);
   const brandIdsByCategory = new Map<string, string[]>();
   const categoryIdsByBrand = new Map<string, string[]>();
@@ -448,6 +552,7 @@ export async function listTaxonomy() {
   return {
     categories: cats.map((c) => ({ ...c, brandIds: brandIdsByCategory.get(c.id) ?? [], productCount: productCountByCategory.get(c.id) ?? 0, childCount: childCountByParent.get(c.id) ?? 0 })),
     brands: brs.map((b) => ({ ...b, categoryIds: categoryIdsByBrand.get(b.id) ?? [] })),
+    subBrands: subs.map((sb) => ({ ...sb, productCount: subBrandCounts.find((r) => r.subBrandId === sb.id)?.c ?? 0 })),
     devices: devs,
     groups,
     categoryBrands: links,

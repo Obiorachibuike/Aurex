@@ -3,6 +3,9 @@ import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import {
   branches,
+  brands,
+  categories,
+  categoryBrands,
   customerContacts,
   customerProfiles,
   orders,
@@ -11,10 +14,12 @@ import {
   products,
   productVariants,
   purchaseOrders,
+  subBrands,
   suppliers,
   users,
 } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
+import { getMainAdminEmail } from "@/lib/auth/permissions";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { audit } from "./audit";
 import { hasPermission, type SessionUser } from "./auth";
@@ -22,15 +27,28 @@ import { getBranchScope, scopeAllowsBranch, type BranchScope } from "./locations
 import { queueNotification } from "./notifications";
 import { recordCustomerActivity } from "./crm-directory";
 
-const REQUEST_STATUSES = ["REQUESTED", "SOURCING", "ORDERED", "LISTED", "NOTIFIED", "FULFILLED", "REJECTED", "CANCELLED"] as const;
+const REQUEST_STATUSES = [
+  "REQUESTED", "REVIEWING", "SOURCING", "QUOTATION_READY", "AWAITING_APPROVAL", "APPROVED",
+  "ADDED_TO_ORDER", "ORDERED", "PARTIALLY_SOURCED", "LISTED", "NOTIFIED", "FULFILLED",
+  "UNAVAILABLE", "REJECTED", "CANCELLED",
+] as const;
 type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 const TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
-  REQUESTED: ["SOURCING", "REJECTED", "CANCELLED"],
-  SOURCING: ["ORDERED", "LISTED", "REJECTED", "CANCELLED"],
-  ORDERED: ["LISTED", "CANCELLED"],
+  REQUESTED: ["REVIEWING", "SOURCING", "REJECTED", "CANCELLED"],
+  REVIEWING: ["SOURCING", "QUOTATION_READY", "REJECTED", "CANCELLED"],
+  SOURCING: ["REVIEWING", "ORDERED", "LISTED", "UNAVAILABLE", "REJECTED", "CANCELLED"],
+  QUOTATION_READY: ["AWAITING_APPROVAL", "REJECTED", "CANCELLED"],
+  // REVIEWING is re-entered when a quotation is rejected or revised and needs re-work.
+  AWAITING_APPROVAL: ["APPROVED", "QUOTATION_READY", "REVIEWING", "REJECTED", "CANCELLED"],
+  APPROVED: ["ADDED_TO_ORDER", "REVIEWING", "CANCELLED"],
+  ADDED_TO_ORDER: ["ORDERED", "FULFILLED", "CANCELLED"],
+  ORDERED: ["PARTIALLY_SOURCED", "FULFILLED", "CANCELLED"],
+  PARTIALLY_SOURCED: ["FULFILLED", "SOURCING", "CANCELLED"],
+  // Legacy catalogue-flow statuses kept so existing requests continue to progress.
   LISTED: ["NOTIFIED", "FULFILLED", "CANCELLED"],
   NOTIFIED: ["FULFILLED", "CANCELLED"],
+  UNAVAILABLE: ["REVIEWING", "SOURCING", "REJECTED", "CANCELLED"],
   FULFILLED: [],
   REJECTED: [],
   CANCELLED: [],
@@ -45,11 +63,21 @@ export const productRequestSchema = z.object({
   productName: z.string().trim().min(2).max(240),
   description: optionalText(2000),
   categoryId: z.string().uuid().optional().or(z.literal("")),
+  brandId: z.string().uuid().optional().or(z.literal("")),
+  subBrandId: z.string().uuid().optional().or(z.literal("")),
+  modelNumber: optionalText(120),
+  compatibility: optionalText(300),
+  specifications: optionalText(4000),
+  referenceImageUrl: optionalText(600).refine((v) => !v || /^(https:\/\/|\/)/.test(v), "Reference image must be an https URL or a local path."),
+  productLink: optionalText(600),
+  instructions: optionalText(2000),
   quantity: z.number().int().min(1).max(10_000).default(1),
   /** Major units, converted to minor units before storage. */
   budget: z.number().min(0).max(1_000_000_000).optional(),
   currency: z.string().trim().length(3).default("NGN"),
   branchId: z.string().uuid().optional().or(z.literal("")),
+  /** Set while the request lives in a shopping cart; cleared when attached to an order. */
+  cartId: z.string().uuid().optional().or(z.literal("")),
   source: z.enum(["WEB", "WHATSAPP", "ADMIN"]).default("WEB"),
 });
 
@@ -119,7 +147,7 @@ async function recordEvent(
   });
 }
 
-async function lockRequest(tx: DbOrTx, id: string) {
+export async function lockRequest(tx: DbOrTx, id: string) {
   const [row] = await tx.select().from(productRequests).where(eq(productRequests.id, id)).for("update").limit(1);
   if (!row) throw new NotFoundError("Product request not found.", "PRODUCT_REQUEST_NOT_FOUND");
   return row;
@@ -137,6 +165,15 @@ export async function createProductRequest(raw: unknown, actor: SessionUser | nu
   if (!actor && !email && !phone) throw new AppError("Leave an email address or phone number so we can update you.", "PRODUCT_REQUEST_CONTACT_REQUIRED", 400);
   const scope = await scopeFor(actor);
   assertScope(scope, v.branchId || null);
+  if (v.subBrandId) {
+    const [sub] = await db.select({ brandId: subBrands.brandId, name: subBrands.name }).from(subBrands).where(eq(subBrands.id, v.subBrandId)).limit(1);
+    if (!sub) throw new AppError("Choose a valid sub-brand.", "INVALID_SUBBRAND", 400);
+    if (!v.brandId || sub.brandId !== v.brandId) throw new AppError(`Sub-brand "${sub.name}" belongs to a different brand. Choose the matching brand first.`, "SUBBRAND_REQUIRES_BRAND", 400);
+  }
+  if (v.brandId) {
+    const [brandRow] = await db.select({ id: brands.id }).from(brands).where(eq(brands.id, v.brandId)).limit(1);
+    if (!brandRow) throw new AppError("Choose a valid brand.", "INVALID_BRAND", 400);
+  }
   const contact = email || phone
     ? (await db
         .select({ id: customerContacts.id })
@@ -156,6 +193,15 @@ export async function createProductRequest(raw: unknown, actor: SessionUser | nu
       productName: v.productName,
       description: v.description || null,
       categoryId: v.categoryId || null,
+      brandId: v.brandId || null,
+      subBrandId: v.subBrandId || null,
+      modelNumber: v.modelNumber || null,
+      compatibility: v.compatibility || null,
+      specifications: v.specifications || null,
+      referenceImageUrl: v.referenceImageUrl || null,
+      productLink: v.productLink || null,
+      instructions: v.instructions || null,
+      cartId: v.cartId || null,
       quantity: v.quantity,
       budgetMinor: v.budget === undefined ? null : Math.round(v.budget * 100),
       currency: v.currency.toUpperCase(),
@@ -164,6 +210,21 @@ export async function createProductRequest(raw: unknown, actor: SessionUser | nu
     })
     .returning();
   await recordEvent(db, row!.id, null, "REQUESTED", { actorId: actor?.id ?? null, note: "Product request submitted." });
+  // Notify the authorised administrators (spec K) — deduped by request id.
+  const adminEmail = getMainAdminEmail();
+  if (adminEmail) {
+    await queueNotification({
+      template: "crm_message",
+      recipient: adminEmail,
+      dedupeKey: `product-request-new:${row!.id}`,
+      payload: {
+        subject: `New product request ${row!.requestNumber}`,
+        message: `${row!.customerName} requested ${row!.quantity} × ${row!.productName}${row!.brandId ? "" : ""}.\nOpen the requests desk to review, source and quote.`,
+        url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/admin/product-requests`,
+        ctaLabel: "Open requests",
+      },
+    });
+  }
   await recordCustomerActivity({
     contactId: row!.contactId,
     userId: row!.userId,
@@ -179,6 +240,48 @@ export async function createProductRequest(raw: unknown, actor: SessionUser | nu
   return row!;
 }
 
+/**
+ * Moves a request to a new status inside an EXISTING transaction (caller holds the row
+ * lock from `lockRequest`). Records the audit event, customer activity and history note.
+ */
+export async function transitionRequestTx(
+  tx: DbOrTx,
+  row: typeof productRequests.$inferSelect,
+  toStatus: RequestStatus,
+  input: { note?: string | null; actorId: string | null; customerVisible?: boolean; patch?: Partial<typeof productRequests.$inferInsert> },
+) {
+  if (row.status === toStatus) return row;
+  if (!TRANSITIONS[row.status as RequestStatus]?.includes(toStatus)) {
+    throw new AppError(`A request cannot move from ${row.status.replace(/_/g, " ")} to ${toStatus.replace(/_/g, " ")}.`, "PRODUCT_REQUEST_TRANSITION_INVALID", 409);
+  }
+  const [updated] = await tx
+    .update(productRequests)
+    .set({ status: toStatus, updatedAt: new Date(), ...(input.patch ?? {}) })
+    .where(eq(productRequests.id, row.id))
+    .returning();
+  await recordEvent(tx, row.id, row.status, toStatus, { note: input.note, actorId: input.actorId, customerVisible: input.customerVisible });
+  await recordCustomerActivity(
+    {
+      contactId: row.contactId,
+      userId: row.userId,
+      type: "PRODUCT_REQUEST",
+      title: `Request ${row.requestNumber}: ${toStatus.replace(/_/g, " ").toLowerCase()}`,
+      description: input.customerVisible === false ? null : input.note,
+      entityType: "product_request",
+      entityId: row.id,
+      branchId: row.branchId,
+      actorId: input.actorId,
+    },
+    tx,
+  );
+  await audit({ actorId: input.actorId, action: `product_request.${toStatus.toLowerCase()}`, entityType: "product_request", entityId: row.id, metadata: { from: row.status, to: toStatus } }, tx);
+  return updated!;
+}
+
+/** Statuses a request may hold, for validation by quotation workflows. */
+export type ProductRequestStatus = RequestStatus;
+export const PRODUCT_REQUEST_STATUSES: readonly RequestStatus[] = REQUEST_STATUSES;
+
 async function transitionProductRequest(
   id: string,
   toStatus: RequestStatus,
@@ -189,32 +292,7 @@ async function transitionProductRequest(
   return db.transaction(async (tx) => {
     const row = await lockRequest(tx, id);
     assertScope(await scopeFor(actor), row.branchId);
-    if (row.status === toStatus) return row;
-    if (!TRANSITIONS[row.status as RequestStatus].includes(toStatus)) {
-      throw new AppError(`A request cannot move from ${row.status.replace(/_/g, " ")} to ${toStatus.replace(/_/g, " ")}.`, "PRODUCT_REQUEST_TRANSITION_INVALID", 409);
-    }
-    const [updated] = await tx
-      .update(productRequests)
-      .set({ status: toStatus, updatedAt: new Date(), ...(input.patch ?? {}) })
-      .where(eq(productRequests.id, id))
-      .returning();
-    await recordEvent(tx, id, row.status, toStatus, { note: input.note, actorId: actor.id, customerVisible: input.customerVisible });
-    await recordCustomerActivity(
-      {
-        contactId: row.contactId,
-        userId: row.userId,
-        type: "PRODUCT_REQUEST",
-        title: `Request ${row.requestNumber}: ${toStatus.replace(/_/g, " ").toLowerCase()}`,
-        description: input.customerVisible === false ? null : input.note,
-        entityType: "product_request",
-        entityId: id,
-        branchId: row.branchId,
-        actorId: actor.id,
-      },
-      tx,
-    );
-    await audit({ actorId: actor.id, action: `product_request.${toStatus.toLowerCase()}`, entityType: "product_request", entityId: id, metadata: { from: row.status, to: toStatus } }, tx);
-    return updated!;
+    return transitionRequestTx(tx, row, toStatus, { ...input, actorId: actor.id });
   });
 }
 
@@ -244,7 +322,7 @@ export async function startProductRequestSourcing(
   return db.transaction(async (tx) => {
     const row = await lockRequest(tx, requestId);
     assertScope(await scopeFor(actor), row.branchId);
-    if (!["REQUESTED", "SOURCING"].includes(row.status)) throw new AppError("Only requested or sourcing requests can be assigned for sourcing.", "PRODUCT_REQUEST_NOT_SOURCEABLE", 409);
+    if (!["REQUESTED", "REVIEWING", "SOURCING"].includes(row.status)) throw new AppError("Only requested, reviewing or sourcing requests can be assigned for sourcing.", "PRODUCT_REQUEST_NOT_SOURCEABLE", 409);
     if (input.supplierId) {
       const [supplier] = await tx.select({ id: suppliers.id }).from(suppliers).where(eq(suppliers.id, input.supplierId)).limit(1);
       if (!supplier) throw new NotFoundError("Supplier not found.", "SUPPLIER_NOT_FOUND");
@@ -391,7 +469,7 @@ export async function linkProductRequestToOrder(requestId: string, orderId: stri
   });
 }
 
-export async function listProductRequests(actor: SessionUser, opts: { status?: string; q?: string; limit?: number } = {}) {
+export async function listProductRequests(actor: SessionUser, opts: { status?: string; q?: string; brandId?: string; subBrandId?: string; orderId?: string; limit?: number } = {}) {
   canView(actor);
   const scope = await scopeFor(actor);
   const q = opts.q?.trim();
@@ -414,6 +492,9 @@ export async function listProductRequests(actor: SessionUser, opts: { status?: s
     .where(
       and(
         opts.status && opts.status !== "ALL" ? eq(productRequests.status, opts.status as RequestStatus) : undefined,
+        opts.brandId ? eq(productRequests.brandId, opts.brandId) : undefined,
+        opts.subBrandId ? eq(productRequests.subBrandId, opts.subBrandId) : undefined,
+        opts.orderId ? eq(productRequests.orderId, opts.orderId) : undefined,
         q ? or(sql`${productRequests.requestNumber} ilike ${`%${q}%`}`, sql`${productRequests.productName} ilike ${`%${q}%`}`, sql`${productRequests.customerName} ilike ${`%${q}%`}`, sql`${productRequests.email} ilike ${`%${q}%`}`) : undefined,
         scope.unrestricted ? undefined : or(isNull(productRequests.branchId), sql`${productRequests.branchId} in (${sql.join(scope.branchIds.map((id) => sql`${id}`), sql`, `)})`),
       ),
@@ -454,6 +535,88 @@ export async function getProductRequest(id: string, actor: SessionUser) {
     .where(eq(productRequestEvents.requestId, id))
     .orderBy(asc(productRequestEvents.createdAt));
   return { ...row, events };
+}
+
+/** Fields a customer may edit while the request is still attached to their cart. */
+const cartEditable = productRequestSchema.pick({
+  productName: true, description: true, categoryId: true, brandId: true, subBrandId: true,
+  modelNumber: true, compatibility: true, specifications: true, referenceImageUrl: true,
+  productLink: true, instructions: true, quantity: true, budget: true, currency: true,
+});
+
+/**
+ * Edits a product request while it is still in the shopping cart. Ownership is the
+ * cart itself: the row must be attached to the caller's cart and still REQUESTED,
+ * so a customer can never touch another order's or another cart's requests.
+ */
+export async function updateCartProductRequest(input: { id: string; cartId: string; fields: unknown }, actor: SessionUser | null) {
+  const v = cartEditable.parse(input.fields);
+  const [row] = await db.select().from(productRequests).where(eq(productRequests.id, input.id)).limit(1);
+  if (!row || row.cartId !== input.cartId || row.status !== "REQUESTED") {
+    throw new NotFoundError("Product request not found.", "PRODUCT_REQUEST_NOT_FOUND");
+  }
+  if (actor && row.userId && row.userId !== actor.id) throw new ForbiddenError("This request belongs to another customer.", "REQUEST_OWNERSHIP_DENIED");
+  if (v.subBrandId) {
+    const [sub] = await db.select({ brandId: subBrands.brandId, name: subBrands.name }).from(subBrands).where(eq(subBrands.id, v.subBrandId)).limit(1);
+    if (!sub) throw new AppError("Choose a valid sub-brand.", "INVALID_SUBBRAND", 400);
+    if (!v.brandId || sub.brandId !== v.brandId) throw new AppError(`Sub-brand "${sub.name}" belongs to a different brand. Choose the matching brand first.`, "SUBBRAND_REQUIRES_BRAND", 400);
+  }
+  const [updated] = await db
+    .update(productRequests)
+    .set({
+      productName: v.productName,
+      description: v.description || null,
+      categoryId: v.categoryId || null,
+      brandId: v.brandId || null,
+      subBrandId: v.subBrandId || null,
+      modelNumber: v.modelNumber || null,
+      compatibility: v.compatibility || null,
+      specifications: v.specifications || null,
+      referenceImageUrl: v.referenceImageUrl || null,
+      productLink: v.productLink || null,
+      instructions: v.instructions || null,
+      quantity: v.quantity,
+      budgetMinor: v.budget === undefined ? row.budgetMinor : Math.round(v.budget * 100),
+      updatedAt: new Date(),
+    })
+    .where(eq(productRequests.id, input.id))
+    .returning();
+  return updated!;
+}
+
+/** Removes a not-yet-submitted request from the caller's cart. */
+export async function removeCartProductRequest(input: { id: string; cartId: string }, actor: SessionUser | null) {
+  const [row] = await db.select().from(productRequests).where(eq(productRequests.id, input.id)).limit(1);
+  if (!row || row.cartId !== input.cartId || row.status !== "REQUESTED") {
+    throw new NotFoundError("Product request not found.", "PRODUCT_REQUEST_NOT_FOUND");
+  }
+  if (actor && row.userId && row.userId !== actor.id) throw new ForbiddenError("This request belongs to another customer.", "REQUEST_OWNERSHIP_DENIED");
+  await db.delete(productRequestEvents).where(eq(productRequestEvents.requestId, row.id));
+  await db.delete(productRequests).where(eq(productRequests.id, row.id));
+  return { id: row.id };
+}
+
+/** Requests attached to a shopping cart (checkout review + cart management). */
+export async function listCartProductRequests(cartId: string) {
+  if (!cartId) return [];
+  return db.select().from(productRequests).where(eq(productRequests.cartId, cartId)).orderBy(asc(productRequests.createdAt));
+}
+
+/** Minimal taxonomy for the storefront request forms (Category → Brand → Sub-brand). */
+export async function listRequestTaxonomy() {
+  const [cats, brs, subs, links] = await Promise.all([
+    db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.isActive, true)).orderBy(asc(categories.name)),
+    db.select({ id: brands.id, name: brands.name }).from(brands).where(eq(brands.isActive, true)).orderBy(asc(brands.name)),
+    db.select({ id: subBrands.id, brandId: subBrands.brandId, name: subBrands.name }).from(subBrands).where(eq(subBrands.isActive, true)).orderBy(asc(subBrands.name)),
+    db.select({ categoryId: categoryBrands.categoryId, brandId: categoryBrands.brandId }).from(categoryBrands),
+  ]);
+  const brandIdsByCategory = new Map<string, string[]>();
+  for (const l of links) brandIdsByCategory.set(l.categoryId, [...(brandIdsByCategory.get(l.categoryId) ?? []), l.brandId]);
+  return {
+    categories: cats.map((c) => ({ ...c, brandIds: brandIdsByCategory.get(c.id) ?? [] })),
+    brands: brs,
+    subBrands: subs,
+  };
 }
 
 export async function listMyProductRequests(userId: string) {

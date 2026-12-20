@@ -63,7 +63,7 @@ describe("WhatsApp assisted commerce", () => {
       lines: [{ variantId: variant.id, quantity: 2 }],
     }, agent);
 
-    expect(result.order).toMatchObject({ source: "WHATSAPP", userId: customer.id, status: "AWAITING_PAYMENT", subtotal: 1_500_000 });
+    expect(result.order).toMatchObject({ source: "WHATSAPP", userId: customer.id, status: "PENDING", subtotal: 1_500_000 });
     expect(result.paymentUrl).toContain("checkout.paystack.test");
     expect(result.trackingUrl).toContain(`/orders/${result.order.number}?t=`);
     expect(result.messageSent).toBe(true);

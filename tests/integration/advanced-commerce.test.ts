@@ -159,7 +159,8 @@ describe("warehouse locations, pick lists and availability", () => {
       email: "warehouse-order@example.com",
       phone: "+2348030000000",
       customerName: "Warehouse Order",
-      status: "PAID",
+      status: "PROCESSING",
+      paymentState: "PAID",
       subtotal: 50_000,
       total: 50_000,
       shippingAddress: { fullName: "Warehouse Order", phone: "08030000000", line1: "1 Store Road", city: "Lagos", state: "Lagos", country: "NG" },
@@ -366,13 +367,13 @@ describe("operator analytics and granular permissions", () => {
     await db.insert(orders).values([
       {
         number: uniq("BHA").toUpperCase(), accessTokenHash: "bh-a", email: "bh-a@example.com", phone: "+2348030000001", customerName: "Branch A",
-        status: "PAID", paidAt: now, branchId: first.branch.id, subtotal: 1_000_000, total: 1_000_000, baseSubtotal: 1_000_000, baseTotal: 1_000_000,
+        status: "PAID", paymentState: "PAID", paidAt: now, branchId: first.branch.id, subtotal: 1_000_000, total: 1_000_000, baseSubtotal: 1_000_000, baseTotal: 1_000_000,
         shippingAddress: { fullName: "Branch A", phone: "08030000001", line1: "1 A Street", city: "Lagos", state: "Lagos", country: "NG" },
         shippingMethod: { id: "manual", name: "Pickup", zone: "Lagos", provider: "manual", etaMinDays: 0, etaMaxDays: 0 },
       },
       {
         number: uniq("BHB").toUpperCase(), accessTokenHash: "bh-b", email: "bh-b@example.com", phone: "+2348030000002", customerName: "Branch B",
-        status: "PAID", paidAt: now, branchId: second.branch.id, subtotal: 9_000_000, total: 9_000_000, baseSubtotal: 9_000_000, baseTotal: 9_000_000,
+        status: "PAID", paymentState: "PAID", paidAt: now, branchId: second.branch.id, subtotal: 9_000_000, total: 9_000_000, baseSubtotal: 9_000_000, baseTotal: 9_000_000,
         shippingAddress: { fullName: "Branch B", phone: "08030000002", line1: "2 B Street", city: "Lagos", state: "Lagos", country: "NG" },
         shippingMethod: { id: "manual", name: "Pickup", zone: "Lagos", provider: "manual", etaMinDays: 0, etaMaxDays: 0 },
       },

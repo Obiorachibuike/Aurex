@@ -18,6 +18,9 @@ export default async function ProductImportPage() {
   const brandOptions = taxonomy.brands
     .filter((b) => b.isActive)
     .map((b) => ({ id: b.id, name: b.name, slug: b.slug, categoryIds: b.categoryIds }));
+  const subBrandOptions = taxonomy.subBrands
+    .filter((sb) => sb.isActive)
+    .map((sb) => ({ id: sb.id, brandId: sb.brandId, name: sb.name }));
   const batches = rows.map(({ batch, actorName }) => ({
     id: batch.id,
     fileName: batch.fileName,
@@ -47,7 +50,7 @@ export default async function ProductImportPage() {
           </Link>
         }
       />
-      <ImportWorkspace initialBatches={batches} categories={categoryOptions} brands={brandOptions} />
+      <ImportWorkspace initialBatches={batches} categories={categoryOptions} brands={brandOptions} subBrands={subBrandOptions} />
     </>
   );
 }
