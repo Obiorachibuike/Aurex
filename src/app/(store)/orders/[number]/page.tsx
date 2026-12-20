@@ -10,7 +10,11 @@ import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { getViewer } from "@/lib/viewer";
 import { ORDER_STATUS_LABELS, getOrderForViewer } from "@/services/orders";
 import { orderMoneyTx, orderPayable, PAYMENT_STATE_LABELS } from "@/services/order-shared";
+import { listCustomerQuotations, listRequestsForOrder } from "@/services/quotations";
+import { decideQuotationAction } from "@/actions/quotations";
 import { db } from "@/db";
+import { orderAdjustments } from "@/db/schema";
+import { desc, eq } from "drizzle-orm";
 import { etaText } from "@/services/shipping";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -25,7 +29,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!order) notFound();
 
   const unpaid = orderPayable(order);
-  const outstanding = unpaid ? (await orderMoneyTx(db, order.id)).outstanding : 0;
+  const ledger = await orderMoneyTx(db, order.id);
+  const outstanding = unpaid ? ledger.outstanding : ledger.outstanding;
+  const adjustments = await db.select().from(orderAdjustments).where(eq(orderAdjustments.orderId, order.id)).orderBy(desc(orderAdjustments.createdAt));
+  const additionalMinor = adjustments.reduce((sum, a) => sum + a.amountMinor, 0);
+  const originalTotal = order.total - additionalMinor;
+  const [requests, quotations] = await Promise.all([
+    listRequestsForOrder(order.id, { user, accessToken: token }),
+    listCustomerQuotations(order.id, { user, accessToken: token }),
+  ]);
   const money = (minor: number) => formatMoney(minor, order.currency);
   const paid = !!order.paidAt;
   const pendingPayment = order.payments.find((p) => p.status === "PENDING");
@@ -101,7 +113,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <h1 className="font-mono text-2xl font-semibold sm:text-3xl" data-testid="order-number">{order.number}</h1>
           <p className="mt-1.5 text-sm text-muted">Placed {formatDate(order.createdAt, true)}{order.source === "AI" ? " · via AVALON Assistant" : order.source === "WHATSAPP" ? " · via WhatsApp" : ""}</p>
         </div>
-        <StatusBadge status={order.status} className="px-3 py-1.5 text-sm" />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm"><span className="text-xs text-faint">Fulfilment</span><StatusBadge status={order.status} /></span>
+          <span className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm" data-testid="payment-state-badge"><span className="text-xs text-faint">Payment</span><StatusBadge status={order.paymentState} labels={PAYMENT_STATE_LABELS} /></span>
+        </div>
       </div>
       <p className="sr-only" data-testid="order-status">{order.status}</p>
 
@@ -185,15 +200,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {PAYMENT_STATE_LABELS[order.paymentState]}{paid && order.paymentState !== "UNPAID" ? ` · verified ${formatDate(order.paidAt, true)}` : order.status === "CANCELLED" ? " · order cancelled" : ""}
             </p>
             {order.payments.length ? (
-              <ul className="mt-3 space-y-2 text-xs">
+              <ul className="mt-3 space-y-2 text-xs" data-testid="payment-history">
                 {order.payments.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2">
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-1">
                     <span className="truncate font-mono text-faint">{p.reference}</span>
+                    <span className="tabular-nums">{money(p.amount)} · {formatDate(p.createdAt)}</span>
                     <StatusBadge status={p.status} />
                   </li>
                 ))}
               </ul>
-            ) : null}
+            ) : <p className="mt-3 text-xs text-faint">No payment transactions yet.</p>}
           </section>
 
           {refund ? (
@@ -216,6 +232,103 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           ) : null}
         </div>
       </div>
+
+      <section className="panel mt-6 p-5" aria-labelledby="fin-h" data-testid="financial-summary">
+        <h2 id="fin-h" className="font-semibold">Financial summary</h2>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted">Original order total</dt><dd className="tabular-nums" data-testid="original-total">{money(originalTotal)}</dd></div>
+          {adjustments.map((a) => (
+            <div key={a.id} className="flex justify-between text-info">
+              <dt>{a.description ?? "Additional items"}</dt>
+              <dd className="tabular-nums">+ {money(a.amountMinor)}</dd>
+            </div>
+          ))}
+          <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Revised order total</dt><dd className="tabular-nums" data-testid="revised-total">{money(order.total)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">Total paid</dt><dd className="tabular-nums" data-testid="total-paid">{money(ledger.paid)}</dd></div>
+          <div className={`flex justify-between rounded-lg px-3 py-2.5 text-base font-bold ${ledger.outstanding > 0 ? "bg-warning/15 text-warning-ink" : "bg-success/10 text-success-ink"}`}>
+            <dt>{ledger.outstanding > 0 ? "Outstanding balance" : "Balance"}</dt>
+            <dd className="tabular-nums" data-testid="outstanding-balance">{money(ledger.outstanding)}</dd>
+          </div>
+        </dl>
+        {ledger.outstanding > 0 && unpaid ? (
+          <ActionForm action={retryPaymentAction} className="mt-4">{hidden}<SubmitButton className="w-full" data-testid="pay-balance" pendingLabel="Opening secure payment…">Pay {money(ledger.outstanding)} balance</SubmitButton></ActionForm>
+        ) : null}
+        <p className="mt-3 text-xs text-faint">Payments are verified by our payment provider before they count. Requested products are only charged after you approve their quotation.</p>
+      </section>
+
+      {requests.length ? (
+        <section className="panel mt-6 p-5" aria-labelledby="req-h" data-testid="order-requests">
+          <h2 id="req-h" className="font-semibold">Product requests on this order ({requests.length})</h2>
+          <p className="mt-1 text-sm text-muted">Requested products stay separate from your payment and fulfilment statuses until their quotation is approved and added.</p>
+          <ul className="mt-4 space-y-4">
+            {requests.map((r) => {
+              const rq = quotations.filter((q) => q.requestId === r.id);
+              const latest = rq.reduce<typeof rq[number] | undefined>((acc, q) => (!acc || q.version > acc.version ? q : acc), undefined);
+              return (
+                <li key={r.id} className="rounded-xl border border-line p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{r.productName} <span className="text-faint">× {r.quantity}</span></p>
+                      <p className="mt-0.5 text-xs text-faint">
+                        {r.requestNumber}
+                        {r.modelNumber ? ` · ${r.modelNumber}` : ""}
+                        {r.compatibility ? ` · Fits ${r.compatibility}` : ""}
+                      </p>
+                    </div>
+                    <StatusBadge status={r.status} labels={{ REQUESTED: "Pending Review" }} />
+                  </div>
+                  {rq.length ? (
+                    <ul className="mt-3 space-y-2 border-t border-line pt-3">
+                      {rq.map((q) => (
+                        <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="order-quotation">
+                          <span className="text-muted">Quotation v{q.version} · {q.items.length} item{q.items.length === 1 ? "" : "s"} · <span className="font-medium tabular-nums text-ink">{money(q.totalMinor)}</span></span>
+                          <span className="flex items-center gap-2">
+                            <StatusBadge status={q.status} />
+                            {q.status === "SUBMITTED" && latest?.id === q.id ? (
+                              <>
+                                <ActionForm action={decideQuotationAction}>
+                                  {hidden}
+                                  <input type="hidden" name="quotationId" value={q.id} />
+                                  <input type="hidden" name="decision" value="APPROVED" />
+                                  <SubmitButton className="btn-gold btn-sm" data-testid="approve-quotation" pendingLabel="Saving…">Approve</SubmitButton>
+                                </ActionForm>
+                                <ActionForm action={decideQuotationAction}>
+                                  {hidden}
+                                  <input type="hidden" name="quotationId" value={q.id} />
+                                  <input type="hidden" name="decision" value="REJECTED" />
+                                  <SubmitButton className="btn-ghost btn-sm" confirm="Reject this quotation? We'll review sourcing and may send a revised quote.">Reject</SubmitButton>
+                                </ActionForm>
+                              </>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 border-t border-line pt-3 text-xs text-faint">No quotation yet — our team is sourcing this request.</p>
+                  )}
+                  {latest && latest.status === "SUBMITTED" ? (
+                    <details className="mt-3">
+                      <summary className="link cursor-pointer text-sm">View quotation details</summary>
+                      <ul className="mt-2 space-y-1.5 text-sm">
+                        {latest.items.map((li) => (
+                          <li key={li.id} className="flex justify-between gap-3">
+                            <span className="min-w-0 text-muted">{li.productName} {li.modelNumber ? `(${li.modelNumber})` : ""} × {li.quotedQty}</span>
+                            <span className="tabular-nums">{money(li.lineTotalMinor)}</span>
+                          </li>
+                        ))}
+                        {latest.chargesMinor > 0 ? <li className="flex justify-between gap-3 text-muted"><span>Additional charges</span><span className="tabular-nums">{money(latest.chargesMinor)}</span></li> : null}
+                        <li className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold"><span>Quotation total</span><span className="tabular-nums">{money(latest.totalMinor)}</span></li>
+                        {latest.customerNote ? <li className="text-muted">{latest.customerNote}</li> : null}
+                      </ul>
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="panel mt-6 p-5" aria-labelledby="hist-h">
         <h2 id="hist-h" className="font-semibold">Order history</h2>

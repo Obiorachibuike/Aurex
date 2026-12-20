@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/store/checkout-form";
 import { ProductImage } from "@/components/ui/bits";
 import { getCurrentCart, getViewer } from "@/lib/viewer";
+import { listCartProductRequests } from "@/services/product-requests";
 import { listAddresses } from "@/services/account";
 import { getAvailableProviders } from "@/services/payments";
 import { getSetting } from "@/services/settings";
@@ -18,6 +20,7 @@ export default async function CheckoutPage() {
   if (!user) redirect("/login?next=%2Fcheckout&reason=auth-required");
   const cart = await getCurrentCart();
   if (!cart.lines.length || cart.hasIssues) redirect("/cart");
+  const requests = cart.id ? await listCartProductRequests(cart.id) : [];
   const [addresses, providers, tax, regional, countries, display] = await Promise.all([user ? listAddresses(user.id) : Promise.resolve([]), getAvailableProviders(), getSetting("tax"), getRegionalContext(), listCountries(true), getStorefrontMoney()]);
   const fx = await convertMoney(100, "NGN", regional.currency);
   const money = (minor: number) => formatDisplayMoney(minor, display);
@@ -48,6 +51,25 @@ export default async function CheckoutPage() {
           ))}
         </ul>
       </details>
+      {requests.length ? (
+        <section className="panel mt-6 p-5" aria-labelledby="checkout-requests-h" data-testid="checkout-requests">
+          <h2 id="checkout-requests-h" className="text-base font-semibold">Requested products ({requests.length})</h2>
+          <p className="mt-1 text-sm text-muted">
+            These items are not part of the amount you pay today. We&apos;ll source them, send a quotation for your approval, then add them to this same order.
+          </p>
+          <ul className="mt-3 divide-y divide-line">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="font-medium">{r.productName}</span>
+                  <span className="ml-2 text-xs text-faint">Qty {r.quantity}{r.modelNumber ? ` · ${r.modelNumber}` : ""} · awaiting quotation</span>
+                </span>
+                <Link href="/cart" className="link text-xs">Edit on cart</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="mt-6">
         <CheckoutForm
           user={user ? { name: user.name, email: user.email, phone: user.phone } : null}

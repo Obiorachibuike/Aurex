@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { addresses, cartItems, carts, couponRedemptions, coupons, customerReturnItems, customerReturns, orderItems, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
+import { productRequests, addresses, cartItems, carts, couponRedemptions, coupons, customerReturnItems, customerReturns, orderItems, orders, payments, refunds, shipments, type AddressSnapshot } from "@/db/schema";
 import { randomToken } from "@/lib/crypto";
 import { reportError } from "@/lib/monitoring";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -263,6 +263,17 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         const payment = await createPaymentAttempt(tx, order!, provider, paymentSettings.paymentWindowMinutes);
         await tx.update(carts).set({ status: "CONVERTED" }).where(eq(carts.id, cart.id));
         await markCartRecovered(cart.id, orderId, tx);
+        // Product requests the customer attached while shopping follow the cart onto
+        // this order (same transaction: they can never be lost or attached elsewhere).
+        await tx
+          .update(productRequests)
+          .set({
+            orderId,
+            cartId: null,
+            userId: input.user ? sql`coalesce(${productRequests.userId}, ${input.user.id})` : productRequests.userId,
+            updatedAt: new Date(),
+          })
+          .where(eq(productRequests.cartId, cart.id));
         await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
 
         if (input.saveAddress && input.user) {

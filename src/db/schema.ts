@@ -2983,6 +2983,12 @@ export const documents = pgTable(
     locale: text("locale").notNull().default("en-NG"),
     /** Financial documents are immutable after issue; corrections require notes or a new version chain. */
     immutable: boolean("immutable").notNull().default(true),
+    /**
+     * Supplementary invoice issued after an order changes (e.g. an approved quotation was
+     * added). Only non-supplementary invoices are covered by the one-invoice-per-order
+     * unique index, so issuance stays idempotent while supplements get their own AVL number.
+     */
+    supplementary: boolean("supplementary").notNull().default(false),
     currentVersion: integer("current_version").notNull().default(1),
     issuedAt: ts("issued_at"),
     issuedBy: uuid("issued_by").references(() => users.id, { onDelete: "set null" }),

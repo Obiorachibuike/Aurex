@@ -404,6 +404,38 @@ export async function ensureOrderChargeTx(
   return result.entry;
 }
 
+/**
+ * Posts the CHARGE for an approved quotation added to an existing order. Separate
+ * idempotency key per quotation, so a retried "add to order" can never charge twice
+ * while the original order charge stays untouched.
+ */
+export async function postOrderSupplementChargeTx(
+  tx: DbOrTx,
+  order: typeof orders.$inferSelect,
+  input: { quotationId: string; amountMinor: number; description: string; actorId?: string | null; branchId?: string | null },
+) {
+  if (!order.userId) return null;
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) return null;
+  const currency = order.baseCurrency || order.currency || "NGN";
+  const result = await postEntryTx(tx, {
+    customerId: order.userId,
+    type: "CHARGE",
+    debit: input.amountMinor,
+    transactionRef: `ORDER:${order.id}`,
+    sourceType: "QUOTATION_ADD",
+    sourceId: input.quotationId,
+    orderId: order.id,
+    branchId: input.branchId !== undefined ? input.branchId : order.branchId,
+    description: input.description,
+    actorId: input.actorId ?? null,
+    occurredAt: new Date(),
+    idempotencyKey: `order-charge:${order.id}:quotation:${input.quotationId}`,
+    currency,
+    metadata: { orderNumber: order.number, quotationId: input.quotationId },
+  });
+  return result.entry;
+}
+
 export async function reverseOrderChargeTx(tx: DbOrTx, orderId: string, actorId: string | null, reason: string) {
   const [charge] = await tx
     .select()
