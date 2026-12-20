@@ -5,19 +5,23 @@ import { registerAction } from "@/actions/auth";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { safeNext } from "@/lib/auth/session";
 import { getViewer } from "@/lib/viewer";
+import { googleOAuthConfig } from "@/lib/google-oauth";
 
 export const metadata: Metadata = { title: "Create an account", robots: { index: false } };
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
   const sp = await searchParams;
   const { user } = await getViewer();
-  if (user) redirect(user.isStaff ? "/admin" : "/account");
   const next = safeNext(sp.next, "");
+  if (user) redirect(next || (user.isStaff ? "/admin" : "/account"));
   const prefillEmail = typeof sp.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sp.email) ? sp.email : "";
+  const googleEnabled = googleOAuthConfig().configured;
   return (
     <div className="container-x max-w-md py-12 sm:py-16">
       <h1 className="text-3xl font-semibold">Create your account</h1>
       <p className="mt-2 text-sm text-muted">Track orders, save addresses and apply for wholesale pricing.</p>
+      {googleEnabled ? <Link href={`/api/auth/google${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="btn btn-outline mt-5 w-full justify-center">Continue with Google</Link> : <button type="button" disabled className="btn btn-outline mt-5 w-full justify-center opacity-60">Continue with Google · not configured</button>}
+      {googleEnabled ? <div className="my-4 flex items-center gap-3 text-xs text-faint"><span className="h-px flex-1 bg-line" />or create with email<span className="h-px flex-1 bg-line" /></div> : null}
       <ActionForm action={registerAction} className="panel mt-6 space-y-4 p-5">
         <input type="hidden" name="next" value={next} />
         <div>

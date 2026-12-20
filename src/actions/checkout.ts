@@ -37,6 +37,7 @@ export async function placeOrderAction(input: CheckoutInput): Promise<ActionStat
     await enforceRateLimit(`checkout:${await getClientIp()}`, 12, 600, "Too many checkout attempts. Please wait a few minutes and try again.");
     const v = checkoutSchema.parse(input);
     const { user } = await getViewer();
+    if (!user) throw new AppError("Please sign in or create an account to continue to checkout.", "CHECKOUT_AUTH_REQUIRED", 401, undefined, { category: "AUTH", retryable: false, action: "Sign in and return to checkout. Your cart is saved." });
     const regional = await getRegionalContext();
     const destinationCountry = await getCountry((v.country ?? "NG").toUpperCase());
     if (!destinationCountry || !destinationCountry.isActive) throw new AppError("That delivery country is not supported.", "COUNTRY_UNSUPPORTED", 400);

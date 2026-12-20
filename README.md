@@ -17,7 +17,7 @@
 
 ## What is included
 
-**Storefront** — home page, catalogue with search and filters (category, brand, device, price, stock), product pages with images, specifications, compatibility, stock, warranty and reviews, cart, coupon codes, checkout (guest or signed in), order confirmation and tracking, wishlist, customer account, wholesale application, about/contact/FAQ and policy pages.
+**Storefront** — home page, catalogue with search and filters (category, brand, device, price, stock), product pages with images, specifications, compatibility, stock, warranty and reviews, cart, coupon codes, authenticated checkout (email/password or Google sign-in), order confirmation and tracking, wishlist, customer account, wholesale application, about/contact/FAQ and policy pages.
 
 **Wholesale** — customers apply, staff approve. Only approved accounts see wholesale prices, and only at or above each product's minimum quantity. Extra bulk tiers and customer groups are supported.
 
@@ -174,6 +174,7 @@ Start with the gateways' **test keys**, place a test order, then switch to live 
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | One gateway required | Paystack |
 | `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_PUBLIC_KEY`, `FLUTTERWAVE_WEBHOOK_HASH` | Optional | Flutterwave |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Sends emails. Without it emails are logged but not delivered |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Enables customer Google sign-in/registration. Register `https://YOUR-DOMAIN/api/auth/google/callback` as an Authorized redirect URI in Google Cloud Console; optional `GOOGLE_REDIRECT_URI` must match it exactly. Google OAuth is not available until both credentials are configured. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Recommended | Product image uploads. Without it, paste image links instead |
 | `AGNES_API_KEY` / `OPENAI_API_KEY` / `AI_CUSTOM_API_KEY` | Optional | Connects a language model to the assistant |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Optional | WhatsApp Cloud API notifications, conversations and signed webhooks |
