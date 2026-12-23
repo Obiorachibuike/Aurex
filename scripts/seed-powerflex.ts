@@ -79,6 +79,7 @@ async function ensureCategory() {
       isActive: true,
     })
     .returning();
+  if (!created) throw new Error("Insert returned no row");
   return created;
 }
 
@@ -94,6 +95,7 @@ async function ensureBrand(name: string) {
       isActive: true,
     })
     .returning();
+  if (!created) throw new Error("Insert returned no row");
   return created;
 }
 
@@ -124,9 +126,9 @@ async function main() {
   let seededProducts = 0;
   let seededImages = 0;
 
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    const [brandCode, _partType, model, network, note, priceRaw] = parseCsvLine(lines[i]);
+  for (const line of lines.slice(1)) {
+    if (!line.trim()) continue;
+    const [brandCode = "", , model = "", network, note, priceRaw] = parseCsvLine(line);
     const cleanModel = model.replace(/\s+power$/i, "").trim();
     const brandName = BRAND_MAP[brandCode] || brandCode;
     const name = `${cleanModel} Power Flex Cable`;
@@ -183,6 +185,7 @@ async function main() {
         .where(eq(products.id, product.id))
         .returning();
     }
+    if (!product) throw new Error(`Could not save product ${sku}`);
 
     const [existingVariant] = await db
       .select()

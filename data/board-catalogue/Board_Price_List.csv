@@ -1,0 +1,421 @@
+﻿Brand,Part Type,Model,Network,Note,Price (NGN),Source Row
+CY,Board,AC8 board,,,550,226
+CY,Board,AD10 5G board,5G,,600,252
+CY,Board,AD11 5G board,5G,,600,249
+CY,Board,AD9 5G board,5G,,550,255
+CY,Board,B1F board,,,600,342
+CY,Board,B1G board,,,400,411
+CY,Board,BA2 board,,,450,293
+CY,Board,BB2 board,,,550,375
+CY,Board,BC1 board,,,450,43
+CY,Board,BC1S board,,,600,243
+CY,Board,BD1 board,,,450,367
+CY,Board,BD4J board,,,550,239
+CY,Board,BE6J board,,,500,410
+CY,Board,BE8 board,,,650,240
+CY,Board,BF6(POP7) board,,,550,351
+CY,Board,BF7 board,,,650,48
+CY,Board,BG6 board,,,600,270
+CY,Board,BG7 board,,,650,238
+CY,Board,CC6 board,,,500,372
+CY,Board,CE7 board,,,700,366
+CY,Board,CE8 board,,,750,49
+CY,Board,CF7 board,,,500,50
+CY,Board,CH6H board,,,550,370
+CY,Board,CH6I board,,,600,409
+CY,Board,CH9 board,,,650,52
+CY,Board,CI6N board,,,650,53
+CY,Board,CI7N board,,,550,237
+CY,Board,CK6N board,,,600,202
+CY,Board,CK7N board,,,700,207
+CY,Board,CK8N board,,,700,232
+CY,Board,CL6 board,,,700,250
+CY,Board,CL9 board,,,2200,253
+CY,Board,CM5 board,,,1200,278
+CY,Board,CM6 board,,,1350,287
+CY,Board,CM7 board,,,850,281
+CY,Board,CN7C-5G board,5G,,1200,408
+CY,Board,HONOR 8 board,,,750,285
+CY,Board,ITEL A05S board,,,750,216
+CY,Board,Itel A200 board,,,800,407
+CY,Board,ITEL A26 board,,,400,198
+CY,Board,ITEL A36 board,,,500,38
+CY,Board,ITEL A37 board,,,400,181
+CY,Board,ITEL A47 board,,,400,228
+CY,Board,ITEL A48 board,,,550,39
+CY,Board,ITEL A49 PLAY board,,,450,227
+CY,Board,ITEL A50 board,,,1000,257
+CY,Board,ITEL A50C board,,,900,40
+CY,Board,ITEL A56 board,,,400,41
+CY,Board,ITEL A57 board,,,400,220
+CY,Board,ITEL A58 board,,,400,183
+CY,Board,ITEL A58 LITE board,,,400,42
+CY,Board,ITEL A60 board,,,550,184
+CY,Board,ITEL A80 board,,,1000,264
+CY,Board,ITEL A90 board,,,1000,284
+CY,Board,ITEL CT100 board,,,1100,290
+CY,Board,Itel CT200 board,,,1000,406
+CY,Board,ITEL P36 board,,,550,242
+CY,Board,Itel P36P board,,,650,404
+CY,Board,ITEL P36PL board,,,400,223
+CY,Board,ITEL P37 board,,,400,224
+CY,Board,ITEL P38P board,,,550,231
+CY,Board,Itel P40 board,,,650,405
+CY,Board,ITEL P40+ board,,,600,233
+CY,Board,ITEL P65 board,,,1000,260
+CY,Board,ITEL RS4 board,,,900,259
+CY,Board,ITEL S16 board,,,550,62
+CY,Board,ITEL S17 board,,,600,182
+CY,Board,ITEL S18 board,,,700,286
+CY,Board,ITEL S18P board,,,450,229
+CY,Board,ITEL S23 board,,,700,225
+CY,Board,ITEL S23+ board,,,1400,234
+CY,Board,ITEL S24 board,,,1150,271
+CY,Board,ITEL VISION 2S board,,,450,230
+CY,Board,KA7 board,,,550,373
+CY,Board,KB7 board,,,400,376
+CY,Board,KC6 board,,,700,377
+CY,Board,KD6 board,,,450,272
+CY,Board,KE5 board,,,550,178
+CY,Board,KF6I board,,,450,179
+CY,Board,KG5 board,,,500,55
+CY,Board,KG5K board,,,550,56
+CY,Board,KG6 board,,,500,191
+CY,Board,KG6K board,,,550,54
+CY,Board,KG7 board,,,500,275
+CY,Board,KG8 board,,,550,78
+CY,Board,KH6 board,,,700,236
+CY,Board,KI5K board,,,650,214
+CY,Board,KI7 board,,,550,180
+CY,Board,KI8 5G board,5G,,850,206
+CY,Board,KJ5 board,,,1000,274
+CY,Board,KL4 board,,,1100,58
+CY,Board,KL5 board,,,1000,261
+CY,Board,KL6 board,,,1400,267
+CY,Board,KL8 5G board,5G,,1150,263
+CY,Board,KM4 board,,,1100,59
+CY,Board,KM5 board,,,950,280
+CY,Board,KM6 board,,,1000,295
+CY,Board,LA7 board,,,450,60
+CY,Board,LC6 board,,,700,276
+CY,Board,LC7 board,,,650,61
+CY,Board,LD7 board,,,500,222
+CY,Board,LE6J 5G board,5G,,550,221
+CY,Board,LE7 board,,,500,241
+CY,Board,LF7 board,,,650,204
+CY,Board,LI6 board,,,600,254
+CY,Board,LI7 board,,,650,251
+CY,Board,LI9 board,,,800,244
+CY,Board,LK7K-5G board,5G,,4000,403
+CY,Board,OP A57 4G board,4G,old stock,550,371
+CY,Board,OP A93 4G board,4G,,1000,273
+CY,Board,POP4(BC2) board,,,400,44
+CY,Board,POP4P(BC3) board,,,650,45
+CY,Board,POP5(BD2) board,,,400,46
+CY,Board,POP6(BE7) board,,,400,47
+CY,Board,RMI 15C board,,,700,288
+CY,Board,RMI NOTE11 5G board,5G,,700,269
+CY,Board,RMI NOTE9 board,,,600,57
+CY,Board,X606 board,,,500,63
+CY,Board,X612 board,,,450,64
+CY,Board,X612B board,,,500,176
+CY,Board,X622 board,,,400,190
+CY,Board,X623 board,,,450,65
+CY,Board,X624 board,,,400,66
+CY,Board,X625/X650 board,,,450,67
+CY,Board,X6511 board,,,550,196
+CY,Board,X6515 board,,,600,217
+CY,Board,X6516 board,,,550,219
+CY,Board,X6517 board,,,750,211
+CY,Board,X6525 board,,,600,68
+CY,Board,X6525B board,,,750,185
+CY,Board,X6526 board,,,750,246
+CY,Board,X653 board,,,550,69
+CY,Board,X6531 board,,,1150,265
+CY,Board,X653C board,,,650,186
+CY,Board,X656 board,,,550,70
+CY,Board,X657 board,,,550,71
+CY,Board,X658 board,,,500,189
+CY,Board,X658B board,,,450,187
+CY,Board,X659 board,,,550,374
+CY,Board,X660 board,,,450,289
+CY,Board,X662 board,,,550,72
+CY,Board,X663 board,,,550,73
+CY,Board,X666B-5G board,5G,,550,209
+CY,Board,X668 board,,,650,74
+CY,Board,X669C board,,,650,199
+CY,Board,X671 5G board,5G,,550,205
+CY,Board,X6710 board,,,700,210
+CY,Board,X6711 5G board,5G,,750,203
+CY,Board,X6716 board,,,500,215
+CY,Board,X672 board,,,600,177
+CY,Board,X6720 5G board,5G,,1050,262
+CY,Board,X6725 board,,,1200,75
+CY,Board,X6726B 5G board,5G,,1450,297
+CY,Board,X6728 board,,,1100,296
+CY,Board,X6731 board,,,2200,258
+CY,Board,X675 board,,,450,201
+CY,Board,X676 board,,,600,322
+CY,Board,X678B board,,,600,212
+CY,Board,X680/X688 board,,,450,76
+CY,Board,X6810 board,,,500,51
+CY,Board,X6811 board,,,600,77
+CY,Board,X6815C 5G board,5G,,600,247
+CY,Board,X6816C board,,,600,208
+CY,Board,X682 board,,,600,80
+CY,Board,X6820 5G board,5G,,1600,248
+CY,Board,X6821 board,,,650,81
+CY,Board,X6823 board,,,700,193
+CY,Board,X6823C board,,,650,197
+CY,Board,X6825 board,,,800,79
+CY,Board,X6826 board,,,650,192
+CY,Board,X6827 board,,,550,195
+CY,Board,X683 board,,,700,188
+CY,Board,X6831 board,,,550,194
+CY,Board,X6832 5G board,5G,,600,218
+CY,Board,X6833B board,,,600,213
+CY,Board,X6835B board,,,700,200
+CY,Board,X6837 board,,,600,82
+CY,Board,X6838 5G board,5G,,600,256
+CY,Board,X6850 board,,,1800,85
+CY,Board,X6855 board,,,2000,279
+CY,Board,X6856 5G board,5G,,2000,282
+CY,Board,X6857B 5G board,5G,,1300,277
+CY,Board,X6861 5G board,5G,,1550,266
+CY,Board,X6870 5G board,5G,,1700,283
+CY,Board,X6873 5G board,5G,,2000,294
+CY,Board,X6879-5G board,5G,,2400,420
+CY,Board,X6880 board,,,1150,268
+CY,Board,X6881 board,,,900,83
+CY,Board,X6882 board,,,1050,84
+CY,Board,X689 board,,,650,86
+CY,Board,X689F board,,,500,235
+CY,Board,X690 board,,,650,87
+CY,Board,X693 board,,,500,88
+CY,Board,Y15S board,,,550,378
+HW,Board,8X board,,,500,137
+HW,Board,CW6A board,,,450,368
+HW,Board,CW6S board,,,650,141
+HW,Board,CW7A board,,,450,147
+HW,Board,CW7X board,,,600,142
+HW,Board,CW8P board,,,600,136
+HW,Board,CW8S board,,,450,145
+HW,Board,CX9S board,,,600,152
+HW,Board,GR3 board,,,500,421
+HW,Board,GR5 2016 board,,,550,369
+HW,Board,GR5 2017 board,,,500,140
+HW,Board,HONOR 5A board,,,500,320
+HW,Board,HY V9 PLAY board,,,450,292
+HW,Board,MM7 board,,,600,418
+HW,Board,NOVA2i board,,,600,154
+HW,Board,nova3i board,,,600,155
+HW,Board,P smart board,,,500,151
+HW,Board,p20 LITE board,,,550,139
+HW,Board,X10 5G board,5G,,700,419
+HW,Board,Y5 2018 board,,,450,144
+HW,Board,Y6 2017 board,,,500,143
+HW,Board,Y6PRO 2017 board,,,500,146
+HW,Board,Y6PRO 2019 board,,,450,148
+HW,Board,Y6PRO 2020 board,,,500,153
+HW,Board,Y7-2019 board,,,600,417
+HW,Board,Y7PRO 2018 board,,,500,149
+HW,Board,Y7PRO 2019 board,,,500,150
+HW,Board,Y9 prime2019 board,,,700,138
+HW,Board,Y9S board,,,700,156
+IP,Board,11pro white board,,,2700,162
+IP,Board,11promax white board,,,2700,163
+IP,Board,11white board,,,2300,161
+IP,Board,12 white board,,,4000,164
+IP,Board,12mini black board,,,3200,174
+IP,Board,12mini white board,,,3200,167
+IP,Board,13 black board,,,2700,172
+IP,Board,13 white board,,,2650,165
+IP,Board,13mini black board,,,3500,175
+IP,Board,13mini white board,,,3200,168
+IP,Board,13pro black board,,,3200,173
+IP,Board,13pro white board,,,3100,166
+IP,Board,7G black board,,,1400,169
+IP,Board,7G white board,,,1400,157
+IP,Board,7P black board,,,1300,170
+IP,Board,7P white board,,,1300,158
+IP,Board,8G black board,,,1200,171
+IP,Board,8G white board,,,1300,159
+IP,Board,X white board,,,1350,160
+NK,Board,2.2 board,,,450,326
+NK,Board,2.4 board,,,500,323
+NK,Board,5.1 PLUS board,,,600,325
+NK,Board,5.3 board,,,600,324
+OP,Board,A11X board,,,600,103
+OP,Board,A12 2020 board,,,500,341
+OP,Board,A15 board,,,550,93
+OP,Board,A16 board,,,600,94
+OP,Board,A17 board,,,650,97
+OP,Board,A1K board,,,450,91
+OP,Board,A32 board,,,550,37
+OP,Board,A33 board,,,750,95
+OP,Board,A37 board,,,800,96
+OP,Board,A3S board,,,600,92
+OP,Board,A52 board,,,650,100
+OP,Board,A57 NEW board,,,650,245
+OP,Board,A58 4G board,4G,,650,347
+OP,Board,A5S board,,,550,102
+OP,Board,A60 4G board,4G,,600,348
+OP,Board,A72 5G board,5G,,650,98
+OP,Board,A73 board,,,600,104
+OP,Board,A74 4G board,4G,,1100,343
+OP,Board,A76 4G board,4G,,600,345
+OP,Board,A77 4G board,4G,,500,344
+OP,Board,A78 5G board,5G,,650,346
+OP,Board,A78-4G board,4G,,900,363
+OP,Board,A83 board,,,800,99
+OP,Board,A93 5G board,5G,,650,101
+OP,Board,K10-5G board,5G,,650,362
+OP,Board,K9 5G board,5G,,1100,291
+OP,Board,REALME NOTE2T-5G board,5G,,950,361
+OP,Board,REALME NOTE50 board,,,600,364
+OP,Board,RENO 2F board,,,850,339
+OP,Board,RENO 3-4G board,4G,,850,340
+OP,Board,RMI 3S board,,,500,379
+OP,Board,S-A10S board,,,450,380
+RM,Board,BD3 board,,,500,382
+RM,Board,CA7 board,,,600,385
+RM,Board,CC9 board,,,650,386
+RM,Board,Iphone XR board,,,1100,381
+RM,Board,ITEL A70 board,,,750,389
+RM,Board,KH7 board,,,700,383
+RM,Board,LB6 board,,,450,384
+RM,Board,LB7 board,,,550,387
+RM,Board,OP A7X board,,,700,105
+RM,Board,OP A9 board,,,500,106
+RM,Board,P33+ board,,,600,388
+RM,Board,POCO X3 board,,,550,120
+RM,Board,RMI 10 board,,,600,114
+RM,Board,RMI 10C board,,,600,115
+RM,Board,RMI 12 board,,,650,116
+RM,Board,RMI 12C board,,,450,117
+RM,Board,RMI 13C board,,,600,118
+RM,Board,RMI 14C board,,,550,119
+RM,Board,RMI 4X board,,,500,338
+RM,Board,RMI 6A board,,,450,327
+RM,Board,RMI 6PRO board,,,600,328
+RM,Board,RMI 7 board,,,500,329
+RM,Board,RMI 7A board,,,500,330
+RM,Board,RMI 8A board,,,600,111
+RM,Board,RMI 9 board,,,600,112
+RM,Board,RMI 9A board,,,500,113
+RM,Board,RMI A1 board,,,500,107
+RM,Board,RMI A3 board,,,550,108
+RM,Board,RMI A5 4G board,4G,,650,109
+RM,Board,RMI K30 board,,,550,110
+RM,Board,RMI K70E-5G board,5G,,1400,359
+RM,Board,RMI K80-5G board,5G,,2200,357
+RM,Board,RMI NOTE 11T PRO board,,,1200,317
+RM,Board,RMI NOTE 12 PRO board,,,1900,318
+RM,Board,RMI NOTE 12 PRO PULS board,,,1900,319
+RM,Board,RMI NOTE 13 PRO PLUS 5G board,5G,,850,350
+RM,Board,RMI NOTE 14 4G board,4G,,1400,333
+RM,Board,RMI NOTE 8 PRO board,,,600,316
+RM,Board,RMI NOTE10 5G board,5G,,600,126
+RM,Board,RMI NOTE10 board,,,650,125
+RM,Board,RMI NOTE10P board,,,750,127
+RM,Board,RMI NOTE10S board,,,700,321
+RM,Board,RMI NOTE12 5G board,5G,,600,335
+RM,Board,RMI NOTE13 4G board,4G,,1100,336
+RM,Board,RMI NOTE13 5G board,5G,,600,331
+RM,Board,RMI NOTE13P 4G board,4G,,700,337
+RM,Board,RMI NOTE14P 5G board,5G,,1600,332
+RM,Board,RMI NOTE7 board,,,500,121
+RM,Board,RMI NOTE8 board,,,550,122
+RM,Board,RMI NOTE9 5G board,5G,,550,123
+RM,Board,RMI NOTE9S board,,,650,124
+RM,Board,RMI13 board,,,600,334
+RM,Board,X670 board,,,600,395
+RM,Board,X6840 board,,,700,394
+RM,Board,X6860 board,,,2200,393
+RM,Board,X6887-5G board,5G,,2400,392
+RM,Board,X6891-5G board,5G,,2500,391
+RM,Board,X692 board,,,750,390
+S,Board,CL7 board,,,2200,304
+S,Board,CL8 5G board,5G,,3300,307
+S,Board,CM8 5G board,5G,,2200,301
+S,Board,HONOR 5C board,,,550,310
+S,Board,ITEL A100C board,,,650,305
+S,Board,ITEL S25 UT board,,,1800,300
+S,Board,KM8 5G board,5G,,900,303
+S,Board,LJ7 5G board,5G,,1700,298
+S,Board,LJ8 5G board,5G,,1900,299
+S,Board,LJ9 5G board,5G,,2100,302
+S,Board,NK 3.2 board,,,500,314
+S,Board,NK 4.2 board,,,450,313
+S,Board,NK 6.1 board,,,600,311
+S,Board,NK 7.2 board,,,500,312
+S,Board,RMI NOTE 14 PRO+ board,,,1700,315
+S,Board,S-A01 board,,,500,2
+S,Board,S-A01 CORE board,,,500,3
+S,Board,S-A02 board,,,550,4
+S,Board,S-A02S board,,,500,5
+S,Board,S-A03 CORE board,,,550,6
+S,Board,S-A04 board,,,550,7
+S,Board,S-A04S board,,,550,8
+S,Board,S-A05 board,,,600,9
+S,Board,S-A05S board,,,700,10
+S,Board,S-A06 board,,,600,11
+S,Board,S-A10 board,,,500,349
+S,Board,S-A11 board,,,500,13
+S,Board,S-A12 board,,,550,14
+S,Board,S-A13 4G board,4G,,600,15
+S,Board,S-A14 5G board,5G,,650,16
+S,Board,S-A146B board,,,650,412
+S,Board,S-A16 4G board,4G,,550,17
+S,Board,S-A20 board,,,550,18
+S,Board,S-A20E board,,,650,12
+S,Board,S-A20S board,,,550,19
+S,Board,S-A21S board,,,600,20
+S,Board,S-A22 4G board,4G,,600,21
+S,Board,S-A22 5G board,5G,,700,22
+S,Board,S-A24 board,,,700,23
+S,Board,S-A30 board,,,600,24
+S,Board,S-A30S board,,,650,25
+S,Board,S-A31 board,,,600,26
+S,Board,S-A32 4G board,4G,,600,27
+S,Board,S-A40S board,,,600,28
+S,Board,S-A51 board,,,900,29
+S,Board,S-A52S(K1) board,,,6000,30
+S,Board,S-A53 5G board,5G,,1600,31
+S,Board,S-A7 2018 board,,,600,35
+S,Board,S-A70 board,,,2900,32
+S,Board,S-A71 board,,,2800,33
+S,Board,S-A72 board,,,6000,34
+S,Board,S-M20 board,,,500,36
+S,Board,X6850B board,,,1500,413
+S,Board,X6851 5G board,5G,,3600,308
+S,Board,X6852 5G board,5G,,2200,306
+S,Board,X687 board,,,500,309
+VO,Board,BG6M board,,,1100,397
+VO,Board,RMI NOTE11S board,,,850,128
+VO,Board,RMI NOTE12 4G board,4G,,750,129
+VO,Board,SPK20P-5G board,5G,,1500,402
+VO,Board,SPK40P+ board,,,1100,401
+VO,Board,SPK50-4G board,4G,,1300,400
+VO,Board,SPK50-5G board,5G,,1300,399
+VO,Board,SPK6 board,,,500,398
+VO,Board,SPKGO3 board,,,600,396
+VO,Board,VIVO IQ Z9Q-5G board,5G,,700,353
+VO,Board,VIVO IQ Z9X-5G board,5G,,700,352
+VO,Board,VIVO Y02-E board,,,500,131
+VO,Board,VIVO Y03 board,,,700,132
+VO,Board,VIVO Y15 board,,,650,416
+VO,Board,VIVO Y20 board,,,600,134
+VO,Board,VIVO Y29-4G board,4G,,700,355
+VO,Board,VIVO Y29-5G board,5G,,750,354
+VO,Board,VIVO Y3 board,,,600,133
+VO,Board,VIVO Y300I-5G board,5G,,650,356
+VO,Board,VIVO Y33S board,,,1300,135
+VO,Board,VIVO Y93 board,,,550,130
+VO,Board,VIVO Y93S board,,,650,414
+VO,Board,VIVO Y97 board,,,650,415
+VO,Board,VIVO Y9S board,,,600,365
+VO,Board,X695 board,,,500,89
+VO,Board,X697 board,,,500,90
+XM,Board,12LITE-5G board,5G,,900,358
+XM,Board,13P-5G board,5G,,1450,360
