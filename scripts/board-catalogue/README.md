@@ -30,3 +30,8 @@ python3 scripts/board-catalogue/catalogue.py serve 8090  # review page; no login
 The logo is cut from the official artwork with `extract_logo.py ARTWORK data/board-catalogue/assets/avalon-logo-gold.png`.
 Run `relayout` after replacing it.
 
+## Heading and specification bar
+
+The layout follows `docs/AVALON_MASTER_IMAGE_PROMPT.md`. The heading comes from `identifiedAs`, written as `Brand Device (MODEL)`.
+The bar shows the model, then `boardMarking` (as printed on the board) and `port`, each only when verified.
+Pass those fields, and `portSource`, to `record`; leave them out when unconfirmed.

@@ -94,8 +94,9 @@ def init():
             if ref in old:
                 if old[ref]["source"] != row["source"]:
                     sys.exit(f"{ref}: CSV row changed under existing progress; refusing to mismatch images.")
-                for k in ("identifiedAs", "sourceUrls", "verification", "generation", "review", "notes", "attempts", "updatedAt"):
-                    row[k] = old[ref][k]
+                for k in ("identifiedAs", "sourceUrls", "verification", "generation", "review", "notes", "attempts", "updatedAt",
+                          "boardMarking", "port", "portSource"):
+                    row[k] = old[ref].get(k, "")
             rows.append(row)
     save(rows)
     print(f"{len(rows)} products, {sum(bool(r['duplicateOf']) for r in rows)} duplicates")
@@ -121,7 +122,8 @@ def record(path):
     for ref, d in json.loads(Path(path).read_text()).items():
         r = find(rows, ref)
         r.update(verification=d["verification"], identifiedAs=d.get("identifiedAs", ""),
-                 sourceUrls=d.get("sourceUrls", []), notes=d.get("notes", ""), updatedAt=now())
+                 sourceUrls=d.get("sourceUrls", []), notes=d.get("notes", ""), updatedAt=now(),
+                 boardMarking=d.get("boardMarking", ""), port=d.get("port", ""), portSource=d.get("portSource", ""))
         if d["verification"] == "VERIFIED" and not r["sourceUrls"]:
             sys.exit(f"{ref}: VERIFIED needs a source URL")
     save(rows)
@@ -152,18 +154,24 @@ def fit_font(draw, text, weight, size, width):
     return f
 
 
+def labels(r):
+    """Heading and spec bar per docs/AVALON_MASTER_IMAGE_PROMPT.md section 5: verified facts only."""
+    m = re.fullmatch(r"(.+?) \(([^)]+)\)", r["identifiedAs"])
+    name, model = m.groups() if m else (r["displayName"], r["displayName"])
+    specs = [model] + ([f"BOARD {r['boardMarking']}"] if r.get("boardMarking") else []) + ([r["port"]] if r.get("port") else [])
+    return f"{name} CHARGING BOARD".upper(), " • ".join(specs).upper()
+
+
 def compose(r):
-    """House layout measured from the power-flex images already merged in public/products."""
+    """Fixed layout from docs/AVALON_MASTER_IMAGE_PROMPT.md, measured from the merged power-flex images."""
     im = Image.new("RGB", (SIZE, SIZE), "white")
     d = ImageDraw.Draw(im)
-    title = f"{r['displayName']} CHARGING BOARD"
-    d.text((512, 76), title, font=fit_font(d, title, 800, 56, 900), fill=BLACK, anchor="mm")
+    title, pill = labels(r)
+    d.text((512, 76), title, font=fit_font(d, title, 800, 56, 940), fill=BLACK, anchor="mm")
     d.line((140, 125, 884, 125), fill=GOLD, width=2)
     mask = Image.new("L", (748 * 4, 43 * 4), 0)  # 4x supersampled so the pill edge is smooth
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 748 * 4 - 1, 43 * 4 - 1), 21 * 4, fill=255)
     im.paste(BLACK, (138, 135), mask.resize((748, 43), Image.LANCZOS))
-    net = r["source"]["Network"]
-    pill = " • ".join([r["displayName"], "CHARGING BOARD"] + ([net] if net and net not in r["displayName"] else []) + ["REPLACEMENT PART"])
     d.text((512, 156), pill, font=fit_font(d, pill, 700, 23, 690), fill=GOLD, anchor="mm")
     part = clean(Image.open(RENDERS / f"{r['ref']}.webp"))
     k = min(860 / part.width, 610 / part.height)
@@ -243,13 +251,13 @@ def outcome(r):
 def report():
     rows = load()
     cols = ["Ref", "SKU", "Original product name", "Brand", "Network", "Note", "Price (NGN)", "Source Row", "Category",
-            "Identified as", "Generated image", "Outcome", "Verification status", "Generation status", "Admin review",
+            "Identified as", "Image heading", "Image specification bar", "Charging port source", "Generated image", "Outcome", "Verification status", "Generation status", "Admin review",
             "Image source URLs", "Notes"]
 
     def line(r):
         s = r["source"]
         return [r["ref"], r["sku"], s["Model"], s["Brand"], s["Network"], s["Note"], s["Price (NGN)"], s["Source Row"], r["category"],
-                r["identifiedAs"], f"/products/boards/{r['file']}" if r["generation"] == "GENERATED" else "", outcome(r),
+                r["identifiedAs"], *(labels(r) if r["verification"] == "VERIFIED" else ("", "")), r.get("portSource", ""), f"/products/boards/{r['file']}" if r["generation"] == "GENERATED" else "", outcome(r),
                 r["verification"], r["generation"], r["review"], " ; ".join(r["sourceUrls"]), r["notes"]]
 
     groups = {"product-image-mapping": rows}
@@ -347,4 +355,5 @@ def main(a):
     else: sys.exit(__doc__)
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -24,7 +24,10 @@
   "review": "NONE",
   "notes": "Only one listing names the Phantom X; the other results show the Phantom 8 (AX8), a different phone.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0002",
@@ -49,7 +52,10 @@
   "review": "NONE",
   "notes": "No charging board photo found; results were chargers and a hinge cable.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0003",
@@ -74,7 +80,10 @@
   "review": "NONE",
   "notes": "No charging board photo found; results showed the phone or a bare connector.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0004",
@@ -102,7 +111,10 @@
   "review": "NONE",
   "notes": "Two listings show different boards (X2 Pro and X2). Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0005",
@@ -130,7 +142,10 @@
   "review": "NONE",
   "notes": "Two different boards are sold for this model. Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0006",
@@ -155,7 +170,10 @@
   "review": "NONE",
   "notes": "No listing names B1G; results were for other models.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0007",
@@ -182,7 +200,10 @@
   "review": "NONE",
   "notes": "Only named photo is small and watermarked.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0008",
@@ -210,7 +231,10 @@
   "review": "NONE",
   "notes": "Both listings agree on the board, but both photos carry watermarks. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0009",
@@ -235,7 +259,10 @@
   "review": "NONE",
   "notes": "Results were for BC2c (Pop 4), a different model.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0010",
@@ -260,7 +287,10 @@
   "review": "NONE",
   "notes": "Results were for BC2c (Pop 4), a different model.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0011",
@@ -285,7 +315,10 @@
   "review": "NONE",
   "notes": "Results were for BD4 (Pop 5 LTE), a different model.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0012",
@@ -313,7 +346,10 @@
   "review": "NONE",
   "notes": "Named photo is very small and its board marking (AX0656) does not confirm BD4j.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0013",
@@ -338,7 +374,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0014",
@@ -363,7 +402,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0015",
@@ -388,7 +430,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0016",
@@ -413,7 +458,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0017",
@@ -438,7 +486,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0018",
@@ -463,7 +514,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0019",
@@ -488,7 +542,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0020",
@@ -511,11 +568,14 @@
    "https://www.sunsky-online.com/p/EDA003345222/For-Tecno-Camon-16-CE7-CE7j-CE9h-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Listing names CE7; printed H693_1_V1.0.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:46Z",
+  "boardMarking": "H693_1_V1.0",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0021",
@@ -540,7 +600,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0022",
@@ -565,7 +628,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0023",
@@ -592,7 +658,10 @@
   "review": "NONE",
   "notes": "Photo names CH6h but has arrows drawn over the board. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "updatedAt": "2026-12-23T22:42:37Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0024",
@@ -617,7 +686,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0025",
@@ -642,7 +714,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0026",
@@ -669,7 +744,10 @@
   "review": "NONE",
   "notes": "Listing names Camon 19 only, not CI6n, and the photo is watermarked. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "updatedAt": "2026-12-23T22:42:37Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0027",
@@ -694,7 +772,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0028",
@@ -722,7 +803,10 @@
   "review": "NONE",
   "notes": "Listings name CK6, not CK6n, and show two different boards. Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "updatedAt": "2026-12-23T22:42:37Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0029",
@@ -747,7 +831,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0030",
@@ -772,7 +859,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0031",
@@ -797,7 +887,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0032",
@@ -822,7 +915,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0033",
@@ -847,7 +943,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0034",
@@ -872,7 +971,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0035",
@@ -897,7 +999,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0036",
@@ -922,7 +1027,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0037",
@@ -947,7 +1055,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0038",
@@ -972,7 +1083,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0039",
@@ -997,7 +1111,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0040",
@@ -1022,7 +1139,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0041",
@@ -1047,7 +1167,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0042",
@@ -1072,7 +1195,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0043",
@@ -1097,7 +1223,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0044",
@@ -1122,7 +1251,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0045",
@@ -1147,7 +1279,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0046",
@@ -1172,7 +1307,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0047",
@@ -1197,7 +1335,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0048",
@@ -1222,7 +1363,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0049",
@@ -1247,7 +1391,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0050",
@@ -1272,7 +1419,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0051",
@@ -1297,7 +1447,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0052",
@@ -1322,7 +1475,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0053",
@@ -1347,7 +1503,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0054",
@@ -1372,7 +1531,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0055",
@@ -1397,7 +1559,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0056",
@@ -1422,7 +1587,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0057",
@@ -1447,7 +1615,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0058",
@@ -1472,7 +1643,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0059",
@@ -1497,7 +1671,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0060",
@@ -1522,7 +1699,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0061",
@@ -1547,7 +1727,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0062",
@@ -1572,7 +1755,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0063",
@@ -1597,7 +1783,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0064",
@@ -1622,7 +1811,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0065",
@@ -1647,7 +1839,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0066",
@@ -1672,7 +1867,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0067",
@@ -1697,7 +1895,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0068",
@@ -1722,7 +1923,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0069",
@@ -1747,7 +1951,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0070",
@@ -1772,7 +1979,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0071",
@@ -1797,7 +2007,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0072",
@@ -1822,7 +2035,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0073",
@@ -1847,7 +2063,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0074",
@@ -1872,7 +2091,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0075",
@@ -1897,7 +2119,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0076",
@@ -1922,7 +2147,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0077",
@@ -1947,7 +2175,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0078",
@@ -1972,7 +2203,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0079",
@@ -1997,7 +2231,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0080",
@@ -2022,7 +2259,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0081",
@@ -2050,7 +2290,10 @@
   "review": "AWAITING",
   "notes": "Listing names model KG5K; same outline across two sellers.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T05:46:02Z"
+  "updatedAt": "2026-12-23T05:46:02Z",
+  "boardMarking": "",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0082",
@@ -2073,11 +2316,14 @@
    "https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "One listing covers KG6 and KG6k: same board as BRD-0083, reuse its render. Printed F6317_SUB_PCB_1_V1.1.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:48Z",
+  "boardMarking": "F6317_SUB_PCB_1_V1.1",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0083",
@@ -2100,11 +2346,14 @@
    "https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "One listing covers KG6 and KG6k: same board as BRD-0082, reuse its render.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:50Z",
+  "boardMarking": "F6317_SUB_PCB_1_V1.1",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0084",
@@ -2127,11 +2376,14 @@
    "https://www.sunsky-online.com/p/EDA008325234/For-Tecno-Spark-8P-KG7-Charging-Port-Board-with-iC.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Printed H6913_SUB_PCB_1_V1.1.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:52Z",
+  "boardMarking": "H6913_SUB_PCB_1_V1.1",
+  "port": "MICRO-USB",
+  "portSource": "https://techweez.com/2021/12/01/tecno-spark-8p-unboxing-first-look-review/"
  },
  {
   "ref": "BRD-0085",
@@ -2156,7 +2408,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0086",
@@ -2181,7 +2436,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0087",
@@ -2205,11 +2463,14 @@
    "https://www.touchlcdhouse.com/products/Tecno-Spark-10C-KI5K-KI5M-OEM-Charging-Port-Board"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Same board on two sellers; printed F065_SUB_PCB_1_V1.1.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:53Z",
+  "boardMarking": "F065_SUB_PCB_1_V1.1",
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/tecno_spark_10c-12199.php"
  },
  {
   "ref": "BRD-0088",
@@ -2232,11 +2493,14 @@
    "https://www.sunsky-online.com/p/EDA008325201/For-Tecno-Spark-10-Pro-KI7-Charging-Port-Board-with-iC.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Listing names KI7.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:55Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0089",
@@ -2261,7 +2525,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0090",
@@ -2284,11 +2551,14 @@
    "https://www.sunsky-online.com/p/EDA008325206/For-Tecno-Spark-20-KJ5-Charging-Port-Board-with-iC.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Listing names KJ5.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:57Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0091",
@@ -2313,7 +2583,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0092",
@@ -2338,7 +2611,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0093",
@@ -2363,7 +2639,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0094",
@@ -2388,7 +2667,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0095",
@@ -2413,7 +2695,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0096",
@@ -2438,7 +2723,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0097",
@@ -2463,7 +2751,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0098",
@@ -2488,7 +2779,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0099",
@@ -2513,7 +2807,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0100",
@@ -2538,7 +2835,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0101",
@@ -2563,7 +2863,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0102",
@@ -2588,7 +2891,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0103",
@@ -2612,11 +2918,14 @@
    "https://www.sunsky-online.com/p/EDA003345218/For-Tecno-Pova-2-LE7-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Same board on two sellers.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:49:58Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0104",
@@ -2641,7 +2950,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0105",
@@ -2666,7 +2978,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0106",
@@ -2691,7 +3006,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0107",
@@ -2716,7 +3034,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0108",
@@ -2741,7 +3062,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0109",
@@ -2766,7 +3090,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0110",
@@ -2791,7 +3118,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0111",
@@ -2818,7 +3148,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0112",
@@ -2843,7 +3176,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0113",
@@ -2868,7 +3204,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0114",
@@ -2893,7 +3232,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0115",
@@ -2918,7 +3260,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0116",
@@ -2943,7 +3288,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0117",
@@ -2968,7 +3316,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0118",
@@ -2993,7 +3344,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0119",
@@ -3018,7 +3372,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0120",
@@ -3043,7 +3400,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0121",
@@ -3068,7 +3428,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0122",
@@ -3093,7 +3456,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0123",
@@ -3118,7 +3484,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0124",
@@ -3143,7 +3512,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0125",
@@ -3168,7 +3540,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0126",
@@ -3193,7 +3568,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0127",
@@ -3218,7 +3596,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0128",
@@ -3243,7 +3624,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0129",
@@ -3268,7 +3652,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0130",
@@ -3293,7 +3680,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0131",
@@ -3318,7 +3708,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0132",
@@ -3343,7 +3736,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0133",
@@ -3368,7 +3764,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0134",
@@ -3393,7 +3792,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0135",
@@ -3418,7 +3820,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0136",
@@ -3445,7 +3850,10 @@
   "review": "AWAITING",
   "notes": "Printed H6117_1_V1.2; a V1.1 revision also exists.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:49Z"
+  "updatedAt": "2026-12-23T22:41:49Z",
+  "boardMarking": "H6117_1_V1.2",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0137",
@@ -3470,7 +3878,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0138",
@@ -3495,7 +3906,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0139",
@@ -3520,7 +3934,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0140",
@@ -3545,7 +3962,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0141",
@@ -3568,11 +3988,14 @@
    "https://www.sunsky-online.com/p/EDA005072010/For-Infinix-Hot-11-X662-OEM-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "Printed H6913_SUB_PCB 1_V1.1.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Printed H6913_SUB_PCB 1_V1.1. Published specs mostly list USB-C for this phone; the photo and a second parts seller show a micro-USB board. Check against stock.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:50:00Z",
+  "boardMarking": "H6913_SUB_PCB 1_V1.1",
+  "port": "MICRO-USB",
+  "portSource": "https://picclick.co.uk/For-Infinix-Hot-11-X662-Charging-Port-Type-176379030993.html"
  },
  {
   "ref": "BRD-0142",
@@ -3596,11 +4019,14 @@
    "https://www.phoneparts.co.za/product/infinix-note-11-x663-charging-port-board-replacement/"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Printed H6915_SUB_1_V1.2; blue factory stamp on the port is in the photo.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:50:01Z",
+  "boardMarking": "H6915_SUB_1_V1.2",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0143",
@@ -3625,7 +4051,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0144",
@@ -3650,7 +4079,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0145",
@@ -3675,7 +4107,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0146",
@@ -3700,7 +4135,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0147",
@@ -3725,7 +4163,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0148",
@@ -3750,7 +4191,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0149",
@@ -3775,7 +4219,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0150",
@@ -3800,7 +4247,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0151",
@@ -3825,7 +4275,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0152",
@@ -3850,7 +4303,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0153",
@@ -3875,7 +4331,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0154",
@@ -3900,7 +4359,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0155",
@@ -3925,7 +4387,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0156",
@@ -3950,7 +4415,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0157",
@@ -3975,7 +4443,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0158",
@@ -4000,7 +4471,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0159",
@@ -4025,7 +4499,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0160",
@@ -4050,7 +4527,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0161",
@@ -4075,7 +4555,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0162",
@@ -4100,7 +4583,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0163",
@@ -4128,7 +4614,10 @@
   "review": "NONE",
   "notes": "Listings name X6816 and show two different boards. Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "updatedAt": "2026-12-23T22:42:37Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0164",
@@ -4152,11 +4641,14 @@
    "https://www.walmart.com/ip/2182083217"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Listings name the X682B and X682C versions of X682; same outline on both.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:50:03Z",
+  "boardMarking": "",
+  "port": "MICRO-USB",
+  "portSource": "en.kalvo.com specs"
  },
  {
   "ref": "BRD-0165",
@@ -4181,7 +4673,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0166",
@@ -4206,7 +4701,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0167",
@@ -4231,7 +4729,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0168",
@@ -4256,7 +4757,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0169",
@@ -4281,7 +4785,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0170",
@@ -4306,7 +4813,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0171",
@@ -4331,7 +4841,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0172",
@@ -4356,7 +4869,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0173",
@@ -4384,7 +4900,10 @@
   "review": "NONE",
   "notes": "Same outline on two sellers; one adds rubber sleeves.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T22:42:37Z"
+  "updatedAt": "2026-12-23T22:42:37Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0174",
@@ -4409,7 +4928,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0175",
@@ -4434,7 +4956,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0176",
@@ -4459,7 +4984,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0177",
@@ -4484,7 +5012,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0178",
@@ -4509,7 +5040,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0179",
@@ -4534,7 +5068,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0180",
@@ -4559,7 +5096,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0181",
@@ -4584,7 +5124,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0182",
@@ -4609,7 +5152,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0183",
@@ -4634,7 +5180,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0184",
@@ -4659,7 +5208,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0185",
@@ -4684,7 +5236,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0186",
@@ -4709,7 +5264,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0187",
@@ -4734,7 +5292,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0188",
@@ -4759,7 +5320,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0189",
@@ -4784,7 +5348,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0190",
@@ -4809,7 +5376,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0191",
@@ -4834,7 +5404,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0192",
@@ -4859,7 +5432,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0193",
@@ -4884,7 +5460,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0194",
@@ -4909,7 +5488,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0195",
@@ -4934,7 +5516,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0196",
@@ -4959,7 +5544,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0197",
@@ -4984,7 +5572,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0198",
@@ -5009,7 +5600,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0199",
@@ -5034,7 +5628,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0200",
@@ -5059,7 +5656,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0201",
@@ -5084,7 +5684,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0202",
@@ -5109,7 +5712,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0203",
@@ -5134,7 +5740,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0204",
@@ -5159,7 +5768,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0205",
@@ -5184,7 +5796,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0206",
@@ -5209,7 +5824,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0207",
@@ -5234,7 +5852,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0208",
@@ -5259,7 +5880,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0209",
@@ -5284,7 +5908,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0210",
@@ -5309,7 +5936,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0211",
@@ -5334,7 +5964,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0212",
@@ -5359,7 +5992,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0213",
@@ -5384,7 +6020,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0214",
@@ -5409,7 +6048,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0215",
@@ -5434,7 +6076,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0216",
@@ -5459,7 +6104,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0217",
@@ -5484,7 +6132,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0218",
@@ -5509,7 +6160,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0219",
@@ -5534,7 +6188,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0220",
@@ -5559,7 +6216,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0221",
@@ -5584,7 +6244,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0222",
@@ -5609,7 +6272,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0223",
@@ -5634,7 +6300,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0224",
@@ -5659,7 +6328,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0225",
@@ -5684,7 +6356,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0226",
@@ -5709,7 +6384,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0227",
@@ -5734,7 +6412,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0228",
@@ -5759,7 +6440,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0229",
@@ -5784,7 +6468,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0230",
@@ -5809,7 +6496,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0231",
@@ -5834,7 +6524,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0232",
@@ -5859,7 +6552,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0233",
@@ -5884,7 +6580,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0234",
@@ -5909,7 +6608,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0235",
@@ -5934,7 +6636,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0236",
@@ -5959,7 +6664,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0237",
@@ -5984,7 +6692,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0238",
@@ -6009,7 +6720,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0239",
@@ -6034,7 +6748,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0240",
@@ -6059,7 +6776,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0241",
@@ -6084,7 +6804,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0242",
@@ -6109,7 +6832,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0243",
@@ -6134,7 +6860,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0244",
@@ -6159,7 +6888,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0245",
@@ -6184,7 +6916,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0246",
@@ -6209,7 +6944,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0247",
@@ -6234,7 +6972,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0248",
@@ -6259,7 +7000,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0249",
@@ -6284,7 +7028,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0250",
@@ -6309,7 +7056,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0251",
@@ -6334,7 +7084,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0252",
@@ -6359,7 +7112,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0253",
@@ -6384,7 +7140,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0254",
@@ -6409,7 +7168,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0255",
@@ -6434,7 +7196,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0256",
@@ -6459,7 +7224,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0257",
@@ -6484,7 +7252,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0258",
@@ -6509,7 +7280,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0259",
@@ -6534,7 +7308,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0260",
@@ -6559,7 +7336,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0261",
@@ -6584,7 +7364,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0262",
@@ -6609,7 +7392,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0263",
@@ -6634,7 +7420,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0264",
@@ -6659,7 +7448,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0265",
@@ -6684,7 +7476,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0266",
@@ -6709,7 +7504,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0267",
@@ -6734,7 +7532,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0268",
@@ -6759,7 +7560,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0269",
@@ -6784,7 +7588,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0270",
@@ -6809,7 +7616,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0271",
@@ -6834,7 +7644,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0272",
@@ -6859,7 +7672,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0273",
@@ -6884,7 +7700,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0274",
@@ -6909,7 +7728,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0275",
@@ -6934,7 +7756,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0276",
@@ -6959,7 +7784,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0277",
@@ -6984,7 +7812,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0278",
@@ -7012,7 +7843,10 @@
   "review": "NONE",
   "notes": "Sold in M15 and M16 board versions. Confirm the version printed on the stocked part.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0279",
@@ -7037,7 +7871,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0280",
@@ -7062,7 +7899,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0281",
@@ -7087,7 +7927,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0282",
@@ -7112,7 +7955,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0283",
@@ -7137,7 +7983,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0284",
@@ -7162,7 +8011,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0285",
@@ -7187,7 +8039,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0286",
@@ -7212,7 +8067,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0287",
@@ -7237,7 +8095,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0288",
@@ -7262,7 +8123,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0289",
@@ -7287,7 +8151,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0290",
@@ -7312,7 +8179,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0291",
@@ -7337,7 +8207,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0292",
@@ -7362,7 +8235,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0293",
@@ -7387,7 +8263,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0294",
@@ -7412,7 +8291,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0295",
@@ -7437,7 +8319,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0296",
@@ -7462,7 +8347,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0297",
@@ -7487,7 +8375,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0298",
@@ -7512,7 +8403,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0299",
@@ -7537,7 +8431,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0300",
@@ -7562,7 +8459,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0301",
@@ -7587,7 +8487,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0302",
@@ -7612,7 +8515,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0303",
@@ -7637,7 +8543,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0304",
@@ -7662,7 +8571,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0305",
@@ -7687,7 +8599,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0306",
@@ -7712,7 +8627,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0307",
@@ -7737,7 +8655,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0308",
@@ -7762,7 +8683,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0309",
@@ -7787,7 +8711,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0310",
@@ -7812,7 +8739,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0311",
@@ -7837,7 +8767,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0312",
@@ -7862,7 +8795,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0313",
@@ -7887,7 +8823,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0314",
@@ -7912,7 +8851,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0315",
@@ -7937,7 +8879,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0316",
@@ -7962,7 +8907,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0317",
@@ -7987,7 +8935,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0318",
@@ -8012,7 +8963,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0319",
@@ -8037,7 +8991,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0320",
@@ -8062,7 +9019,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0321",
@@ -8087,7 +9047,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0322",
@@ -8112,7 +9075,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0323",
@@ -8137,7 +9103,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0324",
@@ -8162,7 +9131,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0325",
@@ -8187,7 +9159,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0326",
@@ -8212,7 +9187,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0327",
@@ -8237,7 +9215,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0328",
@@ -8262,7 +9243,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0329",
@@ -8287,7 +9271,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0330",
@@ -8312,7 +9299,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0331",
@@ -8337,7 +9327,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0332",
@@ -8362,7 +9355,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0333",
@@ -8387,7 +9383,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0334",
@@ -8412,7 +9411,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0335",
@@ -8437,7 +9439,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0336",
@@ -8462,7 +9467,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0337",
@@ -8487,7 +9495,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0338",
@@ -8512,7 +9523,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0339",
@@ -8537,7 +9551,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0340",
@@ -8562,7 +9579,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0341",
@@ -8587,7 +9607,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0342",
@@ -8612,7 +9635,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0343",
@@ -8637,7 +9663,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0344",
@@ -8662,7 +9691,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0345",
@@ -8687,7 +9719,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0346",
@@ -8712,7 +9747,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0347",
@@ -8737,7 +9775,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0348",
@@ -8762,7 +9803,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0349",
@@ -8787,7 +9831,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0350",
@@ -8812,7 +9859,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0351",
@@ -8837,7 +9887,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0352",
@@ -8864,7 +9917,10 @@
   "review": "AWAITING",
   "notes": "Board printed A01.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:07:58Z"
+  "updatedAt": "2026-12-23T06:07:58Z",
+  "boardMarking": "A01",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0353",
@@ -8892,7 +9948,10 @@
   "review": "NONE",
   "notes": "Listings show a USB-C board, but this phone is understood to use micro-USB. Confirm the port on the stocked part.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0354",
@@ -8919,7 +9978,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0355",
@@ -8947,7 +10009,10 @@
   "review": "AWAITING",
   "notes": "Same board on two sellers; EU version.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:07:59Z"
+  "updatedAt": "2026-12-23T06:07:59Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0356",
@@ -8974,7 +10039,10 @@
   "review": "AWAITING",
   "notes": "Same layout on a second listing.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:01Z"
+  "updatedAt": "2026-12-23T06:08:01Z",
+  "boardMarking": "",
+  "port": "MICRO-USB",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0357",
@@ -9002,7 +10070,10 @@
   "review": "AWAITING",
   "notes": "Same board on two sellers; printed 96616_2_11 REV1.0.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:02Z"
+  "updatedAt": "2026-12-23T06:08:02Z",
+  "boardMarking": "96616_2_11 REV1.0",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0358",
@@ -9029,7 +10100,10 @@
   "review": "AWAITING",
   "notes": "Board printed SM-A047_0.3B.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:07:56Z"
+  "updatedAt": "2026-12-23T06:07:56Z",
+  "boardMarking": "SM-A047_0.3B",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0359",
@@ -9057,7 +10131,10 @@
   "review": "AWAITING",
   "notes": "Printed 96818_2_12 REV1.0.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:04Z"
+  "updatedAt": "2026-12-23T06:08:04Z",
+  "boardMarking": "96818_2_12 REV1.0",
+  "port": "USB-C",
+  "portSource": "phonebunch.com specs"
  },
  {
   "ref": "BRD-0360",
@@ -9084,7 +10161,10 @@
   "review": "AWAITING",
   "notes": "Listing names SM-A057.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:05Z"
+  "updatedAt": "2026-12-23T06:08:05Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "phonebunch.com specs"
  },
  {
   "ref": "BRD-0361",
@@ -9112,7 +10192,10 @@
   "review": "AWAITING",
   "notes": "Same board on two sellers.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:50Z"
+  "updatedAt": "2026-12-23T22:41:50Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "phonebunch.com specs"
  },
  {
   "ref": "BRD-0362",
@@ -9139,7 +10222,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed SM-A105F SUB 0.2.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0363",
@@ -9167,7 +10253,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Second listing not yet checked for a watermark.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0364",
@@ -9194,7 +10283,10 @@
   "review": "AWAITING",
   "notes": "Board printed A12_02C. Low-resolution reference (500px).",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:52Z"
+  "updatedAt": "2026-12-23T22:41:52Z",
+  "boardMarking": "A12_02C",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0365",
@@ -9221,7 +10313,10 @@
   "review": "AWAITING",
   "notes": "Board printed A135F.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:53Z"
+  "updatedAt": "2026-12-23T22:41:53Z",
+  "boardMarking": "A135F",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0366",
@@ -9246,7 +10341,10 @@
   "review": "NONE",
   "notes": "CSV also lists A146B (BRD-0367), which is an A14 5G version. Confirm which version this row is (possibly SM-A146P), or whether it is a duplicate.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0367",
@@ -9274,7 +10372,10 @@
   "review": "AWAITING",
   "notes": "Board printed A146B/M146B_04A.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:07Z"
+  "updatedAt": "2026-12-23T06:08:07Z",
+  "boardMarking": "A146B/M146B_04A",
+  "port": "USB-C",
+  "portSource": "phonearena.com specs"
  },
  {
   "ref": "BRD-0368",
@@ -9301,7 +10402,10 @@
   "review": "AWAITING",
   "notes": "Board printed A16_LTE_03A.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T06:07:55Z"
+  "updatedAt": "2026-12-23T06:07:55Z",
+  "boardMarking": "A16_LTE_03A",
+  "port": "USB-C",
+  "portSource": "https://www.samsung.com/uk/smartphones/galaxy-a/galaxy-a16-black-128gb-sm-a165fzkbeub/"
  },
  {
   "ref": "BRD-0369",
@@ -9328,7 +10432,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed SM-A205F_R04.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0370",
@@ -9355,7 +10462,10 @@
   "review": "AWAITING",
   "notes": "Board printed SM-A202F_K/A102U.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:55Z"
+  "updatedAt": "2026-12-23T22:41:55Z",
+  "boardMarking": "SM-A202F_K/A102U",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0371",
@@ -9383,7 +10493,10 @@
   "review": "NONE",
   "notes": "Sold in several incompatible board versions (M12 and others). Confirm the version printed on the stocked part.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0372",
@@ -9411,7 +10524,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Second listing not yet checked for a watermark.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T05:53:21Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0373",
@@ -9438,7 +10554,10 @@
   "review": "AWAITING",
   "notes": "Board printed A225F 01.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:57Z"
+  "updatedAt": "2026-12-23T22:41:57Z",
+  "boardMarking": "A225F_01",
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/samsung_galaxy_a22-10948.php"
  },
  {
   "ref": "BRD-0374",
@@ -9466,7 +10585,10 @@
   "review": "AWAITING",
   "notes": "Same board on two sellers.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:41:58Z"
+  "updatedAt": "2026-12-23T22:41:58Z",
+  "boardMarking": "",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0375",
@@ -9494,7 +10616,10 @@
   "review": "AWAITING",
   "notes": "Board printed A245F.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:42:00Z"
+  "updatedAt": "2026-12-23T22:42:00Z",
+  "boardMarking": "A245F",
+  "port": "USB-C",
+  "portSource": "https://en.wikipedia.org/wiki/Samsung_Galaxy_A24"
  },
  {
   "ref": "BRD-0376",
@@ -9522,7 +10647,10 @@
   "review": "AWAITING",
   "notes": "Board printed SM-A305F SUB R02A.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:42:01Z"
+  "updatedAt": "2026-12-23T22:42:01Z",
+  "boardMarking": "SM-A305F SUB R02A",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0377",
@@ -9549,7 +10677,10 @@
   "review": "AWAITING",
   "notes": "Board printed SM-A307 02B; Samsung part GH96-12857A.",
   "attempts": 1,
-  "updatedAt": "2026-12-23T22:42:03Z"
+  "updatedAt": "2026-12-23T22:42:03Z",
+  "boardMarking": "SM-A307 02B",
+  "port": "USB-C",
+  "portSource": "gsmarena.com specs"
  },
  {
   "ref": "BRD-0378",
@@ -9576,7 +10707,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed SM-A315 02D.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0379",
@@ -9603,7 +10737,10 @@
   "review": "NONE",
   "notes": "Board printed A325F_02A.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0380",
@@ -9628,7 +10765,10 @@
   "review": "NONE",
   "notes": "Only the A40 (SM-A405F), a different phone, was found.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0381",
@@ -9655,7 +10795,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A515F/FT_SUB_04A.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0382",
@@ -9682,7 +10825,10 @@
   "review": "NONE",
   "notes": "CSV says K1; the listings found are the K2 version. Need a K1 photo.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0383",
@@ -9709,7 +10855,10 @@
   "review": "NONE",
   "notes": "Board printed A536_R04B.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0384",
@@ -9737,7 +10886,10 @@
   "review": "NONE",
   "notes": "Same board on two sellers.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0385",
@@ -9764,7 +10916,10 @@
   "review": "NONE",
   "notes": "Board printed SM-A705FN SUB 04.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0386",
@@ -9791,7 +10946,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A715F 04.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0387",
@@ -9818,7 +10976,10 @@
   "review": "NONE",
   "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A725F.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0388",
@@ -9846,7 +11007,10 @@
   "review": "NONE",
   "notes": "Same board as a second listing printed SM-M205F SUB 0.4B. Use the parts4repair photo (no watermark).",
   "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "updatedAt": "2026-12-23T06:09:31Z",
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0389",
@@ -9871,7 +11035,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0390",
@@ -9896,7 +11063,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0391",
@@ -9921,7 +11091,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0392",
@@ -9946,7 +11119,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0393",
@@ -9971,7 +11147,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0394",
@@ -9996,7 +11175,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0395",
@@ -10021,7 +11203,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0396",
@@ -10046,7 +11231,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0397",
@@ -10071,7 +11259,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0398",
@@ -10096,7 +11287,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0399",
@@ -10121,7 +11315,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0400",
@@ -10146,7 +11343,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0401",
@@ -10171,7 +11371,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0402",
@@ -10196,7 +11399,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0403",
@@ -10221,7 +11427,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0404",
@@ -10246,7 +11455,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0405",
@@ -10271,7 +11483,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0406",
@@ -10296,7 +11511,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0407",
@@ -10321,7 +11539,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0408",
@@ -10346,7 +11567,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0409",
@@ -10371,7 +11595,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0410",
@@ -10396,7 +11623,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0411",
@@ -10421,7 +11651,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0412",
@@ -10446,7 +11679,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0413",
@@ -10471,7 +11707,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0414",
@@ -10496,7 +11735,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0415",
@@ -10521,7 +11763,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0416",
@@ -10546,7 +11791,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0417",
@@ -10571,7 +11819,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0418",
@@ -10596,7 +11847,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0419",
@@ -10621,7 +11875,10 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  },
  {
   "ref": "BRD-0420",
@@ -10646,6 +11903,9 @@
   "review": "NONE",
   "notes": "",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": null,
+  "boardMarking": "",
+  "port": "",
+  "portSource": ""
  }
 ]
