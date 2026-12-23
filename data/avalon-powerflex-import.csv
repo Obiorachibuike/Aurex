@@ -1,29 +1,29 @@
 name,sku,category,brand,retailPrice,stock,status,compatibleDevices,description,imageUrl
-BA2 Power Flex Cable,AVL-PWR-CY-BA2,Power Flex Cables,CY,180,0,ACTIVE,BA2,BA2 Power Flex Cable,
-BB2 Power Flex Cable,AVL-PWR-CY-BB2,Power Flex Cables,CY,200,0,ACTIVE,BB2,BB2 Power Flex Cable,
-BC1 Power Flex Cable,AVL-PWR-CY-BC1,Power Flex Cables,CY,180,0,ACTIVE,BC1,BC1 Power Flex Cable,
-BC3 Power Flex Cable,AVL-PWR-CY-BC3,Power Flex Cables,CY,180,0,ACTIVE,BC3,BC3 Power Flex Cable,
-BD2 Power Flex Cable,AVL-PWR-CY-BD2,Power Flex Cables,CY,150,0,ACTIVE,BD2,BD2 Power Flex Cable,
-BD3 Power Flex Cable,AVL-PWR-CY-BD3,Power Flex Cables,CY,200,0,ACTIVE,BD3,BD3 Power Flex Cable,
-BE6 Power Flex Cable,AVL-PWR-CY-BE6,Power Flex Cables,CY,170,0,ACTIVE,BE6,BE6 Power Flex Cable,
-BE7 Power Flex Cable,AVL-PWR-CY-BE7,Power Flex Cables,CY,180,0,ACTIVE,BE7,BE7 Power Flex Cable,
-BF7 Power Flex Cable,AVL-PWR-CY-BF7,Power Flex Cables,CY,150,0,ACTIVE,BF7,BF7 Power Flex Cable,
-CA7 Power Flex Cable,AVL-PWR-CY-CA7,Power Flex Cables,CY,250,0,ACTIVE,CA7,CA7 Power Flex Cable,
-CC6 Power Flex Cable,AVL-PWR-CY-CC6,Power Flex Cables,CY,180,0,ACTIVE,CC6,CC6 Power Flex Cable,
-CC9 Power Flex Cable,AVL-PWR-CY-CC9,Power Flex Cables,CY,230,0,ACTIVE,CC9,CC9 Power Flex Cable,
-CE8 Power Flex Cable,AVL-PWR-CY-CE8,Power Flex Cables,CY,240,0,ACTIVE,CE8,CE8 Power Flex Cable,
-CE9 Power Flex Cable,AVL-PWR-CY-CE9,Power Flex Cables,CY,200,0,ACTIVE,CE9,CE9 Power Flex Cable,
-CH6I Power Flex Cable,AVL-PWR-CY-CH6I,Power Flex Cables,CY,240,0,ACTIVE,CH6I,CH6I Power Flex Cable,
-CH9 Power Flex Cable,AVL-PWR-CY-CH9,Power Flex Cables,CY,240,0,ACTIVE,CH9,CH9 Power Flex Cable,
-CI6N Power Flex Cable,AVL-PWR-CY-CI6N,Power Flex Cables,CY,250,0,ACTIVE,CI6N,CI6N Power Flex Cable,
-CK6N Power Flex Cable,AVL-PWR-CY-CK6N,Power Flex Cables,CY,200,0,ACTIVE,CK6N,CK6N Power Flex Cable,
+BA2 Power Flex Cable,AVL-PWR-CY-BA2,Power Flex Cables,CY,180,0,ACTIVE,BA2,BA2 Power Flex Cable,/products/AVL-PWR-CY-BA2/view-1-full-front.png
+BB2 Power Flex Cable,AVL-PWR-CY-BB2,Power Flex Cables,CY,200,0,ACTIVE,BB2,BB2 Power Flex Cable,/products/AVL-PWR-CY-BB2/view-1-full-front.png
+BC1 Power Flex Cable,AVL-PWR-CY-BC1,Power Flex Cables,CY,180,0,ACTIVE,BC1,BC1 Power Flex Cable,/products/AVL-PWR-CY-BC1/view-1-full-front.png
+BC3 Power Flex Cable,AVL-PWR-CY-BC3,Power Flex Cables,CY,180,0,ACTIVE,BC3,BC3 Power Flex Cable,/products/AVL-PWR-CY-BC3/view-1-full-front.png
+BD2 Power Flex Cable,AVL-PWR-CY-BD2,Power Flex Cables,CY,150,0,ACTIVE,BD2,BD2 Power Flex Cable,/products/AVL-PWR-CY-BD2/view-1-full-front.png
+BD3 Power Flex Cable,AVL-PWR-CY-BD3,Power Flex Cables,CY,200,0,ACTIVE,BD3,BD3 Power Flex Cable,/products/AVL-PWR-CY-BD3/view-1-full-front.png
+BE6 Power Flex Cable,AVL-PWR-CY-BE6,Power Flex Cables,CY,170,0,ACTIVE,BE6,BE6 Power Flex Cable,/products/AVL-PWR-CY-BE6/view-1-full-front.png
+BE7 Power Flex Cable,AVL-PWR-CY-BE7,Power Flex Cables,CY,180,0,ACTIVE,BE7,BE7 Power Flex Cable,/products/AVL-PWR-CY-BE7/view-1-full-front.png
+BF7 Power Flex Cable,AVL-PWR-CY-BF7,Power Flex Cables,CY,150,0,ACTIVE,BF7,BF7 Power Flex Cable,/products/AVL-PWR-CY-BF7/view-1-full-front.png
+CA7 Power Flex Cable,AVL-PWR-CY-CA7,Power Flex Cables,CY,250,0,ACTIVE,CA7,CA7 Power Flex Cable,/products/AVL-PWR-CY-CA7/view-1-full-front.png
+CC6 Power Flex Cable,AVL-PWR-CY-CC6,Power Flex Cables,CY,180,0,ACTIVE,CC6,CC6 Power Flex Cable,/products/AVL-PWR-CY-CC6/view-1-full-front.png
+CC9 Power Flex Cable,AVL-PWR-CY-CC9,Power Flex Cables,CY,230,0,ACTIVE,CC9,CC9 Power Flex Cable,/products/AVL-PWR-CY-CC9/view-1-full-front.png
+CE8 Power Flex Cable,AVL-PWR-CY-CE8,Power Flex Cables,CY,240,0,ACTIVE,CE8,CE8 Power Flex Cable,/products/AVL-PWR-CY-CE8/view-1-full-front.png
+CE9 Power Flex Cable,AVL-PWR-CY-CE9,Power Flex Cables,CY,200,0,ACTIVE,CE9,CE9 Power Flex Cable,/products/AVL-PWR-CY-CE9/view-1-full-front.png
+CH6I Power Flex Cable,AVL-PWR-CY-CH6I,Power Flex Cables,CY,240,0,ACTIVE,CH6I,CH6I Power Flex Cable,/products/AVL-PWR-CY-CH6I/view-1-full-front.png
+CH9 Power Flex Cable,AVL-PWR-CY-CH9,Power Flex Cables,CY,240,0,ACTIVE,CH9,CH9 Power Flex Cable,/products/AVL-PWR-CY-CH9/view-1-full-front.png
+CI6N Power Flex Cable,AVL-PWR-CY-CI6N,Power Flex Cables,CY,250,0,ACTIVE,CI6N,CI6N Power Flex Cable,/products/AVL-PWR-CY-CI6N/view-1-full-front.png
+CK6N Power Flex Cable,AVL-PWR-CY-CK6N,Power Flex Cables,CY,200,0,ACTIVE,CK6N,CK6N Power Flex Cable,/products/AVL-PWR-CY-CK6N/view-1-full-front.png
 CM5 Power Flex Cable,AVL-PWR-CY-CM5,Power Flex Cables,CY,200,0,ACTIVE,CM5,CM5 Power Flex Cable,/products/AVL-PWR-CY-CM5/view-1-full-front.png
 CM7 Power Flex Cable,AVL-PWR-CY-CM7,Power Flex Cables,CY,240,0,ACTIVE,CM7,CM7 Power Flex Cable,/products/AVL-PWR-CY-CM7/view-1-full-front.png
 CM8 Power Flex Cable,AVL-PWR-CY-CM8,Power Flex Cables,CY,230,0,ACTIVE,CM8,CM8 Power Flex Cable,/products/AVL-PWR-CY-CM8/view-1-full-front.png
 CN7C-5G Power Flex Cable,AVL-PWR-CY-CN7C-5G,Power Flex Cables,CY,200,0,ACTIVE,CN7C-5G,CN7C-5G Power Flex Cable | 5G,/products/AVL-PWR-CY-CN7C-5G/view-1-full-front.png
 HONOR 8 Power Flex Cable,AVL-PWR-CY-HONOR-8,Power Flex Cables,CY,180,0,ACTIVE,HONOR 8,HONOR 8 Power Flex Cable,/products/AVL-PWR-CY-HONOR-8/view-1-full-front.png
-HW CW6A Power Flex Cable,AVL-PWR-CY-HW-CW6A,Power Flex Cables,CY,200,0,ACTIVE,HW CW6A,HW CW6A Power Flex Cable,
-HW CX7S Power Flex Cable,AVL-PWR-CY-HW-CX7S,Power Flex Cables,CY,180,0,ACTIVE,HW CX7S,HW CX7S Power Flex Cable,
+HW CW6A Power Flex Cable,AVL-PWR-CY-HW-CW6A,Power Flex Cables,CY,200,0,ACTIVE,HW CW6A,HW CW6A Power Flex Cable,/products/AVL-PWR-CY-HW-CW6A/view-1-full-front.png
+HW CX7S Power Flex Cable,AVL-PWR-CY-HW-CX7S,Power Flex Cables,CY,180,0,ACTIVE,HW CX7S,HW CX7S Power Flex Cable,/products/AVL-PWR-CY-HW-CX7S/view-1-full-front.png
 ITEL A06 Power Flex Cable,AVL-PWR-CY-ITEL-A06,Power Flex Cables,CY,190,0,ACTIVE,ITEL A06,ITEL A06 Power Flex Cable,
 ITEL A100C Power Flex Cable,AVL-PWR-CY-ITEL-A100C,Power Flex Cables,CY,200,0,ACTIVE,ITEL A100C,ITEL A100C Power Flex Cable,
 Itel A200 Power Flex Cable,AVL-PWR-CY-ITEL-A200,Power Flex Cables,CY,200,0,ACTIVE,Itel A200,Itel A200 Power Flex Cable,
@@ -335,11 +335,11 @@ VIVO Y93 Power Flex Cable,AVL-PWR-VO-VIVO-Y93,Power Flex Cables,Vivo,200,0,ACTIV
 VIVO Y95 Power Flex Cable,AVL-PWR-VO-VIVO-Y95,Power Flex Cables,Vivo,220,0,ACTIVE,VIVO Y95,VIVO Y95 Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-VIVO-Y95/view-1-full-front.png
 VIVO Y9S Power Flex Cable,AVL-PWR-VO-VIVO-Y9S,Power Flex Cables,Vivo,250,0,ACTIVE,VIVO Y9S,VIVO Y9S Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-VIVO-Y9S/view-1-full-front.png
 X21(X21UD) Power Flex Cable,AVL-PWR-VO-X21-X21UD,Power Flex Cables,Vivo,230,0,ACTIVE,X21(X21UD),X21(X21UD) Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-X21-X21UD/view-1-full-front.png
-X6532 Power Flex Cable,AVL-PWR-VO-X6532,Power Flex Cables,Vivo,250,0,ACTIVE,X6532,X6532 Power Flex Cable | Brand: Vivo,
-X6710 Power Flex Cable,AVL-PWR-VO-X6710,Power Flex Cables,Vivo,220,0,ACTIVE,X6710,X6710 Power Flex Cable | Brand: Vivo,
-X6812B Power Flex Cable,AVL-PWR-VO-X6812B,Power Flex Cables,Vivo,200,0,ACTIVE,X6812B,X6812B Power Flex Cable | Brand: Vivo,
-X6831(HOT30) Power Flex Cable,AVL-PWR-VO-X6831-HOT30,Power Flex Cables,Vivo,220,0,ACTIVE,X6831(HOT30),X6831(HOT30) Power Flex Cable | Brand: Vivo,
-Y51 Power Flex Cable,AVL-PWR-VO-Y51,Power Flex Cables,Vivo,220,0,ACTIVE,Y51,Y51 Power Flex Cable | Brand: Vivo,
-Y52S 5G Power Flex Cable,AVL-PWR-VO-Y52S-5G,Power Flex Cables,Vivo,200,0,ACTIVE,Y52S 5G,Y52S 5G Power Flex Cable | Brand: Vivo | 5G,
-Y53S 5G Power Flex Cable,AVL-PWR-VO-Y53S-5G,Power Flex Cables,Vivo,200,0,ACTIVE,Y53S 5G,Y53S 5G Power Flex Cable | Brand: Vivo | 5G,
+X6532 Power Flex Cable,AVL-PWR-VO-X6532,Power Flex Cables,Vivo,250,0,ACTIVE,X6532,X6532 Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-X6532/view-1-full-front.png
+X6710 Power Flex Cable,AVL-PWR-VO-X6710,Power Flex Cables,Vivo,220,0,ACTIVE,X6710,X6710 Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-X6710/view-1-full-front.png
+X6812B Power Flex Cable,AVL-PWR-VO-X6812B,Power Flex Cables,Vivo,200,0,ACTIVE,X6812B,X6812B Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-X6812B/view-1-full-front.png
+X6831(HOT30) Power Flex Cable,AVL-PWR-VO-X6831-HOT30,Power Flex Cables,Vivo,220,0,ACTIVE,X6831(HOT30),X6831(HOT30) Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-X6831-HOT30/view-1-full-front.png
+Y51 Power Flex Cable,AVL-PWR-VO-Y51,Power Flex Cables,Vivo,220,0,ACTIVE,Y51,Y51 Power Flex Cable | Brand: Vivo,/products/AVL-PWR-VO-Y51/view-1-full-front.png
+Y52S 5G Power Flex Cable,AVL-PWR-VO-Y52S-5G,Power Flex Cables,Vivo,200,0,ACTIVE,Y52S 5G,Y52S 5G Power Flex Cable | Brand: Vivo | 5G,/products/AVL-PWR-VO-Y52S-5G/view-1-full-front.png
+Y53S 5G Power Flex Cable,AVL-PWR-VO-Y53S-5G,Power Flex Cables,Vivo,200,0,ACTIVE,Y53S 5G,Y53S 5G Power Flex Cable | Brand: Vivo | 5G,/products/AVL-PWR-VO-Y53S-5G/view-1-full-front.png
 9 Power Flex Cable,AVL-PWR-XM-9,Power Flex Cables,Xiaomi,220,0,ACTIVE,9,9 Power Flex Cable | Brand: Xiaomi,
