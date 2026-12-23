@@ -27,5 +27,6 @@ python3 scripts/board-catalogue/catalogue.py serve 8090  # review page; no login
               "sourceUrls": ["https://..."], "notes": ""}}
 ```
 
-The logo asset was extracted from existing product images. To use the official file, replace
-`data/board-catalogue/assets/avalon-logo-gold.png` and run `relayout`.
+The logo is cut from the official artwork with `extract_logo.py ARTWORK data/board-catalogue/assets/avalon-logo-gold.png`.
+Run `relayout` after replacing it.
+

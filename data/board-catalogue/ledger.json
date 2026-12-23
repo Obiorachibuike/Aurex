@@ -6963,14 +6963,17 @@
   "category": "Charging Boards",
   "file": "S-A10S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A10s (SM-A107F)",
+  "sourceUrls": [
+   "https://ebay.com/itm/125968204280",
+   "https://gozyla.com/en/galaxy-a10s/10032-charging-port-board-for-samsung-galaxy-a10s-sm-a107-m16-us-version-6922175397393.html"
+  ],
+  "verification": "UNCERTAIN",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Sold in M15 and M16 board versions. Confirm the version printed on the stocked part.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0279",
@@ -8818,11 +8821,11 @@
    "https://www.sunsky-online.com/p/SPA1640/Ladeanschlussplatine-f%C3%BCr-Samsung-Galaxy-A01.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Board printed A01. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board printed A01.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:07:58Z"
  },
  {
   "ref": "BRD-0353",
@@ -8901,11 +8904,11 @@
    "https://gozyla.com/en/galaxy-a02s/10380-original-charging-port-board-for-samsung-galaxy-a02s-sm-a025f-eu-6922520664538.html"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Same board on two sellers; EU version. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Same board on two sellers; EU version.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:07:59Z"
  },
  {
   "ref": "BRD-0356",
@@ -8928,11 +8931,11 @@
    "https://www.sunsky-online.com/p/SPA3671/For-Samsung-Galaxy-A03-Core-SM-A032-Original-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Same layout on a second listing. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Same layout on a second listing.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:08:01Z"
  },
  {
   "ref": "BRD-0357",
@@ -8956,11 +8959,11 @@
    "https://phonexperts.ng/product/for-samsung-galaxy-a04-sm-a045f-original-charging-port-board/"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Same board on two sellers; printed 96616_2_11 REV1.0. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Same board on two sellers; printed 96616_2_11 REV1.0.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:08:02Z"
  },
  {
   "ref": "BRD-0358",
@@ -8983,11 +8986,11 @@
    "https://www.sunsky-online.com/p/SPA3496/For-Samsung-Galaxy-A04s-SM-A047F-Original-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Board printed SM-A047_0.3B. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board printed SM-A047_0.3B.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:07:56Z"
  },
  {
   "ref": "BRD-0359",
@@ -9011,11 +9014,11 @@
    "https://www.sunsky-online.com/p/EDA005292106/For-Samsung-Galaxy-A05-SM-A055F-OEM-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Printed 96818_2_12 REV1.0. | Image request declined by the generator's content filter; retry with this unwatermarked reference.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:22Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Printed 96818_2_12 REV1.0.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:08:04Z"
  },
  {
   "ref": "BRD-0360",
@@ -9038,11 +9041,11 @@
    "https://www.sunsky-online.com/p/SPA5572/For-Samsung-Galaxy-A05s-SM-A057-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Listing names SM-A057.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:08:05Z"
  },
  {
   "ref": "BRD-0361",
@@ -9066,11 +9069,11 @@
    "https://therepairplus.com/products/charging-port-compatible-with-samsung-galaxy-a06-sm-a065f-pcb-board"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
+  "generation": "FAILED",
   "review": "NONE",
-  "notes": "Same board on two sellers.",
+  "notes": "Same board on two sellers. | Render rejected: QR code removed and printed marking changed. Retry.",
   "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "updatedAt": "2026-12-23T06:08:07Z"
  },
  {
   "ref": "BRD-0362",
@@ -9228,11 +9231,11 @@
    "https://www.sunsky-online.com/p/SPA3585/For-Samsung-Galaxy-A14-5G-SM-A146B-Original-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A146B/M146B_04A.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:08:07Z"
  },
  {
   "ref": "BRD-0368",
@@ -9255,11 +9258,11 @@
    "https://www.sunsky-online.com/p/EDA006129324/For-Samsung-Galaxy-A16-4G-SM-A165F-Original-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A16_LTE_03A.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T06:07:55Z"
  },
  {
   "ref": "BRD-0369",
@@ -9470,14 +9473,17 @@
   "category": "Charging Boards",
   "file": "S-A30-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A30 (SM-A305F)",
+  "sourceUrls": [
+   "https://amazon.com/clp/B08FYDPHXR",
+   "https://gozyla.com/en/galaxy-a30/277-charging-port-board-for-samsung-galaxy-a30-sm-a305f.html"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Board printed SM-A305F SUB R02A.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0377",
@@ -9495,14 +9501,16 @@
   "category": "Charging Boards",
   "file": "S-A30S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A30s (SM-A307F)",
+  "sourceUrls": [
+   "https://mpsmobile.de/en/samsung-charging-port-flex-sm-a307f-galaxy-a30s-gh96-12857a-p-0789E62EFCA2"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Board printed SM-A307 02B; Samsung part GH96-12857A.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0378",
@@ -9520,14 +9528,16 @@
   "category": "Charging Boards",
   "file": "S-A31-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A31 (SM-A315F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPA0208/For-Samsung-Galaxy-A31-SM-A315F-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed SM-A315 02D.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0379",
@@ -9545,14 +9555,16 @@
   "category": "Charging Boards",
   "file": "S-A32-4G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A32 4G (SM-A325F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA005031702/For-Samsung-Galaxy-A32-4G-SM-A325-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Board printed A325F_02A.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0380",
@@ -9570,14 +9582,14 @@
   "category": "Charging Boards",
   "file": "S-A40S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
+  "identifiedAs": "Samsung Galaxy A40s (SM-A407F)",
   "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "verification": "UNCERTAIN",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Only the A40 (SM-A405F), a different phone, was found.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0381",
@@ -9595,14 +9607,16 @@
   "category": "Charging Boards",
   "file": "S-A51-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A51 (SM-A515F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPA1404/For-Galaxy-A51-SM-A515F-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A515F/FT_SUB_04A.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0382",
@@ -9620,14 +9634,16 @@
   "category": "Charging Boards",
   "file": "S-A52S-K1-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A52s 5G, K1 version",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA004244002/For-Samsung-Galaxy-A52s-5G-SM-A528B-K2-Edition-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "UNCERTAIN",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "CSV says K1; the listings found are the K2 version. Need a K1 photo.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0383",
@@ -9645,14 +9661,16 @@
   "category": "Charging Boards",
   "file": "S-A53-5G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A53 5G (SM-A536B)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA003594103/For-Samsung-Galaxy-A53-5G-SM-A536B-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Board printed A536_R04B.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0384",
@@ -9670,14 +9688,17 @@
   "category": "Charging Boards",
   "file": "S-A7-2018-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A7 2018 (SM-A750F)",
+  "sourceUrls": [
+   "https://www.amazon.com/Galaxy-SM-A750F-Charging-Port-Board/dp/B0BWXW4PG9",
+   "https://www.sunsky-online.com/p/SPA1335/For-Galaxy-A7-2018-A750F-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Same board on two sellers.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0385",
@@ -9695,14 +9716,16 @@
   "category": "Charging Boards",
   "file": "S-A70-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A70 (SM-A705F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPA1393/For-Galaxy-A70-SM-A705F-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Board printed SM-A705FN SUB 04.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0386",
@@ -9720,14 +9743,16 @@
   "category": "Charging Boards",
   "file": "S-A71-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A71 (SM-A715F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPA1422/For-Galaxy-A71-SM-A715F-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A715F 04.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0387",
@@ -9745,14 +9770,16 @@
   "category": "Charging Boards",
   "file": "S-A72-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy A72 (SM-A725F)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPA2360/For-Samsung-Galaxy-A72-SM-A725F-Original-Charging-Port-Board.htm"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A725F.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0388",
@@ -9770,14 +9797,17 @@
   "category": "Charging Boards",
   "file": "S-M20-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Samsung Galaxy M20 (SM-M205F)",
+  "sourceUrls": [
+   "https://www.parts4repair.com/samsung-galaxy-m20-m205f-charging-port-pcb-board/",
+   "https://www.sunsky-online.com/p/SPA5685/For-Galaxy-M20-SM-M205F-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Same board as a second listing printed SM-M205F SUB 0.4B. Use the parts4repair photo (no watermark).",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T06:09:31Z"
  },
  {
   "ref": "BRD-0389",

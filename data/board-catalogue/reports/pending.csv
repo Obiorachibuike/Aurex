@@ -262,7 +262,6 @@ BRD-0274,AVL-BRD-OP-REALME-NOTE50,REALME NOTE50 board,OP,,,600,364,Charging Boar
 BRD-0275,AVL-BRD-OP-RENO-2F,RENO 2F board,OP,,,850,339,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0276,AVL-BRD-OP-RENO-3-4G,RENO 3-4G board,OP,4G,,850,340,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0277,AVL-BRD-OP-RMI-3S,RMI 3S board,OP,,,500,379,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0278,AVL-BRD-OP-S-A10S,S-A10S board,OP,,,450,380,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0279,AVL-BRD-RM-BD3,BD3 board,RM,,,500,382,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0280,AVL-BRD-RM-CA7,CA7 board,RM,,,600,385,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0281,AVL-BRD-RM-CC9,CC9 board,RM,,,650,386,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -336,29 +335,19 @@ BRD-0348,AVL-BRD-S-NK-4-2,NK 4.2 board,S,,,450,313,Charging Boards,,,PENDING,NOT
 BRD-0349,AVL-BRD-S-NK-6-1,NK 6.1 board,S,,,600,311,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0350,AVL-BRD-S-NK-7-2,NK 7.2 board,S,,,500,312,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0351,AVL-BRD-S-RMI-NOTE-14-PRO-PLUS,RMI NOTE 14 PRO+ board,S,,,1700,315,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0360,AVL-BRD-S-S-A05S,S-A05S board,S,,,700,10,Charging Boards,Samsung Galaxy A05s (SM-A057F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA5572/For-Samsung-Galaxy-A05s-SM-A057-Charging-Port-Board.htm,Listing names SM-A057.
-BRD-0361,AVL-BRD-S-S-A06,S-A06 board,S,,,600,11,Charging Boards,Samsung Galaxy A06 (SM-A065F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA4431/For-Samsung-Galaxy-A06-SM-A065F-Original-Charging-Port-Board.htm ; https://therepairplus.com/products/charging-port-compatible-with-samsung-galaxy-a06-sm-a065f-pcb-board,Same board on two sellers.
 BRD-0364,AVL-BRD-S-S-A12,S-A12 board,S,,,550,14,Charging Boards,Samsung Galaxy A12 (SM-A125F),,PENDING,VERIFIED,PENDING,NONE,https://www.amazon.com/dp/B08Z469ZMM,Board printed A12_02C. Low-resolution reference (500px).
 BRD-0365,AVL-BRD-S-S-A13-4G,S-A13 4G board,S,4G,,600,15,Charging Boards,Samsung Galaxy A13 4G (SM-A135F),,PENDING,VERIFIED,PENDING,NONE,https://www.walmart.com/ip/17512851009,Board printed A135F.
-BRD-0367,AVL-BRD-S-S-A146B,S-A146B board,S,,,650,412,Charging Boards,Samsung Galaxy A14 5G (SM-A146B),,PENDING,VERIFIED,PENDING,NONE,https://www.amazon.com/Samsung-Galaxy-SM-A146B-Charging-Board/dp/B0BYZ4FG74 ; https://www.sunsky-online.com/p/SPA3585/For-Samsung-Galaxy-A14-5G-SM-A146B-Original-Charging-Port-Board.htm,Board printed A146B/M146B_04A.
-BRD-0368,AVL-BRD-S-S-A16-4G,S-A16 4G board,S,4G,,550,17,Charging Boards,Samsung Galaxy A16 4G (SM-A165F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA006129324/For-Samsung-Galaxy-A16-4G-SM-A165F-Original-Charging-Port-Board.htm,Board printed A16_LTE_03A.
 BRD-0370,AVL-BRD-S-S-A20E,S-A20E board,S,,,650,12,Charging Boards,Samsung Galaxy A20e (SM-A202F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA5025/For-Galaxy-A20e-A202F-Charging-Port-Board.htm,Board printed SM-A202F_K/A102U.
 BRD-0373,AVL-BRD-S-S-A22-4G,S-A22 4G board,S,4G,,600,21,Charging Boards,Samsung Galaxy A22 4G (SM-A225F),,PENDING,VERIFIED,PENDING,NONE,https://phonexperts.ng/product/for-samsung-galaxy-a22-4g-sm-a225f-original-charging-port-board/,Board printed A225F 01.
 BRD-0374,AVL-BRD-S-S-A22-5G,S-A22 5G board,S,5G,,700,22,Charging Boards,Samsung Galaxy A22 5G (SM-A226B),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005031704/For-Samsung-Galaxy-A22-5G-SM-A226B-Original-Charging-Port-Board.htm ; https://www.bobshop.co.za/for-samsung-galaxy-a22-5g-sm-a226b-original-charging-port-board/p/621618925,Same board on two sellers.
 BRD-0375,AVL-BRD-S-S-A24,S-A24 board,S,,,700,23,Charging Boards,Samsung Galaxy A24 (SM-A245F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA3587/For-Samsung-Galaxy-A24-SM-A245-Original-Charging-Port-Board.htm ; https://www.ebay.com/itm/305119445824,Board printed A245F.
-BRD-0376,AVL-BRD-S-S-A30,S-A30 board,S,,,600,24,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0377,AVL-BRD-S-S-A30S,S-A30S board,S,,,650,25,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0378,AVL-BRD-S-S-A31,S-A31 board,S,,,600,26,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0379,AVL-BRD-S-S-A32-4G,S-A32 4G board,S,4G,,600,27,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0380,AVL-BRD-S-S-A40S,S-A40S board,S,,,600,28,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0381,AVL-BRD-S-S-A51,S-A51 board,S,,,900,29,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0382,AVL-BRD-S-S-A52S-K1,S-A52S(K1) board,S,,,6000,30,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0383,AVL-BRD-S-S-A53-5G,S-A53 5G board,S,5G,,1600,31,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0384,AVL-BRD-S-S-A7-2018,S-A7 2018 board,S,,,600,35,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0385,AVL-BRD-S-S-A70,S-A70 board,S,,,2900,32,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0386,AVL-BRD-S-S-A71,S-A71 board,S,,,2800,33,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0387,AVL-BRD-S-S-A72,S-A72 board,S,,,6000,34,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0388,AVL-BRD-S-S-M20,S-M20 board,S,,,500,36,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0376,AVL-BRD-S-S-A30,S-A30 board,S,,,600,24,Charging Boards,Samsung Galaxy A30 (SM-A305F),,PENDING,VERIFIED,PENDING,NONE,https://amazon.com/clp/B08FYDPHXR ; https://gozyla.com/en/galaxy-a30/277-charging-port-board-for-samsung-galaxy-a30-sm-a305f.html,Board printed SM-A305F SUB R02A.
+BRD-0377,AVL-BRD-S-S-A30S,S-A30S board,S,,,650,25,Charging Boards,Samsung Galaxy A30s (SM-A307F),,PENDING,VERIFIED,PENDING,NONE,https://mpsmobile.de/en/samsung-charging-port-flex-sm-a307f-galaxy-a30s-gh96-12857a-p-0789E62EFCA2,Board printed SM-A307 02B; Samsung part GH96-12857A.
+BRD-0379,AVL-BRD-S-S-A32-4G,S-A32 4G board,S,4G,,600,27,Charging Boards,Samsung Galaxy A32 4G (SM-A325F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005031702/For-Samsung-Galaxy-A32-4G-SM-A325-Original-Charging-Port-Board.htm,Board printed A325F_02A.
+BRD-0383,AVL-BRD-S-S-A53-5G,S-A53 5G board,S,5G,,1600,31,Charging Boards,Samsung Galaxy A53 5G (SM-A536B),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA003594103/For-Samsung-Galaxy-A53-5G-SM-A536B-Charging-Port-Board.htm,Board printed A536_R04B.
+BRD-0384,AVL-BRD-S-S-A7-2018,S-A7 2018 board,S,,,600,35,Charging Boards,Samsung Galaxy A7 2018 (SM-A750F),,PENDING,VERIFIED,PENDING,NONE,https://www.amazon.com/Galaxy-SM-A750F-Charging-Port-Board/dp/B0BWXW4PG9 ; https://www.sunsky-online.com/p/SPA1335/For-Galaxy-A7-2018-A750F-Charging-Port-Board.htm,Same board on two sellers.
+BRD-0385,AVL-BRD-S-S-A70,S-A70 board,S,,,2900,32,Charging Boards,Samsung Galaxy A70 (SM-A705F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA1393/For-Galaxy-A70-SM-A705F-Original-Charging-Port-Board.htm,Board printed SM-A705FN SUB 04.
+BRD-0388,AVL-BRD-S-S-M20,S-M20 board,S,,,500,36,Charging Boards,Samsung Galaxy M20 (SM-M205F),,PENDING,VERIFIED,PENDING,NONE,https://www.parts4repair.com/samsung-galaxy-m20-m205f-charging-port-pcb-board/ ; https://www.sunsky-online.com/p/SPA5685/For-Galaxy-M20-SM-M205F-Charging-Port-Board.htm,Same board as a second listing printed SM-M205F SUB 0.4B. Use the parts4repair photo (no watermark).
 BRD-0389,AVL-BRD-S-X6850B,X6850B board,S,,,1500,413,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0390,AVL-BRD-S-X6851-5G,X6851 5G board,S,5G,,3600,308,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0391,AVL-BRD-S-X6852-5G,X6852 5G board,S,5G,,2200,306,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,

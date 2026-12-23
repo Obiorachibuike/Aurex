@@ -31,6 +31,7 @@ RENDERS = DATA / "renders"
 REFS = Path(os.environ.get("BOARD_REFS", "/tmp/w/refs"))  # third-party photos: never committed
 CATEGORY = "Charging Boards"
 SIZE = 1024
+LOGO_W = 150
 GOLD, BLACK = (212, 175, 55), (0, 0, 0)
 
 now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -174,7 +175,9 @@ def compose(r):
     im.paste((60, 60, 60), mask=sh.filter(ImageFilter.GaussianBlur(9)))
     im.paste(part, (x, y), Image.fromarray(((np.asarray(part).min(2) < 254) * 255).astype("uint8")))
     logo = Image.open(DATA / "assets/avalon-logo-gold.png")
-    im.paste(logo, (873, 902), logo)
+    # bottom-right, original proportions, same 32px right / 28px bottom margins as the power-flex images
+    logo = logo.resize((LOGO_W, round(LOGO_W * logo.height / logo.width)), Image.LANCZOS)
+    im.paste(logo, (SIZE - 32 - logo.width, SIZE - 28 - logo.height), logo)
     OUT.mkdir(parents=True, exist_ok=True)
     im.save(OUT / r["file"], quality=90, method=6)
 
