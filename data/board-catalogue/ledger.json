@@ -506,14 +506,16 @@
   "category": "Charging Boards",
   "file": "CE7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Camon 16 (CE7)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA003345222/For-Tecno-Camon-16-CE7-CE7j-CE9h-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listing names CE7; printed H693_1_V1.0.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0021",
@@ -581,14 +583,16 @@
   "category": "Charging Boards",
   "file": "CH6H-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Camon 18 (CH6h)",
+  "sourceUrls": [
+   "https://amazon.in/dp/B0BBCB8RC1"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Photo names CH6h but has arrows drawn over the board. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0024",
@@ -656,14 +660,16 @@
   "category": "Charging Boards",
   "file": "CI6N-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Camon 19 (CI6n)",
+  "sourceUrls": [
+   "https://globaltechparts.co.za/products/techno-camon-19-charging-flex-5"
+  ],
+  "verification": "NO_REFERENCE",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listing names Camon 19 only, not CI6n, and the photo is watermarked. Needs a clean photo.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0027",
@@ -706,14 +712,17 @@
   "category": "Charging Boards",
   "file": "CK6N-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Camon 20 (CK6n)",
+  "sourceUrls": [
+   "https://www.ebay.com/itm/326565170123",
+   "https://phonexperts.ng/product/for-tecno-camon-20-ck6-oem-charging-port-board/"
+  ],
+  "verification": "UNCERTAIN",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listings name CK6, not CK6n, and show two different boards. Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0029",
@@ -2059,14 +2068,16 @@
   "category": "Charging Boards",
   "file": "KG6-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 8 (KG6)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "One listing covers KG6 and KG6k: same board as BRD-0083, reuse its render. Printed F6317_SUB_PCB_1_V1.1.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0083",
@@ -2084,14 +2095,16 @@
   "category": "Charging Boards",
   "file": "KG6K-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 8 (KG6k)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "One listing covers KG6 and KG6k: same board as BRD-0082, reuse its render.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0084",
@@ -2109,14 +2122,16 @@
   "category": "Charging Boards",
   "file": "KG7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 8P (KG7)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA008325234/For-Tecno-Spark-8P-KG7-Charging-Port-Board-with-iC.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Printed H6913_SUB_PCB_1_V1.1.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0085",
@@ -2184,14 +2199,17 @@
   "category": "Charging Boards",
   "file": "KI5K-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 10C (KI5k)",
+  "sourceUrls": [
+   "https://www.ebay.com/itm/226735693647",
+   "https://www.touchlcdhouse.com/products/Tecno-Spark-10C-KI5K-KI5M-OEM-Charging-Port-Board"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Same board on two sellers; printed F065_SUB_PCB_1_V1.1.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0088",
@@ -2209,14 +2227,16 @@
   "category": "Charging Boards",
   "file": "KI7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 10 Pro (KI7)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA008325201/For-Tecno-Spark-10-Pro-KI7-Charging-Port-Board-with-iC.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listing names KI7.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0089",
@@ -2259,14 +2279,16 @@
   "category": "Charging Boards",
   "file": "KJ5-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Spark 20 (KJ5)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA008325206/For-Tecno-Spark-20-KJ5-Charging-Port-Board-with-iC.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listing names KJ5.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0091",
@@ -2584,14 +2606,17 @@
   "category": "Charging Boards",
   "file": "LE7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Tecno Pova 2 (LE7)",
+  "sourceUrls": [
+   "https://www.walmart.com/ip/For-Tecno-Pova-2-LE7-Charging-Port-Board/3140227667",
+   "https://www.sunsky-online.com/p/EDA003345218/For-Tecno-Pova-2-LE7-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Same board on two sellers.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0104",
@@ -3416,11 +3441,11 @@
    "https://www.sunsky-online.com/p/EDA008325028/For-Infinix-Smart-5-X657-Charging-Port-Board-with-iC.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "Printed H6117_1_V1.2; a V1.1 revision also exists. First render rejected: audio jack was redrawn.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Printed H6117_1_V1.2; a V1.1 revision also exists.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:49Z"
  },
  {
   "ref": "BRD-0137",
@@ -3538,14 +3563,16 @@
   "category": "Charging Boards",
   "file": "X662-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Infinix Hot 11 (X662)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA005072010/For-Infinix-Hot-11-X662-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Printed H6913_SUB_PCB 1_V1.1.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0142",
@@ -3563,14 +3590,17 @@
   "category": "Charging Boards",
   "file": "X663-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Infinix Note 11 (X663)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA005072011/For-Infinix-Note-11-X663-OEM-Charging-Port-Board.htm",
+   "https://www.phoneparts.co.za/product/infinix-note-11-x663-charging-port-board-replacement/"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Printed H6915_SUB_1_V1.2; blue factory stamp on the port is in the photo.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0143",
@@ -4088,14 +4118,17 @@
   "category": "Charging Boards",
   "file": "X6816C-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Infinix Hot 12 Play (X6816C)",
+  "sourceUrls": [
+   "https://phonexperts.ng/product/for-infinix-hot-12-play-x6816-oem-charging-port-board/",
+   "https://www.daraz.pk/i491455924.html"
+  ],
+  "verification": "UNCERTAIN",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listings name X6816 and show two different boards. Confirm which one is stocked.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0164",
@@ -4113,14 +4146,17 @@
   "category": "Charging Boards",
   "file": "X682-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Infinix Hot 10 (X682)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA003345216/For-Infinix-Hot-10-X682B-X682C-Charging-Port-Board.htm",
+   "https://www.walmart.com/ip/2182083217"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Listings name the X682B and X682C versions of X682; same outline on both.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0165",
@@ -4338,14 +4374,17 @@
   "category": "Charging Boards",
   "file": "X6831-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
+  "identifiedAs": "Infinix Hot 30 (X6831)",
+  "sourceUrls": [
+   "https://mobspares.com/en-us/products/for-infinix-hot-30-x6831-oem-charging-port-board",
+   "https://phonexperts.ng/product/for-infinix-hot-30-4g-x6831-original-charging-port-board/"
+  ],
+  "verification": "VERIFIED",
   "generation": "PENDING",
   "review": "NONE",
-  "notes": "",
+  "notes": "Same outline on two sellers; one adds rubber sleeves.",
   "attempts": 0,
-  "updatedAt": null
+  "updatedAt": "2026-12-23T22:42:37Z"
  },
  {
   "ref": "BRD-0174",
@@ -9069,11 +9108,11 @@
    "https://therepairplus.com/products/charging-port-compatible-with-samsung-galaxy-a06-sm-a065f-pcb-board"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Same board on two sellers. | Render rejected: QR code removed and printed marking changed. Retry.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T06:08:07Z"
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Same board on two sellers.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:50Z"
  },
  {
   "ref": "BRD-0362",
@@ -9151,11 +9190,11 @@
    "https://www.amazon.com/dp/B08Z469ZMM"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A12_02C. Low-resolution reference (500px).",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:52Z"
  },
  {
   "ref": "BRD-0365",
@@ -9178,11 +9217,11 @@
    "https://www.walmart.com/ip/17512851009"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A135F.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:53Z"
  },
  {
   "ref": "BRD-0366",
@@ -9312,11 +9351,11 @@
    "https://www.sunsky-online.com/p/SPA5025/For-Galaxy-A20e-A202F-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed SM-A202F_K/A102U.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:55Z"
  },
  {
   "ref": "BRD-0371",
@@ -9395,11 +9434,11 @@
    "https://phonexperts.ng/product/for-samsung-galaxy-a22-4g-sm-a225f-original-charging-port-board/"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A225F 01.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:57Z"
  },
  {
   "ref": "BRD-0374",
@@ -9423,11 +9462,11 @@
    "https://www.bobshop.co.za/for-samsung-galaxy-a22-5g-sm-a226b-original-charging-port-board/p/621618925"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Same board on two sellers.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:41:58Z"
  },
  {
   "ref": "BRD-0375",
@@ -9451,11 +9490,11 @@
    "https://www.ebay.com/itm/305119445824"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed A245F.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T05:53:21Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:42:00Z"
  },
  {
   "ref": "BRD-0376",
@@ -9479,11 +9518,11 @@
    "https://gozyla.com/en/galaxy-a30/277-charging-port-board-for-samsung-galaxy-a30-sm-a305f.html"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed SM-A305F SUB R02A.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:42:01Z"
  },
  {
   "ref": "BRD-0377",
@@ -9506,11 +9545,11 @@
    "https://mpsmobile.de/en/samsung-charging-port-flex-sm-a307f-galaxy-a30s-gh96-12857a-p-0789E62EFCA2"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "Board printed SM-A307 02B; Samsung part GH96-12857A.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z"
+  "attempts": 1,
+  "updatedAt": "2026-12-23T22:42:03Z"
  },
  {
   "ref": "BRD-0378",

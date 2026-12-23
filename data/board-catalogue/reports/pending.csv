@@ -6,15 +6,12 @@ BRD-0016,AVL-BRD-CY-BF7,BF7 board,CY,,,650,48,Charging Boards,,,PENDING,NOT_RESE
 BRD-0017,AVL-BRD-CY-BG6,BG6 board,CY,,,600,270,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0018,AVL-BRD-CY-BG7,BG7 board,CY,,,650,238,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0019,AVL-BRD-CY-CC6,CC6 board,CY,,,500,372,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0020,AVL-BRD-CY-CE7,CE7 board,CY,,,700,366,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0020,AVL-BRD-CY-CE7,CE7 board,CY,,,700,366,Charging Boards,Tecno Camon 16 (CE7),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA003345222/For-Tecno-Camon-16-CE7-CE7j-CE9h-Charging-Port-Board.htm,Listing names CE7; printed H693_1_V1.0.
 BRD-0021,AVL-BRD-CY-CE8,CE8 board,CY,,,750,49,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0022,AVL-BRD-CY-CF7,CF7 board,CY,,,500,50,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0023,AVL-BRD-CY-CH6H,CH6H board,CY,,,550,370,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0024,AVL-BRD-CY-CH6I,CH6I board,CY,,,600,409,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0025,AVL-BRD-CY-CH9,CH9 board,CY,,,650,52,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0026,AVL-BRD-CY-CI6N,CI6N board,CY,,,650,53,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0027,AVL-BRD-CY-CI7N,CI7N board,CY,,,550,237,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0028,AVL-BRD-CY-CK6N,CK6N board,CY,,,600,202,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0029,AVL-BRD-CY-CK7N,CK7N board,CY,,,700,207,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0030,AVL-BRD-CY-CK8N,CK8N board,CY,,,700,232,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0031,AVL-BRD-CY-CL6,CL6 board,CY,,,700,250,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -67,15 +64,15 @@ BRD-0077,AVL-BRD-CY-KD6,KD6 board,CY,,,450,272,Charging Boards,,,PENDING,NOT_RES
 BRD-0078,AVL-BRD-CY-KE5,KE5 board,CY,,,550,178,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0079,AVL-BRD-CY-KF6I,KF6I board,CY,,,450,179,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0080,AVL-BRD-CY-KG5,KG5 board,CY,,,500,55,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0082,AVL-BRD-CY-KG6,KG6 board,CY,,,500,191,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0083,AVL-BRD-CY-KG6K,KG6K board,CY,,,550,54,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0084,AVL-BRD-CY-KG7,KG7 board,CY,,,500,275,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0082,AVL-BRD-CY-KG6,KG6 board,CY,,,500,191,Charging Boards,Tecno Spark 8 (KG6),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm,"One listing covers KG6 and KG6k: same board as BRD-0083, reuse its render. Printed F6317_SUB_PCB_1_V1.1."
+BRD-0083,AVL-BRD-CY-KG6K,KG6K board,CY,,,550,54,Charging Boards,Tecno Spark 8 (KG6k),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA004122906/For-Tecno-Spark-8-KG6-KG6k-OEM-Charging-Port-Board.htm,"One listing covers KG6 and KG6k: same board as BRD-0082, reuse its render."
+BRD-0084,AVL-BRD-CY-KG7,KG7 board,CY,,,500,275,Charging Boards,Tecno Spark 8P (KG7),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA008325234/For-Tecno-Spark-8P-KG7-Charging-Port-Board-with-iC.htm,Printed H6913_SUB_PCB_1_V1.1.
 BRD-0085,AVL-BRD-CY-KG8,KG8 board,CY,,,550,78,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0086,AVL-BRD-CY-KH6,KH6 board,CY,,,700,236,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0087,AVL-BRD-CY-KI5K,KI5K board,CY,,,650,214,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0088,AVL-BRD-CY-KI7,KI7 board,CY,,,550,180,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0087,AVL-BRD-CY-KI5K,KI5K board,CY,,,650,214,Charging Boards,Tecno Spark 10C (KI5k),,PENDING,VERIFIED,PENDING,NONE,https://www.ebay.com/itm/226735693647 ; https://www.touchlcdhouse.com/products/Tecno-Spark-10C-KI5K-KI5M-OEM-Charging-Port-Board,Same board on two sellers; printed F065_SUB_PCB_1_V1.1.
+BRD-0088,AVL-BRD-CY-KI7,KI7 board,CY,,,550,180,Charging Boards,Tecno Spark 10 Pro (KI7),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA008325201/For-Tecno-Spark-10-Pro-KI7-Charging-Port-Board-with-iC.htm,Listing names KI7.
 BRD-0089,AVL-BRD-CY-KI8-5G,KI8 5G board,CY,5G,,850,206,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0090,AVL-BRD-CY-KJ5,KJ5 board,CY,,,1000,274,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0090,AVL-BRD-CY-KJ5,KJ5 board,CY,,,1000,274,Charging Boards,Tecno Spark 20 (KJ5),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA008325206/For-Tecno-Spark-20-KJ5-Charging-Port-Board-with-iC.htm,Listing names KJ5.
 BRD-0091,AVL-BRD-CY-KL4,KL4 board,CY,,,1100,58,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0092,AVL-BRD-CY-KL5,KL5 board,CY,,,1000,261,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0093,AVL-BRD-CY-KL6,KL6 board,CY,,,1400,267,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -88,7 +85,7 @@ BRD-0099,AVL-BRD-CY-LC6,LC6 board,CY,,,700,276,Charging Boards,,,PENDING,NOT_RES
 BRD-0100,AVL-BRD-CY-LC7,LC7 board,CY,,,650,61,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0101,AVL-BRD-CY-LD7,LD7 board,CY,,,500,222,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0102,AVL-BRD-CY-LE6J-5G,LE6J 5G board,CY,5G,,550,221,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0103,AVL-BRD-CY-LE7,LE7 board,CY,,,500,241,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0103,AVL-BRD-CY-LE7,LE7 board,CY,,,500,241,Charging Boards,Tecno Pova 2 (LE7),,PENDING,VERIFIED,PENDING,NONE,https://www.walmart.com/ip/For-Tecno-Pova-2-LE7-Charging-Port-Board/3140227667 ; https://www.sunsky-online.com/p/EDA003345218/For-Tecno-Pova-2-LE7-Charging-Port-Board.htm,Same board on two sellers.
 BRD-0104,AVL-BRD-CY-LF7,LF7 board,CY,,,650,204,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0105,AVL-BRD-CY-LI6,LI6 board,CY,,,600,254,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0106,AVL-BRD-CY-LI7,LI7 board,CY,,,650,251,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -120,13 +117,12 @@ BRD-0132,AVL-BRD-CY-X653,X653 board,CY,,,550,69,Charging Boards,,,PENDING,NOT_RE
 BRD-0133,AVL-BRD-CY-X6531,X6531 board,CY,,,1150,265,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0134,AVL-BRD-CY-X653C,X653C board,CY,,,650,186,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0135,AVL-BRD-CY-X656,X656 board,CY,,,550,70,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0136,AVL-BRD-CY-X657,X657 board,CY,,,550,71,Charging Boards,Infinix Smart 5 (X657),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA008325028/For-Infinix-Smart-5-X657-Charging-Port-Board-with-iC.htm,Printed H6117_1_V1.2; a V1.1 revision also exists. First render rejected: audio jack was redrawn.
 BRD-0137,AVL-BRD-CY-X658,X658 board,CY,,,500,189,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0138,AVL-BRD-CY-X658B,X658B board,CY,,,450,187,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0139,AVL-BRD-CY-X659,X659 board,CY,,,550,374,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0140,AVL-BRD-CY-X660,X660 board,CY,,,450,289,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0141,AVL-BRD-CY-X662,X662 board,CY,,,550,72,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0142,AVL-BRD-CY-X663,X663 board,CY,,,550,73,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0141,AVL-BRD-CY-X662,X662 board,CY,,,550,72,Charging Boards,Infinix Hot 11 (X662),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005072010/For-Infinix-Hot-11-X662-OEM-Charging-Port-Board.htm,Printed H6913_SUB_PCB 1_V1.1.
+BRD-0142,AVL-BRD-CY-X663,X663 board,CY,,,550,73,Charging Boards,Infinix Note 11 (X663),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005072011/For-Infinix-Note-11-X663-OEM-Charging-Port-Board.htm ; https://www.phoneparts.co.za/product/infinix-note-11-x663-charging-port-board-replacement/,Printed H6915_SUB_1_V1.2; blue factory stamp on the port is in the photo.
 BRD-0143,AVL-BRD-CY-X666B-5G,X666B-5G board,CY,5G,,550,209,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0144,AVL-BRD-CY-X668,X668 board,CY,,,650,74,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0145,AVL-BRD-CY-X669C,X669C board,CY,,,650,199,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -147,8 +143,7 @@ BRD-0159,AVL-BRD-CY-X680-X688,X680/X688 board,CY,,,450,76,Charging Boards,,,PEND
 BRD-0160,AVL-BRD-CY-X6810,X6810 board,CY,,,500,51,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0161,AVL-BRD-CY-X6811,X6811 board,CY,,,600,77,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0162,AVL-BRD-CY-X6815C-5G,X6815C 5G board,CY,5G,,600,247,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0163,AVL-BRD-CY-X6816C,X6816C board,CY,,,600,208,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0164,AVL-BRD-CY-X682,X682 board,CY,,,600,80,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0164,AVL-BRD-CY-X682,X682 board,CY,,,600,80,Charging Boards,Infinix Hot 10 (X682),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA003345216/For-Infinix-Hot-10-X682B-X682C-Charging-Port-Board.htm ; https://www.walmart.com/ip/2182083217,Listings name the X682B and X682C versions of X682; same outline on both.
 BRD-0165,AVL-BRD-CY-X6820-5G,X6820 5G board,CY,5G,,1600,248,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0166,AVL-BRD-CY-X6821,X6821 board,CY,,,650,81,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0167,AVL-BRD-CY-X6823,X6823 board,CY,,,700,193,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -157,7 +152,7 @@ BRD-0169,AVL-BRD-CY-X6825,X6825 board,CY,,,800,79,Charging Boards,,,PENDING,NOT_
 BRD-0170,AVL-BRD-CY-X6826,X6826 board,CY,,,650,192,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0171,AVL-BRD-CY-X6827,X6827 board,CY,,,550,195,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0172,AVL-BRD-CY-X683,X683 board,CY,,,700,188,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0173,AVL-BRD-CY-X6831,X6831 board,CY,,,550,194,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0173,AVL-BRD-CY-X6831,X6831 board,CY,,,550,194,Charging Boards,Infinix Hot 30 (X6831),,PENDING,VERIFIED,PENDING,NONE,https://mobspares.com/en-us/products/for-infinix-hot-30-x6831-oem-charging-port-board ; https://phonexperts.ng/product/for-infinix-hot-30-4g-x6831-original-charging-port-board/,Same outline on two sellers; one adds rubber sleeves.
 BRD-0174,AVL-BRD-CY-X6832-5G,X6832 5G board,CY,5G,,600,218,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0175,AVL-BRD-CY-X6833B,X6833B board,CY,,,600,213,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0176,AVL-BRD-CY-X6835B,X6835B board,CY,,,700,200,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -335,14 +330,6 @@ BRD-0348,AVL-BRD-S-NK-4-2,NK 4.2 board,S,,,450,313,Charging Boards,,,PENDING,NOT
 BRD-0349,AVL-BRD-S-NK-6-1,NK 6.1 board,S,,,600,311,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0350,AVL-BRD-S-NK-7-2,NK 7.2 board,S,,,500,312,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0351,AVL-BRD-S-RMI-NOTE-14-PRO-PLUS,RMI NOTE 14 PRO+ board,S,,,1700,315,Charging Boards,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0364,AVL-BRD-S-S-A12,S-A12 board,S,,,550,14,Charging Boards,Samsung Galaxy A12 (SM-A125F),,PENDING,VERIFIED,PENDING,NONE,https://www.amazon.com/dp/B08Z469ZMM,Board printed A12_02C. Low-resolution reference (500px).
-BRD-0365,AVL-BRD-S-S-A13-4G,S-A13 4G board,S,4G,,600,15,Charging Boards,Samsung Galaxy A13 4G (SM-A135F),,PENDING,VERIFIED,PENDING,NONE,https://www.walmart.com/ip/17512851009,Board printed A135F.
-BRD-0370,AVL-BRD-S-S-A20E,S-A20E board,S,,,650,12,Charging Boards,Samsung Galaxy A20e (SM-A202F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA5025/For-Galaxy-A20e-A202F-Charging-Port-Board.htm,Board printed SM-A202F_K/A102U.
-BRD-0373,AVL-BRD-S-S-A22-4G,S-A22 4G board,S,4G,,600,21,Charging Boards,Samsung Galaxy A22 4G (SM-A225F),,PENDING,VERIFIED,PENDING,NONE,https://phonexperts.ng/product/for-samsung-galaxy-a22-4g-sm-a225f-original-charging-port-board/,Board printed A225F 01.
-BRD-0374,AVL-BRD-S-S-A22-5G,S-A22 5G board,S,5G,,700,22,Charging Boards,Samsung Galaxy A22 5G (SM-A226B),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005031704/For-Samsung-Galaxy-A22-5G-SM-A226B-Original-Charging-Port-Board.htm ; https://www.bobshop.co.za/for-samsung-galaxy-a22-5g-sm-a226b-original-charging-port-board/p/621618925,Same board on two sellers.
-BRD-0375,AVL-BRD-S-S-A24,S-A24 board,S,,,700,23,Charging Boards,Samsung Galaxy A24 (SM-A245F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/SPA3587/For-Samsung-Galaxy-A24-SM-A245-Original-Charging-Port-Board.htm ; https://www.ebay.com/itm/305119445824,Board printed A245F.
-BRD-0376,AVL-BRD-S-S-A30,S-A30 board,S,,,600,24,Charging Boards,Samsung Galaxy A30 (SM-A305F),,PENDING,VERIFIED,PENDING,NONE,https://amazon.com/clp/B08FYDPHXR ; https://gozyla.com/en/galaxy-a30/277-charging-port-board-for-samsung-galaxy-a30-sm-a305f.html,Board printed SM-A305F SUB R02A.
-BRD-0377,AVL-BRD-S-S-A30S,S-A30S board,S,,,650,25,Charging Boards,Samsung Galaxy A30s (SM-A307F),,PENDING,VERIFIED,PENDING,NONE,https://mpsmobile.de/en/samsung-charging-port-flex-sm-a307f-galaxy-a30s-gh96-12857a-p-0789E62EFCA2,Board printed SM-A307 02B; Samsung part GH96-12857A.
 BRD-0379,AVL-BRD-S-S-A32-4G,S-A32 4G board,S,4G,,600,27,Charging Boards,Samsung Galaxy A32 4G (SM-A325F),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA005031702/For-Samsung-Galaxy-A32-4G-SM-A325-Original-Charging-Port-Board.htm,Board printed A325F_02A.
 BRD-0383,AVL-BRD-S-S-A53-5G,S-A53 5G board,S,5G,,1600,31,Charging Boards,Samsung Galaxy A53 5G (SM-A536B),,PENDING,VERIFIED,PENDING,NONE,https://www.sunsky-online.com/p/EDA003594103/For-Samsung-Galaxy-A53-5G-SM-A536B-Charging-Port-Board.htm,Board printed A536_R04B.
 BRD-0384,AVL-BRD-S-S-A7-2018,S-A7 2018 board,S,,,600,35,Charging Boards,Samsung Galaxy A7 2018 (SM-A750F),,PENDING,VERIFIED,PENDING,NONE,https://www.amazon.com/Galaxy-SM-A750F-Charging-Port-Board/dp/B0BWXW4PG9 ; https://www.sunsky-online.com/p/SPA1335/For-Galaxy-A7-2018-A750F-Charging-Port-Board.htm,Same board on two sellers.
