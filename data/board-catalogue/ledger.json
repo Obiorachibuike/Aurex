@@ -8322,11 +8322,11 @@
    "https://www.sunsky-online.com/p/EDA006280001/For-Xiaomi-Redmi-13C-OEM-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "4G model; the 13C 5G has a separate listing.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T23:04:08Z",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T23:13:38Z",
   "boardMarking": "",
   "port": "USB-C",
   "portSource": "https://www.gsmarena.com/xiaomi_redmi_13c-12689.php"
@@ -9189,20 +9189,20 @@
   "category": "Charging Boards",
   "file": "RMI-NOTE7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "Xiaomi Redmi Note 7",
+  "identifiedAs": "Xiaomi Redmi Note 7 (M1901F7G)",
   "sourceUrls": [
    "https://amazon.com/Charging-Port-Board-Xiaomi-Redmi/dp/B0BWXSG4FK",
    "https://www.vopmart.com/sp1016052.html"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "Listing covers Redmi Note 7 and Note 7 Pro. Port type not yet looked up.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T23:04:08Z",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Listing covers Redmi Note 7 and Note 7 Pro. Printed A22 F7A B3.1.",
+  "attempts": 1,
+  "updatedAt": "2026-12-23T23:13:39Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_note_7-9513.php"
  },
  {
   "ref": "BRD-0327",
@@ -10141,9 +10141,9 @@
   "verification": "VERIFIED",
   "generation": "GENERATED",
   "review": "AWAITING",
-  "notes": "Printed 96818_2_12 REV1.0.",
-  "attempts": 1,
-  "updatedAt": "2026-12-23T06:08:04Z",
+  "notes": "Printed 96818_2_12 REV1.0. Front and rear views both verified against photos.",
+  "attempts": 2,
+  "updatedAt": "2026-12-23T23:13:43Z",
   "boardMarking": "96818_2_12 REV1.0",
   "port": "USB-C",
   "portSource": "phonebunch.com specs"

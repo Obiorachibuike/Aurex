@@ -33,5 +33,12 @@ Run `relayout` after replacing it.
 ## Heading and specification bar
 
 The layout follows `docs/AVALON_MASTER_IMAGE_PROMPT.md`, with sizes measured from the owner's reference image, `docs/avalon-layout-reference.webp`. The heading comes from `identifiedAs`, written as `Brand Device (MODEL)`.
-The bar shows the model, then `boardMarking` (as printed on the board) and `port`, each only when verified.
+The bar shows the model, then `boardMarking` (as printed on the board), `port` and "CHARGING BOARD". Markings and ports appear only when verified.
 Pass those fields, and `portSource`, to `record`; leave them out when unconfirmed.
+
+## Front and rear views
+
+`renders/<REF>.webp` is the front. When a verified `renders/<REF>-rear.webp` exists, the front goes left and the rear right. Otherwise the front is shown large on its own.
+
+- The rear photo must show the same board version as the front, without a seller watermark.
+- Do not write "rear side" in the generation prompt: it makes the generator invent the opposite face. Ask for "this exact board" and compare the result with the photo.

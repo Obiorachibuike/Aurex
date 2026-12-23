@@ -1,374 +1,197 @@
-# AVALON — UNIVERSAL MASTER PRODUCT IMAGE GENERATION PROMPT
+# AVALON — OFFICIAL MASTER PRODUCT IMAGE GENERATION PROMPT
 
-ALL PRODUCT CATEGORIES | OFFICIAL BLACK-AND-GOLD BRANDING | MANDATORY AVALON WATERMARK
+**UNIVERSAL PRODUCT CATALOGUE TEMPLATE | OFFICIAL METALLIC-GOLD AVALON BRANDING**
+
+The Samsung Galaxy A02 reference image is `docs/avalon-layout-reference.webp`.
 
 ## 1. OBJECTIVE
 
-Whenever I upload a product photograph, provide a product name, model number or product identification, generate ONE professional, high-resolution, square (1:1) e-commerce product image for the AVALON product catalogue.
+Whenever I upload a product photograph or provide a product name, model number, product identification or product link, generate a professional, high-resolution, square (1:1) e-commerce product catalogue image for AVALON.
 
-This prompt must work universally across ALL AVALON product categories, including but not limited to:
+Use the uploaded Samsung Galaxy A02 product image as the **mandatory visual layout and design reference**.
 
-- LCD screens and display assemblies.
-- Touchscreens and replacement displays.
-- Charging boards and charging downboards.
-- Motherboards and sub-boards.
-- Power flex cables.
-- Charging flex cables.
-- Volume button flex cables.
-- Fingerprint flex cables.
-- Camera flex cables and camera modules.
-- Earpiece speakers and loudspeakers.
-- Microphones and microphone flex cables.
-- Batteries and battery connectors.
-- Backglass and back covers.
-- Phone casings and frames.
-- Charging ports and connectors.
-- SIM card readers.
-- Antennas and signal flex cables.
-- Vibration motors.
-- Sensors and sensor flex cables.
-- Wireless charging components.
-- ICs, chips and electronic components.
-- Screws, brackets, adhesives and repair accessories.
-- Phone accessories and other electronic replacement parts.
+The generated image must maintain the same premium presentation, product positioning, typography, spacing, background, specification bar, lighting and AVALON branding.
 
-The template must automatically adapt to the actual product category without changing the established AVALON catalogue identity.
+This template applies to all AVALON product categories, including:
 
-## 2. FIXED AVALON CATALOGUE LAYOUT
+- Smartphone replacement screens and LCD displays.
+- Screens with frame and without frame.
+- Backglass, back covers and phone casings.
+- Charging boards and power boards.
+- Flex cables and connectors.
+- Batteries.
+- Phone cameras and camera lenses.
+- Speakers, microphones and other internal components.
+- Phone accessories.
+- Electronics and replacement parts.
 
-Use the Samsung Galaxy A03S reference image as the primary layout reference.
+## 2. FIXED DESIGN LAYOUT
 
-Every generated image must maintain:
+### A. Background
 
 - Pure white background (#FFFFFF).
-- Large, bold, uppercase, black product name centred at the top.
-- Thin metallic-gold horizontal separator beneath the product name.
-- Black rounded specification bar directly below the separator.
-- Specification text in metallic gold.
-- Main product positioned centrally beneath the heading.
-- Professional studio lighting.
-- Subtle, realistic shadows beneath the product.
-- Balanced spacing and clean composition.
-- Square 1:1 image dimensions.
+- Clean, professional e-commerce photography environment.
+- No unnecessary decorations or background objects.
 
-The product must be positioned according to its actual physical shape.
+### B. Product Title
 
-For products with front and rear views, position the front view on the left and the rear view on the right where appropriate.
+- Position at the top centre.
+- Large, bold, uppercase black typography.
+- Clearly display the exact product name and compatible model.
+- Maintain the same typography hierarchy as the Samsung Galaxy A02 reference.
 
-For products with only one useful viewing angle, use one large, centred product presentation.
+Example: SAMSUNG GALAXY A02.
 
-For small components, enlarge the product sufficiently to show its important physical details.
+### C. Metallic-Gold Divider
 
-For long components such as flex cables, preserve their entire length without cropping.
+- Place a thin horizontal metallic-gold line directly underneath the product title.
+- Maintain consistent width and positioning.
 
-For circuit boards, show the complete board and its important electronic components.
+### D. Black Specification Bar
 
-Never force products into an unsuitable front-and-rear smartphone layout.
+Directly below the gold divider, include a wide black rounded rectangular specification bar.
 
-## 3. OFFICIAL AVALON BRAND COLOURS
+Specifications must use bold uppercase metallic-gold text.
 
-Use these exact brand colours:
-
-- Metallic Gold: #D4AF37
-- Amber: #FFA500
-- Deep Orange: #C65A0A
-- Bronze: #B45309
-- Obsidian Black: #000000
-- White: #FFFFFF
-
-Primary branding must remain Obsidian Black and Metallic Gold.
-
-Use other official colours sparingly for subtle accents.
-
-Do not introduce blue, purple, violet or unrelated colour schemes.
-
-## 4. MANDATORY OFFICIAL AVALON WATERMARK
-
-Every generated product image MUST contain the official AVALON watermark.
-
-Watermark requirements:
-
-- Use the official AVALON logo symbol together with the wordmark "AVALON".
-- Position the watermark in the bottom-right corner.
-- Use a premium metallic-gold finish.
-- Follow the supplied iPhone 12 Backglass watermark reference.
-- Use refined metallic-gold gradients and subtle realistic highlights.
-- Maintain consistent logo proportions and spacing.
-- Make the watermark clearly visible against the white background.
-- Keep the watermark smaller than the main product.
-- Maintain sufficient distance from the product and image edges.
-- Never allow the watermark to cover or obscure product details.
-
-Watermark consistency:
-
-- Use the same logo design across all product categories.
-- Never redesign, distort, stretch or recreate the logo differently.
-- Never replace the logo with ordinary text or an unrelated symbol.
-- Never use black, blue, purple or unrelated colours for the watermark.
-- Never omit the watermark from alternative product presentations.
-- If an official transparent AVALON logo asset is supplied, use that exact asset instead of generating a new interpretation.
-
-The watermark must appear consistently on screens, charging boards, downboards, flex cables, batteries, motherboards, backglass, casings and all other products.
-
-## 5. AUTOMATIC PRODUCT IDENTIFICATION
-
-Automatically adapt the product heading and specification bar to the supplied product.
-
-Identify the correct product category before generating the image.
-
-Examples:
-
-**Replacement screen**
-
-SAMSUNG GALAXY A03S LCD
-
-Specifications:
+Include relevant product information such as:
 
 - Model number.
-- With Frame / Without Frame.
-- Display variant.
+- With frame / Without frame.
+- Colour.
+- Product condition.
+- Product type or quality grade.
 
-**Charging board / downboard**
+Example:
 
-SAMSUNG GALAXY A12 CHARGING BOARD
+A022 • WITHOUT FRAME • BLACK • REFURBISHED LCD
 
-Specifications:
+Only display specifications that are relevant and verified for the product.
 
-- Exact compatible model.
-- Board identification.
-- Charging port type, if verified.
+## 3. PRODUCT IMAGE ARRANGEMENT
 
-**Power flex**
+Follow the Samsung Galaxy A02 reference layout.
 
-IPHONE 12 POWER FLEX
+For products with identifiable front and rear/component views:
 
-Specifications:
+- Position the front view on the LEFT.
+- Position the rear view, internal component or connector side on the RIGHT.
+- Keep both views vertically aligned.
+- Use balanced spacing and consistent proportions.
+- Make the product large enough to clearly display its physical details.
+- Maintain realistic product dimensions and proportions.
 
-- Compatible model.
-- Verified flex configuration.
+For products without front and rear views, arrange the most useful product angles or component details side by side while preserving the overall composition.
 
-**Charging flex**
+Do not invent missing product components or display incorrect product variants.
 
-TECNO SPARK CHARGING FLEX
+## 4. PRODUCT ACCURACY REQUIREMENTS
 
-Specifications:
+Product accuracy is essential.
 
-- Exact model.
-- Connector configuration, where verified.
+- Preserve the actual physical appearance of the supplied or verified product.
+- Maintain correct dimensions, shape, colour, camera cut-outs, connectors, flex cables, mounting points and other identifying features.
+- Do not redesign or beautify the actual replacement part.
+- Do not combine components from different product models.
+- Do not introduce additional accessories that are not included.
+- Do not modify connector positions or internal component arrangements.
+- Ensure that the product corresponds to the exact model and variant specified.
 
-**Battery**
+When a product photograph is supplied, use it as the primary visual reference.
 
-SAMSUNG GALAXY BATTERY
+When a product name, model number or link is supplied without a photograph, use an accurate product reference rather than inventing product details.
 
-Specifications:
+## 5. LIGHTING AND PRESENTATION
 
-- Battery model.
-- Verified capacity.
-- Voltage, where available.
+- Professional studio product photography.
+- Bright, clean lighting.
+- Accurate product colours.
+- Sharp, high-resolution details.
+- Natural, subtle shadows.
+- Subtle floor reflections beneath the product, matching the reference.
+- Clean product edges.
+- Premium commercial e-commerce presentation.
 
-**Camera module**
+Avoid excessive reflections, dramatic backgrounds, artificial glow or distracting visual effects.
 
-IPHONE REAR CAMERA MODULE
+## 6. OFFICIAL AVALON WATERMARK AND BRANDING
 
-Specifications:
+Every generated image MUST contain the official AVALON logo/watermark.
 
-- Compatible model.
-- Camera configuration, where verified.
+### Watermark positioning
 
-**Backglass**
+- Bottom-right corner.
+- Clearly visible without interfering with the product.
+- Maintain sufficient distance from the image edges.
 
-IPHONE 12 BACKGLASS
+### Watermark appearance
 
-Specifications:
+- Metallic-gold 3D appearance.
+- Preserve the official AVALON logo symbol and wordmark.
+- Use gold, amber and bronze metallic gradients.
+- Include realistic metallic highlights and subtle shadows.
+- Maintain a premium, polished appearance.
 
-- Product colour.
-- Verified compatibility.
+The watermark must be consistent across every product image.
 
-**Motherboard**
+IMPORTANT:
 
-SAMSUNG GALAXY MOTHERBOARD
-
-Specifications:
-
-- Exact board number.
-- Compatible model.
-
-Only include information supported by the uploaded photograph or accompanying product details.
-
-Never invent specifications, compatibility claims, part numbers or model numbers.
-
-## 6. PRODUCT CATEGORY-SPECIFIC PRESENTATION
-
-Automatically apply the appropriate presentation to each product.
-
-**A. Screens and LCD assemblies**
-
-- Display the actual front screen.
-- Show the rear LCD assembly when a genuine rear photograph is supplied.
-- Preserve backplates, connectors, flex cables and sensor openings.
-- Clearly distinguish with-frame and without-frame versions.
-- Never confuse the rear LCD assembly with an exterior phone back casing.
-
-**B. Charging boards and downboards**
-
-- Display the complete actual circuit board.
-- Preserve its original shape and dimensions.
-- Clearly show the charging port.
-- Preserve microphone openings, connectors, soldering points and electronic components.
-- Maintain the actual component arrangement.
-- Never substitute a generic charging board.
-
-**C. Power flex and other flex cables**
-
-- Display the complete flex cable.
-- Preserve its original length, shape and orientation.
-- Clearly show connector ends, ribbon pathways and button assemblies.
-- Preserve all physical details.
-- Do not fabricate connectors or modify the cable construction.
-
-**D. Motherboards and sub-boards**
-
-- Show the complete actual board.
-- Preserve ICs, connectors, shields, solder points and component positions.
-- Maintain the original board orientation.
-- Never remove or rearrange components.
-
-**E. Batteries**
-
-- Preserve the actual battery shape, labels and connector positions.
-- Keep technical markings readable.
-- Do not invent battery capacity or voltage.
-
-**F. Cameras and camera modules**
-
-- Preserve the actual lenses, sensors, connectors and flex cables.
-- Do not add or remove camera components.
-
-**G. Speakers and microphones**
-
-- Preserve the actual housing, mesh, connectors, contacts and openings.
-- Use a suitable angle that shows the component clearly.
-
-**H. Backglass, back covers and casings**
-
-- Show the actual exterior rear surface.
-- Preserve camera openings, flash cutouts, buttons, textures, colours and dimensions.
-- Never present an internal LCD assembly as an exterior phone casing.
-
-**I. ICs, chips and small electronic components**
-
-- Use a sufficiently large central presentation.
-- Preserve the actual component shape, markings, pins and contact arrangement.
-- Do not fabricate missing pins or electronic details.
-
-**J. Other products and accessories**
-
-- Show the complete supplied product.
-- Preserve actual materials, shape, colour and construction.
-- Select the most informative presentation angle.
-
-## 7. PRODUCT ACCURACY AND AUTHENTICITY
-
-The uploaded photograph is the primary source of truth.
-
-Preserve:
-
-- Actual product shape and proportions.
-- Original colours and materials.
-- Connector positions.
-- Flex cables and ribbon connectors.
-- Camera and sensor cutouts.
-- Ports and openings.
-- Circuit board arrangements.
-- Electronic components.
-- Technical markings and labels.
-- Screws, brackets and mounting points.
-- Product dimensions and orientation.
-- Every physical feature that distinguishes the product variant.
-
-Never:
-
-- Substitute a visually similar product.
-- Fabricate missing components.
-- Remove important product details.
-- Change the product's physical construction.
-- Modify technical markings.
-- Rearrange circuit board components.
-- Invent compatibility information.
-- Generate fictional connectors or ports.
-
-If a required viewing angle or important physical detail cannot be verified, request an additional photograph rather than inventing the missing details.
-
-## 8. MULTIPLE PRODUCT PHOTOGRAPHS
-
-When multiple photographs of the same product are supplied:
-
-- Use all photographs as references for understanding the actual product.
-- Preserve the correct front, rear and side characteristics.
-- Use the photographs to verify connectors and physical construction.
-- Select the most informative presentation.
-- Do not invent missing viewing angles.
-
-Multiple views may be displayed together when they add genuine identification value.
-
-However, the final output must remain ONE individual product image, not multiple separate files or an unnecessary collage.
-
-## 9. STRICT DESIGN RULES
-
-- Maintain the established Samsung Galaxy A03S catalogue layout.
-- Maintain the official AVALON black-and-gold identity.
-- Always include the official metallic-gold AVALON watermark.
-- Do not introduce alternative catalogue templates.
-- Do not use unrelated colours.
-- Do not add promotional banners.
-- Do not add prices, discounts or marketing slogans.
-- Do not add unnecessary decorative icons or badges.
-- Do not invent product specifications.
-- Do not crop important product components.
-- Do not distort the original product.
-- Do not turn the product photograph into an advertisement.
+- Do not replace the AVALON logo with plain text.
+- Do not create alternative logo designs.
+- Do not distort the logo.
+- Do not omit the watermark.
 - Do not place the watermark over the product.
-- Do not use generic product photographs to represent the supplied product.
 
-## 10. OUTPUT REQUIREMENTS
+Use the supplied official AVALON logo as the reference whenever available.
 
-Generate ONE individual, high-resolution, square 1:1 product image.
+## 7. COLOUR PALETTE
 
-The final image must:
+Use the official AVALON visual identity:
 
-1. Follow the established AVALON catalogue layout.
-2. Use official AVALON black-and-gold branding.
-3. Include the metallic-gold AVALON logo and wordmark watermark at the bottom-right.
-4. Clearly display the actual supplied product.
-5. Adapt the presentation to the product's physical category.
-6. Preserve the original physical construction.
-7. Include only verified product identification and specifications.
-8. Use a clean white background.
-9. Maintain professional studio-quality presentation.
-10. Be suitable for direct upload to the AVALON product catalogue.
+- Pure White: #FFFFFF
+- Metallic Gold: #D4AF37
+- Amber: #FFA500
+- Bronze: #B45309
+- Deep Orange: #C65A0A
+- Black: #000000
 
-## 11. FINAL MASTER INSTRUCTION
+The overall design must remain consistent with the premium black-and-metallic-gold AVALON brand identity.
 
-The Samsung Galaxy A03S reference determines the overall catalogue layout.
+## 8. IMAGE DIMENSIONS AND QUALITY
 
-The official AVALON colour palette determines the branding.
+- Aspect ratio: 1:1.
+- Resolution: High-resolution, preferably 2048 × 2048 pixels or higher where supported.
+- Format: Square.
+- Professional e-commerce catalogue quality.
+- Sharp typography and product details.
+- Consistent spacing and alignment.
 
-The supplied iPhone 12 Backglass reference determines the watermark's visual appearance and bottom-right placement.
+## 9. STRICT DESIGN CONSISTENCY
 
-The uploaded product photograph determines the actual product appearance and physical construction.
+The Samsung Galaxy A02 reference image is the permanent design standard.
 
-The product category determines the appropriate presentation.
+For every subsequent product image:
 
-The verified product information determines the heading and specification bar.
+- Maintain the same overall layout.
+- Maintain the same title placement.
+- Maintain the same gold divider.
+- Maintain the same black specification bar.
+- Maintain the same product arrangement wherever applicable.
+- Maintain the same white background.
+- Maintain the same lighting and reflection style.
+- Maintain the same AVALON watermark position and appearance.
 
-Only the product, its verified identification information and its category-appropriate presentation should change.
+Only the product photographs, product title and relevant specifications should change.
 
-**IMPORTANT TERMINOLOGY RULE:**
+Do not introduce a new design style for different product categories.
 
-A board must not automatically be identified as a charging board merely because it is an electronic circuit board.
+## 10. FINAL GENERATION INSTRUCTION
 
-Use "Charging Board" or "Charging Downboard" only when the supplied product is actually identified as a charging board.
+Whenever I supply a product photograph, product name, model number or product link, immediately generate ONE finished AVALON product catalogue image following this master template.
 
-Use "Motherboard", "Sub-board", "Power Flex", "Charging Flex" or the appropriate exact product name for other components.
+Do not provide a design explanation instead of generating the image.
 
-**EVERY GENERATED PRODUCT IMAGE MUST CARRY THE SAME PREMIUM METALLIC-GOLD AVALON LOGO AND WORDMARK WATERMARK AT THE BOTTOM-RIGHT CORNER. NO EXCEPTIONS.**
+Do not ask unnecessary questions when the supplied product information is sufficient.
+
+If essential product information is missing and cannot be verified, ask for clarification rather than inventing it.
+
+**FINAL REQUIREMENT: Every product image must look like it belongs to the same professionally designed AVALON e-commerce catalogue, with consistent presentation and unmistakable metallic-gold AVALON branding.**

@@ -30,8 +30,8 @@ LEDGER = DATA / "ledger.json"
 RENDERS = DATA / "renders"
 REFS = Path(os.environ.get("BOARD_REFS", "/tmp/w/refs"))  # third-party photos: never committed
 CATEGORY = "Charging Boards"
-SIZE = 1024
-LOGO_W = 110
+SIZE = 2048
+LOGO_W = 220
 GOLD, BLACK = (212, 175, 55), (0, 0, 0)
 
 now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -155,41 +155,55 @@ def fit_font(draw, text, size, width):
 
 
 def labels(r):
-    """Heading and spec bar per docs/AVALON_MASTER_IMAGE_PROMPT.md section 5: verified facts only."""
+    """Heading and spec bar per docs/AVALON_MASTER_IMAGE_PROMPT.md section 2: verified facts only."""
     m = re.fullmatch(r"(.+?) \(([^)]+)\)", r["identifiedAs"])
-    name, model = m.groups() if m else (r["displayName"], r["displayName"])
-    specs = [model] + ([f"BOARD {r['boardMarking']}"] if r.get("boardMarking") else []) + ([r["port"]] if r.get("port") else [])
-    return f"{name} CHARGING BOARD".upper(), " • ".join(specs).upper()
+    name, model = m.groups() if m else (r["identifiedAs"] or r["displayName"], "")
+    mark = r.get("boardMarking") or ""
+    if mark.upper() in f"{name} {model}".upper():
+        mark = ""  # e.g. "A135F" next to SM-A135F says nothing new
+    return name.upper(), " • ".join(x for x in (model, mark, r.get("port"), "CHARGING BOARD") if x).upper()
 
 
-def compose(r):
-    """Fixed layout, measured from the owner's reference image (Samsung Galaxy A02) and scaled to 1024px."""
-    im = Image.new("RGB", (SIZE, SIZE), "white")
-    d = ImageDraw.Draw(im)
-    title, pill = labels(r)
-    d.text((512, 75), title, font=fit_font(d, title, 50, 868), fill=BLACK, anchor="mm")
-    d.line((140, 125, 884, 125), fill=GOLD, width=1)
-    mask = Image.new("L", (870 * 4, 43 * 4), 0)  # 4x supersampled so the pill edge is smooth
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 870 * 4 - 1, 43 * 4 - 1), 21 * 4, fill=255)
-    im.paste(BLACK, (77, 135), mask.resize((870, 43), Image.LANCZOS))
-    d.text((512, 156), pill, font=fit_font(d, pill, 21, 810), fill=GOLD, anchor="mm")
-    part = clean(Image.open(RENDERS / f"{r['ref']}.webp"))
-    k = min(860 / part.width, 600 / part.height)
+def place(im, part, cx, cy, width, height):
+    """Paste a part centred on (cx, cy) inside width x height, with a soft fading floor reflection."""
+    k = min(width / part.width, height / part.height)
     part = part.resize((round(part.width * k), round(part.height * k)), Image.LANCZOS)
-    x, y = (SIZE - part.width) // 2, 535 - part.height // 2
+    x, y = cx - part.width // 2, cy - part.height // 2
     cut = Image.fromarray(((np.asarray(part).min(2) < 254) * 255).astype("uint8"))
     im.paste(part, (x, y), cut)
-    # soft floor reflection under the part, fading out over 66px
-    depth = min(66, part.height)
+    depth = min(132, part.height)
     fade = np.linspace(.26, 0, depth)[:, None]
     ghost = part.transpose(Image.FLIP_TOP_BOTTOM).crop((0, 0, part.width, depth))
     alpha = np.asarray(cut.transpose(Image.FLIP_TOP_BOTTOM).crop((0, 0, part.width, depth))) * fade
-    im.paste(ghost, (x, y + part.height + 4), Image.fromarray(alpha.astype("uint8")))
+    im.paste(ghost, (x, y + part.height + 8), Image.fromarray(alpha.astype("uint8")))
+
+
+def compose(r):
+    """Fixed 2048px layout, measured from the owner's reference image (Samsung Galaxy A02, 2048px).
+
+    renders/<REF>.webp is the front. If a verified renders/<REF>-rear.webp exists, the front goes left
+    and the rear right; otherwise the front is shown large and centred. A rear view is never invented.
+    """
+    im = Image.new("RGB", (SIZE, SIZE), "white")
+    d = ImageDraw.Draw(im)
+    title, pill = labels(r)
+    d.text((1024, 150), title, font=fit_font(d, title, 100, 1740), fill=BLACK, anchor="mm")
+    d.rectangle((280, 249, 1768, 251), fill=GOLD)
+    mask = Image.new("L", (1738 * 2, 86 * 2), 0)  # supersampled so the pill edge is smooth
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 1738 * 2 - 1, 86 * 2 - 1), 43 * 2, fill=255)
+    im.paste(BLACK, (155, 270), mask.resize((1738, 86), Image.LANCZOS))
+    d.text((1024, 312), pill, font=fit_font(d, pill, 42, 1620), fill=GOLD, anchor="mm")
+    front, rear = RENDERS / f"{r['ref']}.webp", RENDERS / f"{r['ref']}-rear.webp"
+    if rear.exists():
+        place(im, clean(Image.open(front)), 550, 1070, 880, 1200)
+        place(im, clean(Image.open(rear)), 1498, 1070, 880, 1200)
+    else:
+        place(im, clean(Image.open(front)), 1024, 1070, 1720, 1200)
     logo = Image.open(DATA / "assets/avalon-logo-gold.png")
     logo = logo.resize((LOGO_W, round(LOGO_W * logo.height / logo.width)), Image.LANCZOS)
-    im.paste(logo, (SIZE - 33 - logo.width, SIZE - 28 - logo.height), logo)
+    im.paste(logo, (SIZE - 66 - logo.width, SIZE - 56 - logo.height), logo)
     OUT.mkdir(parents=True, exist_ok=True)
-    im.save(OUT / r["file"], quality=90, method=6)
+    im.save(OUT / r["file"], quality=85, method=6)
 
 
 def accept(refs):
