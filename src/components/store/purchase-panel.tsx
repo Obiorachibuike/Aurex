@@ -115,7 +115,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string |
       <div className="card relative aspect-square overflow-hidden bg-surface">
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element -- the gallery swaps sources client-side; the first image is preloaded by the page
-          <img src={current.url} alt={current.alt ?? name} className="absolute inset-0 size-full object-cover" fetchPriority="high" />
+          <img src={current.url} alt={current.alt ?? name} className="absolute inset-0 size-full bg-white object-contain" fetchPriority="high" />
         ) : (
           <div className="flex size-full items-center justify-center text-xs tracking-[0.3em] text-faint">AVALON</div>
         )}
@@ -126,7 +126,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string |
             <li key={im.url + i}>
               <button type="button" onClick={() => setActive(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-current={i === active} className={cn("relative block size-[4.5rem] overflow-hidden rounded-lg border bg-surface transition-colors", i === active ? "border-gold" : "border-line hover:border-faint")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={im.url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                <img src={im.url} alt="" loading="lazy" className="absolute inset-0 size-full bg-white object-contain" />
               </button>
             </li>
           ))}

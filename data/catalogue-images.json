@@ -1,0 +1,421 @@
+{
+  "AVL-PWR-HW-Y9-2018": {
+    "title": "HUAWEI Y9 2018 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "Y9 2018",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-HW-Y9-2019": {
+    "title": "HUAWEI Y9 2019 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "Y9 2019",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "Y9 2019",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-HW-Y9PRIME": {
+    "title": "HUAWEI Y9 PRIME POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "Y9 PRIME",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-CL6": {
+    "title": "CL6 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "CL6",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-CL9": {
+    "title": "CL9 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "CL9",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-ITEL-RS4": {
+    "title": "ITEL RS4 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "ITEL RS4",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-ITEL-S24": {
+    "title": "ITEL S24 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "ITEL S24",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-KI8": {
+    "title": "KI8 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "KI8",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-6-side-profile.png",
+        "specs": [
+          "KI8",
+          "POWER FLEX CABLE",
+          "SIDE PROFILE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "KI8",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-KL8": {
+    "title": "KL8 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "KL8",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-6-side-profile.png",
+        "specs": [
+          "KL8",
+          "POWER FLEX CABLE",
+          "SIDE PROFILE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "KL8",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-LI7": {
+    "title": "LI7 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "LI7",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-RMI-7A": {
+    "title": "REDMI 7A POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "RMI 7A",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-RMI-NOTE11EP-5G": {
+    "title": "REDMI NOTE 11E PRO 5G POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "RMI NOTE11EP-5G",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-6-side-profile.png",
+        "specs": [
+          "RMI NOTE11EP-5G",
+          "POWER FLEX CABLE",
+          "SIDE PROFILE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "RMI NOTE11EP-5G",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y02": {
+    "title": "VIVO Y02 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y02",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-3-angled-3q.png",
+        "specs": [
+          "VIVO Y02",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y02S": {
+    "title": "VIVO Y02S POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y02S",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "VIVO Y02S",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y03": {
+    "title": "VIVO Y03 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y03",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y15S": {
+    "title": "VIVO Y15S POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y15S",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y20": {
+    "title": "VIVO Y20 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y20",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y21-2021": {
+    "title": "VIVO Y21 (2021) POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y21 (2021)",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y3": {
+    "title": "VIVO Y3 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y3",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-6-side-profile.png",
+        "specs": [
+          "VIVO Y3",
+          "POWER FLEX CABLE",
+          "SIDE PROFILE"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "VIVO Y3",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y33S-5G": {
+    "title": "VIVO Y33S 5G POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y33S",
+          "POWER FLEX CABLE",
+          "5G"
+        ]
+      },
+      {
+        "file": "view-2-full-back.png",
+        "specs": [
+          "VIVO Y33S",
+          "POWER FLEX CABLE",
+          "5G",
+          "REAR VIEW"
+        ]
+      },
+      {
+        "file": "view-7-diagonal-hero.png",
+        "specs": [
+          "VIVO Y33S",
+          "POWER FLEX CABLE",
+          "5G",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y93": {
+    "title": "VIVO Y93 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y93",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-2-full-back.png",
+        "specs": [
+          "VIVO Y93",
+          "POWER FLEX CABLE",
+          "REAR VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y95": {
+    "title": "VIVO Y95 POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y95",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-3-angled-3q.png",
+        "specs": [
+          "VIVO Y95",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-VIVO-Y9S": {
+    "title": "VIVO Y9S POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "VIVO Y9S",
+          "POWER FLEX CABLE"
+        ]
+      }
+    ]
+  },
+  "AVL-PWR-VO-X21-X21UD": {
+    "title": "VIVO X21 UD POWER FLEX",
+    "views": [
+      {
+        "file": "view-1-full-front.png",
+        "specs": [
+          "X21 (X21UD)",
+          "POWER FLEX CABLE"
+        ]
+      },
+      {
+        "file": "view-3-angled-3q.png",
+        "specs": [
+          "X21 (X21UD)",
+          "POWER FLEX CABLE",
+          "ANGLED VIEW"
+        ]
+      }
+    ]
+  }
+}

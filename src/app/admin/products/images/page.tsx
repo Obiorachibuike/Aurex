@@ -1,0 +1,134 @@
+import { Check, ExternalLink, RefreshCw, X } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { decideCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
+import { AdminHeader, SearchForm, Tabs } from "@/components/admin/bits";
+import { ReviewForm } from "@/components/admin/review-form";
+import { SubmitButton } from "@/components/ui/action-form";
+import { Pagination, ProductImage } from "@/components/ui/bits";
+import { requireStaffPage } from "@/lib/auth/session";
+import { cloudinaryConfigured } from "@/lib/cloudinary";
+import { listCatalogueImages, REVIEW_VIEWS, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
+
+export const metadata: Metadata = { title: "Image review" };
+export const maxDuration = 60;
+
+const LABELS: Record<ReviewView, string> = { confirmed: "Ready to check", unconfirmed: "Not confirmed", no_photo: "Needs a photo", approved: "Approved", rejected: "Rejected", failed: "Failed", existing: "Already had images" };
+const HINTS: Record<ReviewView, string> = {
+  confirmed: "The source names this exact model. Compare each image with its photo, then approve it.",
+  unconfirmed: "The photo may be a different version of the part, or staff made a new version. Check against real stock before approving.",
+  no_photo: "No trustworthy photo of the exact part was found. Photograph your own stock on plain white paper and add it here.",
+  approved: "These can be shown to customers.",
+  rejected: "These are not shown to customers. Add a better photo to try again.",
+  failed: "The part could not be separated from its background. Add another photo.",
+  existing: "These products had images before this work and were not changed.",
+};
+const BULK = "bulk-approve";
+
+export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
+  await requireStaffPage("products.manage");
+  const sp = await searchParams;
+  const view = REVIEW_VIEWS.find((v) => v === sp.view) ?? "confirmed";
+  const res = await listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1 });
+  const { counts, total } = res;
+  const done = counts.approved + counts.existing;
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  const href = (v: ReviewView, page?: number) => `/admin/products/images?${new URLSearchParams({ view: v, ...(page && sp.q ? { q: sp.q } : {}), ...(page ? { page: String(page) } : {}) })}`;
+  const uploads = cloudinaryConfigured();
+  return (
+    <>
+      <AdminHeader title="Image review" description="Product photos found for the price list. Customers see an image only after it is approved." actions={<Link href="/admin/products" className="btn btn-outline">All products</Link>} />
+      <div className="card mb-6 p-4">
+        <p className="text-sm"><strong className="tabular-nums">{done} of {total}</strong> products have an approved image</p>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Products with an approved image" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
+          <div className="h-full bg-gold" style={{ width: `${percent}%` }} />
+        </div>
+      </div>
+      <Tabs current={href(view)} tabs={REVIEW_VIEWS.filter((v) => counts[v] || v === view || v === "confirmed").map((v) => [href(v), LABELS[v], counts[v]])} />
+      <p className="mb-4 max-w-3xl text-sm text-muted">{HINTS[view]}</p>
+      <SearchForm action="/admin/products/images" q={sp.q} placeholder="Search by name or SKU"><input type="hidden" name="view" value={view} /></SearchForm>
+      {!uploads && view !== "existing" ? <p className="mb-4 max-w-3xl rounded-lg border border-line px-3.5 py-2.5 text-sm">You can approve and reject here. Making a new version needs the Cloudinary keys on this server.</p> : null}
+      {view === "confirmed" && res.items.length ? (
+        <ReviewForm action={decideCatalogueImageAction} id={BULK} className="mb-4">
+          <input type="hidden" name="decision" value="APPROVED" />
+          <SubmitButton confirm="Approve every ticked image? They will be shown to customers." pendingLabel="Approving…"><Check className="size-4" aria-hidden /> Approve ticked images</SubmitButton>
+        </ReviewForm>
+      ) : null}
+      {res.items.length ? (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {res.items.map((item) => <ReviewCard key={`${item.sku}:${item.imageUrl}`} item={item} uploads={uploads} />)}
+        </ul>
+      ) : <p className="panel py-10 text-center text-muted">Nothing here.</p>}
+      <div className="mt-5"><Pagination page={res.page} pageCount={res.pageCount} hrefFor={(p) => href(view, p)} /></div>
+    </>
+  );
+}
+
+function ReviewCard({ item, uploads }: { item: ReviewItem; uploads: boolean }) {
+  const { view, sku } = item;
+  const editable = view !== "existing";
+  return (
+    <li className="card flex min-w-0 flex-col p-4" data-testid="catalogue-review-card" data-sku={sku}>
+      <div className="flex items-start gap-3">
+        {view === "confirmed" ? <input type="checkbox" name="sku" value={sku} form={BULK} aria-label={`Select ${item.name}`} className="mt-1 size-5 shrink-0" /> : null}
+        <div className="min-w-0">
+          <h2 className="font-semibold break-words">{item.name}</h2>
+          <p className="font-mono text-xs break-all text-faint">{item.reference} · {sku}</p>
+        </div>
+      </div>
+      {item.imageUrl ? (
+        <div className={item.hasSource ? "mt-3 grid grid-cols-2 gap-2" : "mt-3"}>
+          <figure>
+            <a href={item.imageUrl} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded border border-line"><ProductImage src={item.imageUrl} alt={`${item.name} catalogue image`} sizes="320px" /></a>
+            <figcaption className="mt-1 text-xs text-muted">Catalogue image</figcaption>
+          </figure>
+          {item.hasSource ? (
+            <figure>
+              <a href={`/api/admin/catalogue-image/source?sku=${encodeURIComponent(sku)}`} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded border border-line bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element -- staff-only route */}
+                <img src={`/api/admin/catalogue-image/source?sku=${encodeURIComponent(sku)}`} alt={`${item.name} source photo`} loading="lazy" className="size-full object-contain" />
+              </a>
+              <figcaption className="mt-1 text-xs text-muted">Photo found online</figcaption>
+            </figure>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="mt-3 text-sm break-words">{item.notes}</p>
+      {item.staffNote ? <p className="mt-1 text-sm break-words text-muted">Staff note: {item.staffNote}</p> : null}
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold-bright hover:underline">Source page <ExternalLink className="size-3.5" aria-hidden /></a> : null}
+        {item.product ? <Link href={`/admin/products/${item.product.id}`} className="text-gold-bright hover:underline">Open product</Link> : <span className="text-muted">Not in the shop yet</span>}
+      </div>
+      {view === "confirmed" && item.product?.images ? <p className="mt-2 text-sm text-muted">This product already has {item.product.images} image(s). Approving adds this one after them.</p> : null}
+      {editable ? (
+        <div className="mt-auto pt-4">
+          {item.imageUrl ? (
+            <ReviewForm action={decideCatalogueImageAction} className="flex flex-wrap gap-2">
+              <input type="hidden" name="sku" value={sku} />
+              {view !== "approved" ? <SubmitButton name="decision" value="APPROVED" className="btn-sm"><Check className="size-4" aria-hidden /> Approve</SubmitButton> : null}
+              {view === "approved" && item.product && !item.onProduct ? <SubmitButton name="decision" value="APPROVED" className="btn-sm">Add to product</SubmitButton> : null}
+              {view !== "rejected" ? <SubmitButton name="decision" value="REJECTED" className="btn-outline btn-sm"><X className="size-4" aria-hidden /> Reject</SubmitButton> : null}
+            </ReviewForm>
+          ) : null}
+          {uploads ? (
+            <details className="mt-3">
+              <summary className="cursor-pointer text-sm text-gold-bright">{item.imageUrl ? "Make a new version" : "Add a photo"}</summary>
+              <ReviewForm action={regenerateCatalogueImageAction} className="mt-3 grid gap-3">
+                <input type="hidden" name="sku" value={sku} />
+                <div>
+                  <label className="label" htmlFor={`photo-${sku}`}>{item.hasSource ? "New photo (optional)" : "Photo"}</label>
+                  <input id={`photo-${sku}`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!item.hasSource} className="input" />
+                  <p className="hint">Plain white or light grey background, up to 5 MB.</p>
+                </div>
+                <div><label className="label" htmlFor={`title-${sku}`}>Heading</label><input id={`title-${sku}`} name="title" defaultValue={item.title} maxLength={90} required className="input" /></div>
+                <div><label className="label" htmlFor={`specs-${sku}`}>Specification bar</label><input id={`specs-${sku}`} name="specs" defaultValue={item.specs} className="input" /><p className="hint">Only details you have checked, separated by •</p></div>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="lightPart" className="size-4" /> The part is white or silver</label>
+                <SubmitButton className="btn-outline btn-sm justify-self-start" pendingLabel="Making image…"><RefreshCw className="size-4" aria-hidden /> Make image</SubmitButton>
+              </ReviewForm>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}

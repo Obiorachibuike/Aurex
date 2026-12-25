@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
+  // Fonts and watermark are read from disk when a catalogue image is rendered.
+  outputFileTracingIncludes: {
+    "/api/admin/catalogue-image": ["./assets/catalogue/**/*"],
+    "/api/admin/catalogue-image/source": ["./data/catalogue-research/progress.csv", "./data/catalogue-sources/**/*"],
+    "/admin/products/images": ["./assets/catalogue/**/*", "./data/catalogue-research/*", "./data/catalogue-sources/**/*"],
+  },
+  // Pages only check these folders at build time; bundling them would pass the server function size limit.
+  outputFileTracingExcludes: { "/*": ["./public/**/*", "./.cache/**/*", "./tests/**/*", "./docs/**/*"] },
   allowedDevOrigins: ["*.e2b.app"],
   images: {
     formats: ["image/avif", "image/webp"],

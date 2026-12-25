@@ -2,7 +2,7 @@
 
 import {
   AlertTriangle, ArrowLeftRight, BarChart3, Bell, Bot, Boxes, Building2, ChevronLeft, ChevronRight, ClipboardList, Clock,
-  CreditCard, ExternalLink, FileText, FolderTree, History, Landmark, LayoutDashboard, LifeBuoy, Lock, LogOut, Menu,
+  CreditCard, ExternalLink, FileText, FolderTree, History, ImageIcon, Landmark, LayoutDashboard, LifeBuoy, Lock, LogOut, Menu,
   Package, Percent, PlusCircle, Receipt, RotateCcw, Search, Settings, ShieldCheck, ShoppingCart, Store, Tags,
   Timer, TrendingUp, Truck, Upload, UserCog, Users, Wallet, X, MessageSquare } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -44,6 +44,7 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
         { href: "/admin/products/new", label: "Add New Product", permission: "products.manage", icon: PlusCircle },
         { href: "/admin/catalog", label: "Categories & Brands", permission: "products.manage", icon: FolderTree },
         { href: "/admin/products/import", label: "Bulk Product Import", permission: "products.manage", icon: Upload },
+        { href: "/admin/products/images", label: "Image Review", permission: "products.manage", icon: ImageIcon },
         { href: "/admin/product-requests", label: "Product Requests", permission: "products.manage", icon: ClipboardList },
         { href: "/admin/questions", label: "Product Q&A", permission: "marketing.manage", icon: MessageSquare },
         { href: "/admin/inventory", label: "Barcode Management", permission: "inventory.manage", icon: Receipt },
