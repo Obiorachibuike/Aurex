@@ -9,6 +9,7 @@
 - [Running the business day to day](#running-the-business-day-to-day)
 - [The AI assistant](#the-ai-assistant)
 - [Payments: how money is kept safe](#payments-how-money-is-kept-safe)
+- [Product catalogue images](#product-catalogue-images)
 - [Tests](#tests)
 - [Project layout](#project-layout)
 - [Demo data and known limits](#demo-data-and-known-limits)
@@ -273,6 +274,49 @@ Open Admin › AI assistant.
 
 ---
 
+## Product catalogue images
+
+Finished product images follow the AVALON catalogue standard (clean white backdrop, gold "AVALON" wordmark, watermark, product name and a one‑line spec) described in [docs/PRODUCT_IMAGE_STANDARD.md](docs/PRODUCT_IMAGE_STANDARD.md). Each finished image is named `PRODUCT-SLUG-AVALON.webp` and lives in `public/products/<SKU>/`.
+
+**Building images from a research table.** `scripts/catalogue-images.ts` turns a TSV research table (`data/catalogue-research/picks.tsv`) into finished webp images. It crops and isolates the part from a real source photo, composites it on the standard backdrop, and records provenance in `progress.csv`.
+
+```bash
+npm run catalogue:image -- batch                                  # make every not-yet-finished image, skip unchanged rows
+npm run catalogue:image -- batch --sku AVL-PWR-CY-X612            # re-make just one SKU
+npm run catalogue:image -- batch --redo                           # re-make everything regardless of prior state
+npm run catalogue:image -- create --sku AVL-PWR-CY-X612           # make a single image
+npm run catalogue:image -- sync                                    # list SKU folders missing a finished image
+npm run catalogue:image -- sync --apply                            # after deploy, copy finished images into the live manifest
+```
+
+Only photos with a plain, uncluttered backdrop can be processed automatically; rows whose exact part cannot be confirmed are routed to manual review (`data/catalogue-research/report-manual-review.csv`). Source photos are other sellers' listings — review [photo rights](#before-you-publish-catalogue-images) before publishing.
+
+**Admin image review.** Staff approve, reject or regenerate each image at **Admin › Products › Image Review** (`/admin/products/images`). Customers see an image only after it is approved. Approving adds the new image after any the product already has; rejecting removes only the image this workflow added. "Make a new version" and "Add to product" need the Cloudinary keys on the server.
+
+**Filling in product pages.** `scripts/catalogue-products.ts` turns the research into complete product records — name, description, specifications, brand, compatible device, quality grade, warranty, price, opening stock and image. Every value comes from data already in the repository; see the header of the script for the sources.
+
+```bash
+npm run catalogue:products -- --report                          # plan: brand split, duplicates, price range
+npm run catalogue:products -- --csv                             # write data/catalogue-import/*.csv for Admin › Products › Import
+npm run catalogue:products -- --apply --fix-existing --approve-images
+```
+
+- It is idempotent: re-running updates rather than duplicates, and repairs rows a previous run wrote badly.
+- **Brand comes from the researched title, never the SKU prefix** — the prefix is not a brand code (`AVL-PWR-OP-*` holds OPPO, Tecno, Infinix, Redmi and itel parts).
+- Prices are read as Naira and stored as kobo. (`scripts/seed-powerflex.ts` stored Naira directly, which made every price 100× too low; `--fix-existing` repairs those rows.)
+- Fitment certainty from the research is kept visible to customers: verified rows show *Seller confirmed*, uncertain ones show *Unconfirmed* and carry the researched caveat in the description.
+- `--approve-images` publishes each generated image through the same staff review workflow, so the decision and the actor are audited like a manual approval.
+- `--stock N` sets the opening stock per product (default 20).
+
+### Before you publish catalogue images
+
+- **Photo rights.** The finished images are built from other sellers' listing photos. Get permission, or replace them with photos of your own stock, before publishing.
+- **Source photos are not in git.** `data/catalogue-sources/` is gitignored: those 229 listing photos are other sellers' images. Without them, "Make a new version" in the Image Review page asks staff to upload a photo instead of reusing the saved one.
+- **Do not overwrite approved images** without explicit approval. The batch command skips any SKU that already has an approved image.
+- **Branch conflicts.** Another branch (`arena/b6001005-aurex`) carries its own images for many of the same products; check both against real stock before merging.
+
+---
+
 ## Tests
 
 ```bash
@@ -297,7 +341,8 @@ The integration tests use a stand-in for the payment gateways and a scripted sta
 
 ```
 drizzle/                 SQL migrations (generated — do not edit by hand)
-public/demo/             Demo product photos
+assets/catalogue/        Fonts and watermark for catalogue images (docs/PRODUCT_IMAGE_STANDARD.md)
+public/demo/             Demo product images (samples, not real stock)
 scripts/                 dev database, migrate, seed, create-admin
 src/
   app/(store)/           Customer-facing pages

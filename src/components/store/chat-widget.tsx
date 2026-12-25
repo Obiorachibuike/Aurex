@@ -64,10 +64,10 @@ function Attachment({ a, send, busy, latest, display }: { a: ChatAttachment; sen
         <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
           {a.items.map((p) => (
             <div key={p.variantId ?? p.productId} className="w-[11.5rem] shrink-0 snap-start overflow-hidden rounded-xl border border-line bg-surface" data-testid="chat-product">
-              <Link href={`/products/${p.slug}`} className="relative block aspect-[4/3] bg-card">
+              <Link href={`/products/${p.slug}`} className="relative block aspect-square bg-card">
                 {p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- tiny thumbnails inside the chat panel
-                  <img src={p.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                  <img src={p.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full bg-white object-contain" />
                 ) : null}
               </Link>
               <div className="space-y-1.5 p-2.5">

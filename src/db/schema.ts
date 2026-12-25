@@ -3936,3 +3936,23 @@ export const supplierPriceHistory = pgTable(
   },
   (t) => [index("supplier_price_variant_idx").on(t.variantId, t.recordedAt), index("supplier_price_supplier_idx").on(t.supplierId, t.recordedAt)],
 );
+
+/** Staff decisions on researched catalogue images (data/catalogue-research). Nothing reaches the shop until it is approved here. */
+export const catalogueImageReviews = pgTable("catalogue_image_reviews", {
+  id: id(),
+  sku: text("sku").notNull().unique(),
+  status: text("status", { enum: ["PENDING", "APPROVED", "REJECTED"] }).notNull().default("PENDING"),
+  /** Set when staff made a new version; otherwise the image bundled with the app is used. */
+  imageUrl: text("image_url"),
+  publicId: text("public_id"),
+  title: text("title"),
+  specs: text("specs"),
+  /** Identifies the bundled image that was reviewed, so a changed one is reviewed again. */
+  fingerprint: text("fingerprint"),
+  /** The address this workflow added to the product, so a replacement or rejection removes only that image. */
+  publishedUrl: text("published_url"),
+  note: text("note"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: ts("reviewed_at"),
+  createdAt: createdAt(),
+});

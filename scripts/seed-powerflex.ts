@@ -7,14 +7,16 @@
  * For every product in the CSV, this script:
  *   1. Ensures the "Power Flex Cables" category and brand rows exist.
  *   2. Upserts the product and its default variant (retailPrice from CSV).
- *   3. Scans public/products/<SKU>/ and inserts EVERY view image as its own
- *      separate product_images row (never collapsed), ordered by filename.
+ *   3. Inserts each publishable view in public/products/<SKU>/ as its own
+ *      separate product_images row. SKUs reviewed in data/catalogue-images.json
+ *      show only their approved views; other SKUs show every view in the folder.
  */
 import "./load-env";
 import fs from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db";
+import { publishedImageUrls, readPublishedImages } from "../src/lib/catalogue-image/published-views";
 import { brands, categories, productImages, products, productVariants } from "../src/db/schema";
 
 const DEFAULT_CSV_CANDIDATES = [
@@ -79,7 +81,7 @@ async function ensureCategory() {
       isActive: true,
     })
     .returning();
-  return created;
+  return created!;
 }
 
 async function ensureBrand(name: string) {
@@ -94,17 +96,7 @@ async function ensureBrand(name: string) {
       isActive: true,
     })
     .returning();
-  return created;
-}
-
-function getProductViewImages(sku: string): string[] {
-  const dir = path.join(process.cwd(), "public", "products", sku);
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => /\.(png|jpe?g|webp)$/i.test(f))
-    .sort()
-    .map((f) => `/products/${sku}/${f}`);
+  return created!;
 }
 
 async function main() {
@@ -119,14 +111,16 @@ async function main() {
   const lines = fs.readFileSync(csvPath, "utf8").trim().split(/\r?\n/);
   const category = await ensureCategory();
   const brandCache = new Map<string, Awaited<ReturnType<typeof ensureBrand>>>();
+  const reviewedImages = readPublishedImages();
   const seenSku = new Set<string>();
 
   let seededProducts = 0;
   let seededImages = 0;
 
   for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    const [brandCode, _partType, model, network, note, priceRaw] = parseCsvLine(lines[i]);
+    const line = lines[i]!;
+    if (!line.trim()) continue;
+    const [brandCode = "", , model = "", network, note, priceRaw] = parseCsvLine(line);
     const cleanModel = model.replace(/\s+power$/i, "").trim();
     const brandName = BRAND_MAP[brandCode] || brandCode;
     const name = `${cleanModel} Power Flex Cable`;
@@ -184,6 +178,8 @@ async function main() {
         .returning();
     }
 
+    if (!product) throw new Error(`Could not save ${sku}.`);
+
     const [existingVariant] = await db
       .select()
       .from(productVariants)
@@ -206,7 +202,7 @@ async function main() {
         .where(eq(productVariants.id, existingVariant.id));
     }
 
-    const imageUrls = getProductViewImages(sku);
+    const imageUrls = publishedImageUrls(sku, reviewedImages);
     if (imageUrls.length > 0) {
       await db.delete(productImages).where(eq(productImages.productId, product.id));
       await db.insert(productImages).values(

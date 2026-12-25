@@ -12,3 +12,10 @@ coverage
 *.tsbuildinfo
 next-env.d.ts
 test-results
+.cache
+# Other sellers' listing photos used as research provenance (16 MB, 229 files).
+# Kept locally and backed up to Drive, deliberately not committed: see docs/PRODUCT_IMAGE_STANDARD.md.
+# Without them, "Make a new version" in Admin › Products › Image Review asks staff to upload a photo instead.
+data/catalogue-sources
+# Local database snapshots taken before catalogue edits, used to revert.
+data/backups

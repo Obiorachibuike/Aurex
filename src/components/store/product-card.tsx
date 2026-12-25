@@ -16,7 +16,7 @@ export function ProductCard({ product, priority, fitsDevice, display, metallicNa
     <article data-testid="product-card" className="group card relative flex flex-col overflow-hidden transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-gold/50">
       <Link href={href} className="relative block aspect-square overflow-hidden bg-surface" tabIndex={-1} aria-hidden>
         <ProductImage src={product.imageUrl} alt="" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.04]" />
-        <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
+        <span className="absolute bottom-2.5 left-2.5 flex flex-col items-start gap-1.5">
           {onSale ? <span className="badge border-white/20 bg-black/75 text-[#FFD700] backdrop-blur">Save {Math.round((1 - product.price / product.compareAtPrice!) * 100)}%</span> : null}
           {!product.inStock ? <span className="badge border-white/20 bg-black/75 text-white backdrop-blur">Out of stock</span> : null}
         </span>
