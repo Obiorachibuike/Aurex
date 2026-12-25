@@ -32,7 +32,7 @@ DETAILS = DATA / "detail-boxes.json"
 REFS = Path(os.environ.get("BOARD_REFS", "/tmp/w/refs"))  # third-party photos: never committed
 CATEGORY = "Charging Boards"
 SIZE = 2048
-LOGO_W = 220
+LOGO_W = 310  # ~15% of the canvas: clearly visible, still smaller than the product and clear of it
 GOLD, BLACK = (212, 175, 55), (0, 0, 0)
 
 now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
