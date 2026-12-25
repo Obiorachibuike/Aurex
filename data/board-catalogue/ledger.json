@@ -8571,17 +8571,19 @@
   "category": "Charging Boards",
   "file": "RMI-9A-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "identifiedAs": "Xiaomi Redmi 9A (M2006C3LG)",
+  "sourceUrls": [
+   "https://xcellparts.com/product/charging-port-with-board-compatible-for-xiaomi-redmi-9a-premium"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Front and rear photos from the same listing. Models M2006C3LG/LI/LC.",
+  "attempts": 1,
+  "updatedAt": "2026-12-25T14:00:29Z",
+  "boardMarking": "LLD 5505 REV. B1-4",
+  "port": "MICRO-USB",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_9a-10279.php"
  },
  {
   "ref": "BRD-0305",
@@ -9021,17 +9023,19 @@
   "category": "Charging Boards",
   "file": "RMI-NOTE10S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi Note 10S (M2101K7BG)",
+  "sourceUrls": [
+   "https://4phones.eu/products/xiaomi-redmi-note-10s-m2101k7bg-system-connector-board"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Models M2101K7BG/BI/BNY/BL.",
+  "attempts": 1,
+  "updatedAt": "2026-12-25T14:00:24Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://m.gsmarena.com/xiaomi_redmi_note_10s-ampp-10769.php"
  },
  {
   "ref": "BRD-0321",
@@ -9220,17 +9224,19 @@
   "category": "Charging Boards",
   "file": "RMI-NOTE8-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi Note 8 (M1908C3JH)",
+  "sourceUrls": [
+   "https://amazon.com/Charging-Port-Board-Xiaomi-Redmi/dp/B0BWR8K4Q8"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Aftermarket board printed LIMERENCE on the shown side; models M1908C3JH/JG/JI.",
+  "attempts": 1,
+  "updatedAt": "2026-12-25T14:00:26Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_note_8-9814.php"
  },
  {
   "ref": "BRD-0328",
@@ -10800,17 +10806,17 @@
   "duplicateOf": null,
   "identifiedAs": "Samsung Galaxy A51 (SM-A515F)",
   "sourceUrls": [
-   "https://www.sunsky-online.com/p/SPA1404/For-Galaxy-A51-SM-A515F-Original-Charging-Port-Board.htm"
+   "https://www.flipkart.com/ori-galaxy-a51-sm-a515f-original-charging-port-board-pcb-complete-flex/p/itmc5176b9156504"
   ],
-  "verification": "NO_REFERENCE",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "Correct board identified, but the photo carries a supplier watermark. Needs a clean photo. Board printed A515F/FT_SUB_04A.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T06:09:31Z",
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Clean straight supplier photo, marking A515F/FT_SUB_04A printed on board.",
+  "attempts": 1,
+  "updatedAt": "2026-12-25T14:00:20Z",
+  "boardMarking": "A515F/FT_SUB_04A",
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/samsung_galaxy_a51-9963.php"
  },
  {
   "ref": "BRD-0382",
@@ -11015,12 +11021,12 @@
    "https://www.sunsky-online.com/p/SPA5685/For-Galaxy-M20-SM-M205F-Charging-Port-Board.htm"
   ],
   "verification": "VERIFIED",
-  "generation": "FAILED",
-  "review": "NONE",
-  "notes": "Same board as a second listing printed SM-M205F SUB 0.4B. Use the parts4repair photo (no watermark). | Render rejected twice: invented markings. The photo is too soft; find a sharper one.",
-  "attempts": 0,
-  "updatedAt": "2026-12-23T23:04:18Z",
-  "boardMarking": "",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Same board as a second listing printed SM-M205F SUB 0.4B. Use the parts4repair photo (no watermark). | Render rejected twice: invented markings. The photo is too soft; find a sharper one. Sharper sunsky photo found, regenerating.",
+  "attempts": 1,
+  "updatedAt": "2026-12-25T14:00:22Z",
+  "boardMarking": "SM-M205F SUB_0.4B",
   "port": "USB-C",
   "portSource": "https://www.gsmarena.com/samsung_galaxy_m20-9506.php"
  },
