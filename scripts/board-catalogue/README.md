@@ -38,7 +38,9 @@ Pass those fields, and `portSource`, to `record`; leave them out when unconfirme
 
 ## Front and rear views
 
-`renders/<REF>.webp` is the front. When a verified `renders/<REF>-rear.webp` exists, the front goes left and the rear right. Otherwise the front is shown large on its own.
+`renders/<REF>.webp` is the front. When a verified `renders/<REF>-rear.webp` exists, the front goes left and the rear right. Otherwise the complete board goes left and an enlarged close-up of its charging connector goes right — a crop of the same verified photo (master prompt: products without front and rear views show the most useful angles or component details side by side). Nothing is invented.
+
+Close-up crop boxes live in `data/board-catalogue/detail-boxes.json`. Run `details` to auto-detect a box for every generated board without a rear view; it writes `details-check.jpg` so every proposed crop is checked by eye. Hand-corrected boxes in the JSON are kept on re-runs. Run `relayout` afterwards.
 
 - The rear photo must show the same board version as the front, without a seller watermark.
 - Do not write "rear side" in the generation prompt: it makes the generator invent the opposite face. Ask for "this exact board" and compare the result with the photo.

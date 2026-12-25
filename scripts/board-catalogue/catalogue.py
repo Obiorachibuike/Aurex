@@ -28,6 +28,7 @@ DATA = ROOT / "data/board-catalogue"
 OUT = ROOT / "public/products/boards"
 LEDGER = DATA / "ledger.json"
 RENDERS = DATA / "renders"
+DETAILS = DATA / "detail-boxes.json"
 REFS = Path(os.environ.get("BOARD_REFS", "/tmp/w/refs"))  # third-party photos: never committed
 CATEGORY = "Charging Boards"
 SIZE = 2048
@@ -178,11 +179,80 @@ def place(im, part, cx, cy, width, height):
     im.paste(ghost, (x, y + part.height + 8), Image.fromarray(alpha.astype("uint8")))
 
 
+def detail_box(img):
+    """Auto-locate the charging connector: the largest near-grey metallic blob on the board.
+
+    Returns a generous square crop box around it (never used blindly: the `details` command writes
+    a contact sheet so every box is checked by eye, and detail-boxes.json can be edited by hand).
+    """
+    k = max(1, img.width // 256)
+    a = np.asarray(img.convert("RGB").resize((img.width // k, img.height // k))).astype(int)
+    mx, mn = a.max(2), a.min(2)
+    mask = (mx - mn < 30) & (mn > 60) & (mx < 238)
+    h, w = mask.shape
+    seen = np.zeros_like(mask)
+    best, best_score = [], 0
+    for i in range(h):
+        for j in range(w):
+            if mask[i, j] and not seen[i, j]:
+                stack, blob = [(i, j)], []
+                seen[i, j] = True
+                while stack:
+                    y, x = stack.pop()
+                    blob.append((y, x))
+                    for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            stack.append((ny, nx))
+                # the charging port sits near the board's bottom edge: weight low blobs up
+                score = len(blob) * (0.15 + (sum(p[0] for p in blob) / len(blob) / h) ** 2)
+                if score > best_score and len(blob) >= h * w * 0.0008:
+                    best, best_score = blob, score
+    if not best:
+        return None
+    ys, xs = [p[0] for p in best], [p[1] for p in best]
+    cx, cy = (min(xs) + max(xs) + 1) * k / 2, (min(ys) + max(ys) + 1) * k / 2
+    side = max((max(xs) - min(xs) + 1) * k * 1.9, (max(ys) - min(ys) + 1) * k * 1.9,
+               img.width * .34, img.height * .62)
+    side = min(side, img.width, img.height)
+    x0 = min(max(0, cx - side / 2), img.width - side)
+    y0 = min(max(0, cy - side / 2), img.height - side)
+    return [round(x0), round(y0), round(x0 + side), round(y0 + side)]
+
+
+def details():
+    """Compute connector close-up boxes for every generated board without a rear view.
+
+    Keeps boxes already in detail-boxes.json (hand corrections), saves the rest, and writes a
+    contact sheet (details-check.jpg) so each proposed crop is verified before relayout."""
+    boxes = json.loads(DETAILS.read_text()) if DETAILS.exists() else {}
+    rows = [r for r in load() if r["generation"] == "GENERATED" and not (RENDERS / f"{r['ref']}-rear.webp").exists()]
+    W, H = 420, 430
+    sheet = Image.new("RGB", (W * 6, H * ((len(rows) + 5) // 6)), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, r in enumerate(rows):
+        img = clean(Image.open(RENDERS / f"{r['ref']}.webp"))
+        if r["ref"] not in boxes:
+            boxes[r["ref"]] = detail_box(img)
+        b = boxes[r["ref"]]
+        x, y = (i % 6) * W, (i // 6) * H
+        d.text((x + 6, y + 4), f"{r['ref']} {b}", fill="red")
+        if b:
+            cut = img.crop(b)
+            k = min((W - 16) / cut.width, (H - 30) / cut.height)
+            sheet.paste(cut.resize((round(cut.width * k), round(cut.height * k)), Image.LANCZOS), (x + 8, y + 24))
+    DETAILS.write_text(json.dumps(boxes, indent=1))
+    sheet.save("details-check.jpg", quality=86)
+    print(f"{len(rows)} boxes -> {DETAILS.name}, review details-check.jpg")
+
+
 def compose(r):
     """Fixed 2048px layout, measured from the owner's reference image (Samsung Galaxy A02, 2048px).
 
     renders/<REF>.webp is the front. If a verified renders/<REF>-rear.webp exists, the front goes left
-    and the rear right; otherwise the front is shown large and centred. A rear view is never invented.
+    and the rear right. Otherwise the complete board goes left and an enlarged close-up of its charging
+    connector (a crop of the same verified photo, from detail-boxes.json) goes right, per the master
+    prompt's rule for products without front and rear views. A rear view is never invented.
     """
     im = Image.new("RGB", (SIZE, SIZE), "white")
     d = ImageDraw.Draw(im)
@@ -194,11 +264,16 @@ def compose(r):
     im.paste(BLACK, (155, 270), mask.resize((1738, 86), Image.LANCZOS))
     d.text((1024, 312), pill, font=fit_font(d, pill, 42, 1620), fill=GOLD, anchor="mm")
     front, rear = RENDERS / f"{r['ref']}.webp", RENDERS / f"{r['ref']}-rear.webp"
+    f = clean(Image.open(front))
+    boxes = json.loads(DETAILS.read_text()) if DETAILS.exists() else {}
     if rear.exists():
-        place(im, clean(Image.open(front)), 550, 1070, 880, 1200)
-        place(im, clean(Image.open(rear)), 1498, 1070, 880, 1200)
+        place(im, f, 553, 1100, 930, 1300)
+        place(im, clean(Image.open(rear)), 1495, 1100, 930, 1300)
+    elif boxes.get(r["ref"]):
+        place(im, f, 553, 1100, 930, 1300)
+        place(im, f.crop(boxes[r["ref"]]), 1495, 1100, 930, 1300)
     else:
-        place(im, clean(Image.open(front)), 1024, 1070, 1720, 1200)
+        place(im, f, 1024, 1100, 1860, 1300)
     logo = Image.open(DATA / "assets/avalon-logo-gold.png")
     logo = logo.resize((LOGO_W, round(LOGO_W * logo.height / logo.width)), Image.LANCZOS)
     im.paste(logo, (SIZE - 66 - logo.width, SIZE - 56 - logo.height), logo)
@@ -362,6 +437,7 @@ def main(a):
     elif cmd == "qc": qc(args[0], args[1:])
     elif cmd == "accept": accept(args)
     elif cmd == "fail": fail(args[0], args[1])
+    elif cmd == "details": details()
     elif cmd == "relayout":
         for r in load():
             if r["generation"] == "GENERATED": compose(r)
