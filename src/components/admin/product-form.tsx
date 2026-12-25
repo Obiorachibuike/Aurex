@@ -5,6 +5,7 @@ import { useActionState, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createBrandQuickAction, saveProductAction } from "@/actions/admin";
 import { cn } from "@/lib/utils";
+import { CatalogueImageMaker } from "./catalogue-image-maker";
 
 type Opt = { id: string; name: string };
 type BrandOpt = Opt & { categoryIds?: string[] };
@@ -238,13 +239,13 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
       <fieldset className="panel p-5">
         <legend className="sr-only">Images</legend>
         <h2 className="font-semibold">Images</h2>
-        <p className="mt-1 text-sm text-muted">Up to 12. The first image is the main one.</p>
+        <p className="mt-1 text-sm text-muted">Up to 12. The first image is the main one. Every product image uses the AVALON catalogue layout: create it here from a photo of the actual part.</p>
         {v.images.length ? (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {v.images.map((img, i) => (
               <li key={img.url + i} className="rounded-lg border border-line bg-card p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of arbitrary https sources */}
-                <img src={img.url} alt={img.alt} className="aspect-square w-full rounded object-cover" />
+                <img src={img.url} alt={img.alt} className="aspect-square w-full rounded bg-white object-contain" />
                 <input aria-label="Alt text" value={img.alt} onChange={(e) => set("images", v.images.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} placeholder="Alt text" className="input mt-2 px-2 py-1 text-xs" />
                 <div className="mt-1.5 flex justify-between text-xs">
                   {i > 0 ? <button type="button" className="link" onClick={() => set("images", [img, ...v.images.filter((_, j) => j !== i)])}>Make main</button> : <span className="text-gold-bright">Main</span>}
@@ -254,10 +255,17 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
             ))}
           </ul>
         ) : null}
+        <CatalogueImageMaker
+          productName={v.name}
+          facts={[...v.variants.flatMap((x) => (v.variants.length === 1 ? x.attributes : [])), ...v.specs]}
+          uploadsEnabled={uploadsEnabled}
+          full={v.images.length >= 12}
+          onCreated={(image) => setV((p) => ({ ...p, images: [...p.images, { ...image, alt: p.name }] }))}
+        />
         <div className="mt-4 flex flex-wrap items-end gap-3">
           {uploadsEnabled ? (
             <label className={cn("btn btn-outline cursor-pointer", uploading && "pointer-events-none opacity-60")}>
-              {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} Upload images
+              {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} Upload finished images
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
             </label>
           ) : <p className="text-xs text-muted">Uploads need Cloudinary keys (see README). Until then, paste an image address:</p>}

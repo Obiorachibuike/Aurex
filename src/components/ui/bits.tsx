@@ -32,8 +32,8 @@ export function ProductImage({ src, alt, sizes, priority, className }: { src: st
       </div>
     );
   }
-  if (OPTIMISABLE.test(src)) return <Image src={src} alt={alt} fill sizes={sizes ?? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"} priority={priority} className={cn("object-cover", className)} />;
-  return <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" className={cn("absolute inset-0 size-full object-cover", className)} />;
+  if (OPTIMISABLE.test(src)) return <Image src={src} alt={alt} fill sizes={sizes ?? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"} priority={priority} className={cn("bg-white object-contain", className)} />;
+  return <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" className={cn("absolute inset-0 size-full bg-white object-contain", className)} />;
 }
 
 export function Price({ amount, compareAt, className, size = "md", display }: { amount: number; compareAt?: number | null; className?: string; size?: "sm" | "md" | "lg"; display?: MoneyDisplay }) {

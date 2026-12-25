@@ -106,7 +106,7 @@ export default async function HomePage() {
                   ].join(" ")}
                 >
                   <div className="relative aspect-square">
-                    <Image src={p.imageUrl!} alt="" fill sizes="(max-width: 1024px) 40vw, 300px" priority={i === 0} className="object-cover" />
+                    <Image src={p.imageUrl!} alt="" fill sizes="(max-width: 1024px) 40vw, 300px" priority={i === 0} className="bg-white object-contain" />
                   </div>
                   <div className="border-t border-line px-3 py-2">
                     <p className="truncate text-[0.7rem] text-muted">{p.name}</p>

@@ -1,0 +1,38 @@
+# sku	why there is no picture yet, or where to look
+AVL-PWR-OP-LE8	The only LE8 listing found shows the CE8 part (its board reads GE8 and LT2038).
+AVL-PWR-CY-X623	The only photo found is the X606 part, and a second seller shows a different shape for X623.
+AVL-PWR-CY-X675	The only photo found is the X689 part, from a seller that reuses photos.
+AVL-PWR-OP-X6817-HOT12	The photo found is covered by a repeated seller watermark, so the part cannot be cut out cleanly.
+AVL-PWR-CY-ITEL-S23	The photo found cuts off the connector end.
+AVL-PWR-CY-CH9	The photo found is the Camon 19 Pro 5G (CI7N) part.
+AVL-PWR-CY-KL4	The photo found has a seller's marks printed across the part (lazada.com.ph item 5259020766).
+AVL-PWR-CY-LG8N	The photos found are printed X676, an Infinix code.
+AVL-PWR-CY-BC1	Searches returned the BC2C part.
+AVL-PWR-CY-BC3	Searches returned the BC2C part.
+AVL-PWR-OP-POP4L-BC1S	Searches returned the BC2C part.
+AVL-PWR-CY-BE7	Searches returned the BE8 part.
+AVL-PWR-CY-CI6N	Searches returned the CI7N and CK7N parts.
+AVL-PWR-CY-CK6N	Searches returned the CK7N part, or the outer side buttons.
+AVL-PWR-OP-CL7	Searches returned the CL6 part.
+AVL-PWR-CY-CM8	Searches returned the CM7 part.
+AVL-PWR-CY-CN7C-5G	Searches returned the CM7 part.
+AVL-PWR-CY-ITEL-BC2	The photo found is the Tecno BC2C part. Confirm whether this row is Itel or Tecno.
+AVL-PWR-CY-ITEL-A35	The listing found is shared by A35 and A36 (aliexpress.com item 3256807234010492).
+AVL-PWR-CY-ITEL-A100C	Possible photo, not confirmed: flipkart.com item itmdd085ac4baae1.
+AVL-PWR-CY-X668	Possible photo, small: amazon.in item B0CP2L3B4F.
+AVL-PWR-CY-X6525	Possible photo, not confirmed: daraz.com.bd item 563547432.
+AVL-PWR-CY-X6811	Searches returned other models.
+AVL-PWR-CY-X6728	Searches returned other models.
+AVL-PWR-CY-X6860	Searches returned other models.
+AVL-PWR-CY-X6861-5G	Searches returned other models.
+AVL-PWR-CY-X6878-5G	Searches returned other models.
+AVL-PWR-CY-X6885	Searches returned other models.
+AVL-PWR-CY-LJ9-5G	The photo found has text across the part (lazada.com.my item 4746323348).
+AVL-PWR-RM-LF7	Photos sold as LF7 are printed LE7. Possible photo, not confirmed: zeespares.in Pova 3.
+AVL-PWR-OP-X658B	The photo found is a Smart 5 / Hot 10 Lite part with no X658B marking.
+AVL-PWR-OP-A92	The photo sold as A92 is printed A92S 5G.
+AVL-PWR-OP-R9S	Searches returned the R9s Plus part.
+AVL-PWR-OP-K9-5G	Searches returned the K9s part or a small photo of two parts.
+AVL-PWR-OP-RENO-3-4G	The photo found shows separate power and volume cables too small to use.
+AVL-PWR-XM-9	The CSV says only "9". Confirm whether this is Mi 9, Redmi 9 or another model.
+AVL-PWR-CY-LJ7-5G	The photo found does not state the model code, and its white connector cannot be cut out cleanly (zeespares.in Pova 7 5G).

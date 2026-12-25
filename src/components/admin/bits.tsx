@@ -42,7 +42,7 @@ export function Tabs({ tabs, current }: { tabs: [string, string, number?][]; cur
   return (
     <nav className="no-scrollbar mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label="Views">
       {tabs.map(([href, label, count]) => (
-        <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={cn("-mb-px border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap", href === current ? "border-gold font-medium text-gold-bright" : "border-transparent text-muted hover:text-ink")}>
+        <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={cn("-mb-px shrink-0 border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap", href === current ? "border-gold font-medium text-gold-bright" : "border-transparent text-muted hover:text-ink")}>
           {label}
           {count ? <span className="ml-1.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] text-gold-bright">{count}</span> : null}
         </Link>

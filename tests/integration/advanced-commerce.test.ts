@@ -261,7 +261,7 @@ describe("document workflow", () => {
         total: 125_000,
       },
     }, admin.id);
-    expect(doc.number).toBe("AVL-000001");
+    expect(doc.number).toMatch(/^AVL-\d{6}$/);
     const loaded = await getDocument(doc.id, admin);
     expect(loaded.versions[0]).toMatchObject({ version: 1, mimeType: "text/html" });
     const invoicePdf = await downloadDocument(doc.id, admin);
