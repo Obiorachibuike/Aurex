@@ -8172,17 +8172,19 @@
   "category": "Charging Boards",
   "file": "POCO-X3-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Poco X3 NFC (M2007J20CG)",
+  "sourceUrls": [
+   "https://www.ireplaceparts.com/products/copy-of-for-xiaomi-mi-11-charging-port-replacement-dock-connector-board-microphone-with-sim-reader"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Front and rear photos from the same listing. Models M2007J20CG/CT.",
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:31Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_poco_x3_nfc-10415.php"
  },
  {
   "ref": "BRD-0291",
@@ -8200,17 +8202,19 @@
   "category": "Charging Boards",
   "file": "RMI-10-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 10 (21061119AG)",
+  "sourceUrls": [
+   "https://www.flipkart.com/tworld-xiaomi-redmi-10-21061119ag-21061119dg-21061119al-charging-pcb-complete-flex/p/itmf50b36b40dd71"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Models 21061119AG/DG/AL.",
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:21Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://m.gsmarena.com/compare.php3?idPhone1=11060"
  },
  {
   "ref": "BRD-0292",
@@ -8487,17 +8491,19 @@
   "category": "Charging Boards",
   "file": "RMI-7A-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "identifiedAs": "Xiaomi Redmi 7A",
+  "sourceUrls": [
+   "https://www.amazon.com/Mobile-Accessories-Charging-Board-Xiaomi/dp/B0BX5SWWJ7"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:27Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "MICRO-USB",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_7a-9716.php"
  },
  {
   "ref": "BRD-0302",
@@ -8515,17 +8521,19 @@
   "category": "Charging Boards",
   "file": "RMI-8A-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 8A",
+  "sourceUrls": [
+   "https://amazon.com/clp/B0BWXVJ8YH"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board shared between Redmi 8 and 8A.",
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:29Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_8a-9897.php"
  },
  {
   "ref": "BRD-0303",
@@ -8543,17 +8551,19 @@
   "category": "Charging Boards",
   "file": "RMI-9-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 9 (M2004J19G)",
+  "sourceUrls": [
+   "https://www.amazon.de/Ersatz-Schaltkreis-Modul-USB-Anschluss-Dock-Anschluss-Ladeanschluss-Kopfh%C3%B6reranschluss/dp/B08XZNQ2TG"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Models M2004J19G/C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:23Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://m.gsmarena.com/xiaomi_redmi_9-ampp-10233.php"
  },
  {
   "ref": "BRD-0304",
@@ -8967,17 +8977,19 @@
   "category": "Charging Boards",
   "file": "RMI-NOTE10-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi Note 10 (M2101K7AG)",
+  "sourceUrls": [
+   "https://papay.ma/pieces-smartphones/1135-connecteur-charge-redmi-note-10-4g-original-flex-charging-port-xiaomi-redmi-note-10-4g-m2101k7ai-m2101k7ag.html"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Note 10 4G, models M2101K7AI/AG.",
+  "attempts": 1,
+  "updatedAt": "2026-12-26T23:01:25Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://devicebeast.com/devices/xiaomi-redmi-note-10-4g-standard-edition-global-dual-sim-td-lte-64gb-m2101k7ag"
  },
  {
   "ref": "BRD-0319",
