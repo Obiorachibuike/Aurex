@@ -1,5 +1,6 @@
 # AVALON — Premium Commerce & Retail Management Platform
 
+
 **A KodexTeck Company.** AVALON unifies a premium online storefront, point of sale, inventory, orders, payments, customers and reporting in one commerce platform. It ships with retail and wholesale pricing, device-compatibility search, Paystack/Flutterwave payments, branch-aware operations, an admin dashboard and an AI sales assistant.
 
 - [What is included](#what-is-included)
