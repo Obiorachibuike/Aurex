@@ -6965,17 +6965,19 @@
   "category": "Charging Boards",
   "file": "A11X-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Oppo A11X / A9 2020",
+  "sourceUrls": [
+   "https://www.indiamart.com/proddetail/charging-connector-flex-pcb-board-for-oppo-a5-2020-a9-2020-black-2852104251333.html"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "A11X is the China A9 2020; board shared across A5 2020 / A9 2020 / A11 / A11X.",
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:10Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a9_(2020)-9819.php"
  },
  {
   "ref": "BRD-0248",
@@ -7143,17 +7145,19 @@
   "category": "Charging Boards",
   "file": "A32-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Oppo A32 (PDVM00)",
+  "sourceUrls": [
+   "https://www.amazon.com/Oppo-A32-Charging-Port-Board/dp/B0BKSYCDDW"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board also sold as Oppo A32/A53 2020.",
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:12Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a32-10454.php"
  },
  {
   "ref": "BRD-0254",
@@ -7377,17 +7381,20 @@
   "category": "Charging Boards",
   "file": "A60-4G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "identifiedAs": "Oppo A60 (CPH2631)",
+  "sourceUrls": [
+   "https://www.phoneparts.co.za/product/oppo-a60-charging-port-board-replacement/",
+   "https://www.sunsky-online.com/p/EDA006820601/For-OPPO-A60-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:14Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a60-12964.php"
  },
  {
   "ref": "BRD-0262",
@@ -7405,17 +7412,19 @@
   "category": "Charging Boards",
   "file": "A72-5G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "identifiedAs": "Oppo A72 5G (PDYM20)",
+  "sourceUrls": [
+   "https://www.ebay.com/itm/376157695879"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Models PDYM20/PDYT20.",
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:16Z",
+  "boardMarking": "MCA72-5G",
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a72_5g-10332.php"
  },
  {
   "ref": "BRD-0263",
@@ -7433,17 +7442,19 @@
   "category": "Charging Boards",
   "file": "A73-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Oppo A73",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPS1582/For-OPPO-A73-5G-F17-CPH2161-CPH2095-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board shared across A73 4G (CPH2099), A73 5G (CPH2161) and F17 (CPH2095); all USB-C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:18Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a73_5g-10499.php"
  },
  {
   "ref": "BRD-0264",
@@ -7461,17 +7472,19 @@
   "category": "Charging Boards",
   "file": "A74-4G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "identifiedAs": "Oppo A74 4G (CPH2219)",
+  "sourceUrls": [
+   "https://www.amazon.in/Shockware%C2%AE-Charging-Port-Board-CHP2219/dp/B0DHGC3HYD"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "attempts": 1,
+  "updatedAt": "2026-12-27T10:35:19Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/oppo_a74-10829.php"
  },
  {
   "ref": "BRD-0265",
