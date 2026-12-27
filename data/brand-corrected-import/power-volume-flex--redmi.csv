@@ -1,0 +1,33 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Redmi RMI 10 power,AUR-PWR-000675,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI 10 power | Brand: Redmi
+Redmi RMI 12 power,AUR-PWR-000676,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI 12 power | Brand: Redmi
+Redmi RMI 12C power,AUR-PWR-000677,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI 12C power | Brand: Redmi
+Redmi RMI 13C power,AUR-PWR-000678,,Power & Volume Flex,Redmi,,180,0,5,DRAFT,,Source: Redmi RMI 13C power | Brand: Redmi
+Redmi RMI 15C power,AUR-PWR-000829,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI 15C power | Brand: Redmi
+Redmi RMI 3S power,AUR-PWR-000883,,Power & Volume Flex,Redmi,,160,0,5,DRAFT,,Source: Redmi RMI 3S power | Brand: Redmi
+Redmi RMI 8A power,AUR-PWR-000672,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI 8A power | Brand: Redmi
+Redmi RMI 9 power,AUR-PWR-000673,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI 9 power | Brand: Redmi
+Redmi RMI 9A power,AUR-PWR-000674,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,"Redmi 9A, Redmi 9AT, Redmi 9C, Redmi 10A, Poco C3",Source: Redmi RMI 9A power | Brand: Redmi
+Redmi RMI A1 power,AUR-PWR-000668,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI A1 power | Brand: Redmi
+Redmi RMI A3 power,AUR-PWR-000669,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI A3 power | Brand: Redmi
+Redmi RMI A5 4G power,AUR-PWR-000670,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI A5 4G power | Brand: Redmi
+Redmi RMI K30 power,AUR-PWR-000671,,Power & Volume Flex,Redmi,,250,0,5,DRAFT,,Source: Redmi RMI K30 power | Brand: Redmi
+Redmi RMIK30P-5G power,AUR-PWR-000644,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMIK30P-5G power | Brand: Redmi
+Redmi RMI K80-5Gboard,AUR-PRT-000515,,Power & Volume Flex,Redmi,,2200,0,5,DRAFT,,Source: Redmi RMI K80-5Gboard | Brand: Redmi
+Redmi RIM NOTE10 power,AUR-PWR-000715,,Power & Volume Flex,Redmi,,210,0,5,DRAFT,,Source: Redmi RIM NOTE10 power | Brand: Redmi
+Redmi RMI Note10 Pro power,AUR-PWR-000683,,Power & Volume Flex,Redmi,,240,0,5,DRAFT,,Source: Redmi RMI Note10 Pro power | Brand: Redmi
+Redmi RMI NOTE10 5G power,AUR-PWR-000682,,Power & Volume Flex,Redmi,,230,0,5,DRAFT,,Source: Redmi RMI NOTE10 5G power | Brand: Redmi
+Redmi RMI NOTE11S power,AUR-PWR-000684,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI NOTE11S power | Brand: Redmi
+Redmi RMI NOTE 14 4G power,AUR-PWR-000839,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI NOTE 14 4G power | Brand: Redmi
+Redmi RMI NOTE14P 5G power,AUR-PWR-000868,,Power & Volume Flex,Redmi,,240,0,5,DRAFT,,Source: Redmi RMI NOTE14P 5G power | Brand: Redmi
+Redmi RMI NOTE7 power,AUR-PWR-000679,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI NOTE7 power | Brand: Redmi
+Redmi RMI NOTE 8 PRO power,AUR-PWR-000867,,Power & Volume Flex,Redmi,,240,0,5,DRAFT,,Source: Redmi RMI NOTE 8 PRO power | Brand: Redmi
+Redmi RMI NOTE9S power,AUR-PWR-000681,,Power & Volume Flex,Redmi,,240,0,5,DRAFT,,Source: Redmi RMI NOTE9S power | Brand: Redmi
+Redmi RMI Note12(4G) power,AUR-PWR-000685,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI Note12(4G) power | Brand: Redmi
+Redmi RMI Note12(5G) power,AUR-PWR-000714,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI Note12(5G) power | Brand: Redmi
+Redmi RMI NOTE12P 5G power,AUR-PWR-000836,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI NOTE12P 5G power | Brand: Redmi
+Redmi RMI NOTE13 4G power,AUR-PWR-000686,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI NOTE13 4G power | Brand: Redmi
+Redmi RMI NOTE13 5G power,AUR-PWR-000837,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI NOTE13 5G power | Brand: Redmi
+Redmi RMI NOTE6 power,AUR-PWR-000854,,Power & Volume Flex,Redmi,,240,0,5,DRAFT,,Source: Redmi RMI NOTE6 power | Brand: Redmi
+Redmi RMI NOTE9 power,AUR-PWR-000894,,Power & Volume Flex,Redmi,,200,0,5,DRAFT,,Source: Redmi RMI NOTE9 power | Brand: Redmi
+Redmi RMI NOTE9 5G power,AUR-PWR-000680,,Power & Volume Flex,Redmi,,220,0,5,DRAFT,,Source: Redmi RMI NOTE9 5G power | Brand: Redmi

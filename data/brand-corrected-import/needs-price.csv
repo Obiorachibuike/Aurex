@@ -1,0 +1,2 @@
+name,sku,category,brand,status,priceMatchStatus,note
+Realme A32 power,AUR-PWR-000581,Power & Volume Flex,Realme,DRAFT,not found,"No matched supplier price (price_match_status = not found; cost_price_minor and supplier_price_naira are empty), so any lone retail_price_minor is not trusted. Add the price to the source CSV, then re-run — do not import without one."

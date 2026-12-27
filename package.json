@@ -20,6 +20,7 @@
     "db:seed:demo": "tsx scripts/seed.ts --demo",
     "catalogue:image": "tsx scripts/catalogue-images.ts",
     "catalogue:products": "tsx scripts/catalogue-products.ts",
+    "brand-corrected:import": "tsx scripts/brand-corrected-import.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "vercel-build": "tsx scripts/migrate.ts && next build"
   },

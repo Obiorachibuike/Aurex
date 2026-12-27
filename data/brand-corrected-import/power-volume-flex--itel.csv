@@ -1,0 +1,31 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+ITEL A06 power,AUR-PWR-000602,,Power & Volume Flex,Itel,,190,0,5,DRAFT,,Source: ITEL A06 power | Brand: Itel
+ITEL A100C power,AUR-PWR-000824,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL A100C power | Brand: Itel
+Itel A200 power,AUR-PWR-000912,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: Itel A200 power | Brand: Itel
+ITEL A25P power,AUR-PWR-000732,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL A25P power | Brand: Itel
+ITEL A35 power,AUR-PWR-000885,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL A35 power | Brand: Itel
+ITEL A36 power,AUR-PWR-000600,,Power & Volume Flex,Itel,,180,0,5,DRAFT,"Itel S16, Itel P13, Itel S13, Itel S15, Itel S16 Pro, Itel S17, Itel P36, Itel A36, Itel A37, Itel A56, Itel A58",Source: ITEL A36 power | Brand: Itel
+ITEL A37 power,AUR-PWR-000830,,Power & Volume Flex,Itel,,160,0,5,DRAFT,"Itel S16, Itel P13, Itel S13, Itel S15, Itel S16 Pro, Itel S17, Itel P36, Itel A36, Itel A37, Itel A56, Itel A58",Source: ITEL A37 power | Brand: Itel
+ITEL A48 power,AUR-PWR-000601,,Power & Volume Flex,Itel,,180,0,5,DRAFT,,Source: ITEL A48 power | Brand: Itel
+ITEL A58 LITE power,AUR-PWR-000604,,Power & Volume Flex,Itel,,180,0,5,DRAFT,,Source: ITEL A58 LITE power | Brand: Itel
+ITEL A60 power,AUR-PWR-000720,,Power & Volume Flex,Itel,,200,0,5,DRAFT,"Itel A60, Itel A60s",Source: ITEL A60 power | Brand: Itel
+ITEL A632WM power,AUR-PWR-000793,,Power & Volume Flex,Itel,,180,0,5,DRAFT,,Source: ITEL A632WM power | Brand: Itel
+ITEL A70 power,AUR-PWR-000788,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL A70 power | Brand: Itel
+ITEL A80 power,AUR-PWR-000783,,Power & Volume Flex,Itel,,250,0,5,DRAFT,,Source: ITEL A80 power | Brand: Itel
+ITEL A90 power,AUR-PWR-000805,,Power & Volume Flex,Itel,,230,0,5,DRAFT,,Source: ITEL A90 power | Brand: Itel
+ITEL CT100 power,AUR-PWR-000804,,Power & Volume Flex,Itel,,230,0,5,DRAFT,,Source: ITEL CT100 power | Brand: Itel
+Itel CT200 power,AUR-PWR-000911,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: Itel CT200 power | Brand: Itel
+ITEL P36P power,AUR-PWR-000733,,Power & Volume Flex,Itel,,180,0,5,DRAFT,"Itel S16, Itel P13, Itel S13, Itel S15, Itel S16 Pro, Itel S17, Itel P36, Itel A36, Itel A37, Itel A56, Itel A58",Source: ITEL P36P power | Brand: Itel
+ITEL P37 power,AUR-PWR-000734,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL P37 power | Brand: Itel
+Itel P38 power,AUR-PWR-000910,,Power & Volume Flex,Itel,,180,0,5,DRAFT,,Source: Itel P38 power | Brand: Itel
+ITEL P40 power,AUR-PWR-000718,,Power & Volume Flex,Itel,,180,0,5,DRAFT,,Source: ITEL P40 power | Brand: Itel
+ITEL P40+ power,AUR-PWR-000739,,Power & Volume Flex,Itel,,240,0,5,DRAFT,,Source: ITEL P40+ power | Brand: Itel
+ITEL P55-4G power,AUR-PWR-000818,,Power & Volume Flex,Itel,,250,0,5,DRAFT,,Source: ITEL P55-4G power | Brand: Itel
+ITEL P55T power,AUR-PWR-000806,,Power & Volume Flex,Itel,,230,0,5,DRAFT,,Source: ITEL P55T power | Brand: Itel
+ITEL S16 power,AUR-PWR-000735,,Power & Volume Flex,Itel,,190,0,5,DRAFT,"Itel S16, Itel P13, Itel S13, Itel S15, Itel S16 Pro, Itel S17, Itel P36, Itel A36, Itel A37, Itel A56, Itel A58",Source: ITEL S16 power | Brand: Itel
+ITEL S17 power,AUR-PWR-000717,,Power & Volume Flex,Itel,,180,0,5,DRAFT,"Itel S16, Itel P13, Itel S13, Itel S15, Itel S16 Pro, Itel S17, Itel P36, Itel A36, Itel A37, Itel A56, Itel A58",Source: ITEL S17 power | Brand: Itel
+Itel S18 power,AUR-PWR-000909,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: Itel S18 power | Brand: Itel
+ITEL S18P power,AUR-PWR-000738,,Power & Volume Flex,Itel,,200,0,5,DRAFT,,Source: ITEL S18P power | Brand: Itel
+ITEL S23 power,AUR-PWR-000828,,Power & Volume Flex,Itel,,220,0,5,DRAFT,,Source: ITEL S23 power | Brand: Itel
+ITEL Vision 3PLUS power,AUR-PWR-000737,,Power & Volume Flex,Itel,,170,0,5,DRAFT,,Source: ITEL Vision 3PLUS power | Brand: Itel
+ITEL BC2 power,AUR-PWR-000603,,Power & Volume Flex,Itel,,150,0,5,DRAFT,,Source: ITEL BC2 power | Brand: Itel

@@ -1,0 +1,27 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Vivo X695 board,AUR-BRD-000247,,Charging Ports & Flex,Vivo,,500,0,5,DRAFT,,Source: Vivo X695 board | Brand: Vivo
+Vivo X697 board,AUR-BRD-000248,,Charging Ports & Flex,Vivo,,500,0,5,DRAFT,,Source: Vivo X697 board | Brand: Vivo
+Vivo RMI NOTE11S board,AUR-BRD-000286,,Charging Ports & Flex,Vivo,,850,0,5,DRAFT,,Source: Vivo RMI NOTE11S board | Brand: Vivo
+Vivo SPK20P-5G board,AUR-BRD-000560,,Charging Ports & Flex,Vivo,,1500,0,5,DRAFT,,Source: Vivo SPK20P-5G board | Brand: Vivo
+Vivo SPK40P+ board,AUR-BRD-000559,,Charging Ports & Flex,Vivo,,1100,0,5,DRAFT,,Source: Vivo SPK40P+ board | Brand: Vivo
+Vivo SPK50-4G board,AUR-BRD-000558,,Charging Ports & Flex,Vivo,,1300,0,5,DRAFT,,Source: Vivo SPK50-4G board | Brand: Vivo
+Vivo SPK50-5G board,AUR-BRD-000557,,Charging Ports & Flex,Vivo,,1300,0,5,DRAFT,,Source: Vivo SPK50-5G board | Brand: Vivo
+Vivo SPK6 board,AUR-BRD-000556,,Charging Ports & Flex,Vivo,,500,0,5,DRAFT,,Source: Vivo SPK6 board | Brand: Vivo
+Vivo BG6M board,AUR-BRD-000555,,Charging Ports & Flex,Vivo,,1100,0,5,DRAFT,,Source: Vivo BG6M board | Brand: Vivo
+Vivo SPKGO3 board,AUR-BRD-000554,,Charging Ports & Flex,Vivo,,600,0,5,DRAFT,,Source: Vivo SPKGO3 board | Brand: Vivo
+Vivo VIVO IQ Z9Q-5G board,AUR-BRD-000511,,Charging Ports & Flex,Vivo,,700,0,5,DRAFT,,Source: Vivo VIVO IQ Z9Q-5G board | Brand: Vivo
+Vivo VIVO IQ Z9X-5G board,AUR-BRD-000510,,Charging Ports & Flex,Vivo,,700,0,5,DRAFT,,Source: Vivo VIVO IQ Z9X-5G board | Brand: Vivo
+Vivo RMI NOTE12 4G board,AUR-BRD-000287,,Charging Ports & Flex,Vivo,,750,0,5,DRAFT,,Source: Vivo RMI NOTE12 4G board | Brand: Vivo
+Vivo VIVO Y02-E board,AUR-BRD-000289,,Charging Ports & Flex,Vivo,,500,0,5,DRAFT,,Source: Vivo VIVO Y02-E board | Brand: Vivo
+Vivo VIVO Y03 board,AUR-BRD-000290,,Charging Ports & Flex,Vivo,,700,0,5,DRAFT,,Source: Vivo VIVO Y03 board | Brand: Vivo
+Vivo VIVO Y15 board,AUR-BRD-000574,,Charging Ports & Flex,Vivo,,650,0,5,DRAFT,"Vivo Y11, Vivo Y12, Vivo Y15, Vivo Y17, Vivo U10",Source: Vivo VIVO Y15 board | Brand: Vivo
+Vivo VIVO Y20 board,AUR-BRD-000292,,Charging Ports & Flex,Vivo,,600,0,5,DRAFT,,Source: Vivo VIVO Y20 board | Brand: Vivo
+Vivo VIVO Y29-4G board,AUR-BRD-000513,,Charging Ports & Flex,Vivo,,700,0,5,DRAFT,,Source: Vivo VIVO Y29-4G board | Brand: Vivo
+Vivo VIVO Y29-5G board,AUR-BRD-000512,,Charging Ports & Flex,Vivo,,750,0,5,DRAFT,,Source: Vivo VIVO Y29-5G board | Brand: Vivo
+Vivo VIVO Y3 board,AUR-BRD-000291,,Charging Ports & Flex,Vivo,,600,0,5,DRAFT,,Source: Vivo VIVO Y3 board | Brand: Vivo
+Vivo VIVO Y300I-5G board,AUR-BRD-000514,,Charging Ports & Flex,Vivo,,650,0,5,DRAFT,,Source: Vivo VIVO Y300I-5G board | Brand: Vivo
+Vivo VIVO Y33S board,AUR-BRD-000293,,Charging Ports & Flex,Vivo,,1300,0,5,DRAFT,"Vivo Y21, Vivo Y21 2021, Vivo Y33s",Source: Vivo VIVO Y33S board | Brand: Vivo
+Vivo VIVO Y93 board,AUR-BRD-000288,,Charging Ports & Flex,Vivo,,550,0,5,DRAFT,"Vivo Y90, Vivo Y91, Vivo Y91i, Vivo Y93, Vivo Y95, Vivo V11",Source: Vivo VIVO Y93 board | Brand: Vivo
+Vivo VIVO Y93S board,AUR-BRD-000572,,Charging Ports & Flex,Vivo,,650,0,5,DRAFT,,Source: Vivo VIVO Y93S board | Brand: Vivo
+Vivo VIVO Y97 board,AUR-BRD-000573,,Charging Ports & Flex,Vivo,,650,0,5,DRAFT,,Source: Vivo VIVO Y97 board | Brand: Vivo
+Vivo VIVO Y9S board,AUR-BRD-000523,,Charging Ports & Flex,Vivo,,600,0,5,DRAFT,,Source: Vivo VIVO Y9S board | Brand: Vivo

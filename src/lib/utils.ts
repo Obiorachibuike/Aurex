@@ -23,6 +23,23 @@ export function parseMoney(input: unknown): number | null {
   return Math.round(Number(s) * 100);
 }
 
+/**
+ * Parses an amount that is ALREADY in minor units (kobo), e.g. a
+ * `retail_price_minor` spreadsheet column holding "50,000" or 50000.0 for a
+ * ₦500 part. Returns the integer minor value unchanged — never multiplied by
+ * 100. Fractional minor values ("50.5") are invalid and return null, so a
+ * major-unit amount can never be silently treated as minor units (or the
+ * other way round) by a price column whose header ends in `_minor`.
+ */
+export function parseMinorMoney(input: unknown): number | null {
+  if (input === null || input === undefined) return null;
+  const s = String(input).replace(/[₦,\s]/g, "");
+  if (s === "" || !/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || !Number.isInteger(n)) return null;
+  return n;
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

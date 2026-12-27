@@ -371,4 +371,35 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     const [created] = await db.select().from(products).where(eq(products.name, "Mismatched Category Item"));
     expect(created).toBeUndefined();
   });
+
+  it("reads *_minor price columns as kobo instead of multiplying them by 100 again", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("charging-ports");
+    const sku = `AUR-BRD-${uniq("minor").toUpperCase()}`;
+    // Shape of data/brand-corrected-with-prices.csv: retail_price_minor holds
+    // kobo ("50,000" = ₦500), supplier_price_naira holds the same amount in
+    // naira. category/brand columns still describe the row, but the selected
+    // category above remains authoritative for where the product lands.
+    const csv = [
+      "product,sku,category,brand,description,retail_price_minor,cost_price_minor,available_quantity,reorder_level,status,supplier_price_naira,price_match_status",
+      `"Huawei GR3 board",${sku},"Charging Ports & Flex",Huawei,"Source: Huawei GR3 board | Brand: Huawei","50,000",50000.0,7,5,DRAFT,500.0,matched`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "brand-corrected-minor.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+    });
+
+    expect(preview.errorCount).toBe(0);
+    expect(preview.rows[0]!.normalizedData).toMatchObject({
+      name: "Huawei GR3 board",
+      sku,
+      retailPrice: 50000, // ₦500 in kobo — NOT 5,000,000
+      stock: 7,
+      lowStockThreshold: 5,
+      status: "DRAFT",
+    });
+  });
 });

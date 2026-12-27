@@ -1,0 +1,30 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Huawei HW 8X board,AUR-BRD-000295,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW 8X board | Brand: Huawei
+Huawei HW CW6A board,AUR-BRD-000526,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,,Source: Huawei HW CW6A board | Brand: Huawei
+Huawei HW CW6S board,AUR-BRD-000299,,Charging Ports & Flex,Huawei,,650,0,5,DRAFT,,Source: Huawei HW CW6S board | Brand: Huawei
+Huawei HW CW7A board,AUR-BRD-000305,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,,Source: Huawei HW CW7A board | Brand: Huawei
+Huawei HW CW7X board,AUR-BRD-000300,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW CW7X board | Brand: Huawei
+Huawei HW CW8P board,AUR-BRD-000294,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW CW8P board | Brand: Huawei
+Huawei HW CW8S board,AUR-BRD-000303,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,,Source: Huawei HW CW8S board | Brand: Huawei
+Huawei HW CX9S board,AUR-BRD-000310,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW CX9S board | Brand: Huawei
+Huawei GR3 board,AUR-BRD-000579,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei GR3 board | Brand: Huawei
+Huawei HW GR5 2016 board,AUR-BRD-000527,,Charging Ports & Flex,Huawei,,550,0,5,DRAFT,,Source: Huawei HW GR5 2016 board | Brand: Huawei
+Huawei HW GR5 2017 board,AUR-BRD-000298,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW GR5 2017 board | Brand: Huawei
+Huawei HW HONOR 5A board,AUR-BRD-000478,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW HONOR 5A board | Brand: Huawei
+Huawei HY V9 PLAY board,AUR-BRD-000450,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,,Source: Huawei HY V9 PLAY board | Brand: Huawei
+Huawei HW MM7 board,AUR-BRD-000576,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW MM7 board | Brand: Huawei
+Huawei HW NOVA2i board,AUR-BRD-000312,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW NOVA2i board | Brand: Huawei
+Huawei HW nova3i board,AUR-BRD-000313,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,,Source: Huawei HW nova3i board | Brand: Huawei
+Huawei HW P smart board,AUR-BRD-000309,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW P smart board | Brand: Huawei
+Huawei HW p20 LITE board,AUR-BRD-000297,,Charging Ports & Flex,Huawei,,550,0,5,DRAFT,,Source: Huawei HW p20 LITE board | Brand: Huawei
+Huawei HW X10 5G board,AUR-BRD-000577,,Charging Ports & Flex,Huawei,,700,0,5,DRAFT,,Source: Huawei HW X10 5G board | Brand: Huawei
+Huawei HW Y5 2018 board,AUR-BRD-000302,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,"Huawei Y5 2018, Huawei Y5 Prime 2018, Honor 7S",Source: Huawei HW Y5 2018 board | Brand: Huawei
+Huawei HW Y6 2017 board,AUR-BRD-000301,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW Y6 2017 board | Brand: Huawei
+Huawei HW Y6PRO 2017 board,AUR-BRD-000304,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW Y6PRO 2017 board | Brand: Huawei
+Huawei HW Y6PRO 2019 board,AUR-BRD-000306,,Charging Ports & Flex,Huawei,,450,0,5,DRAFT,,Source: Huawei HW Y6PRO 2019 board | Brand: Huawei
+Huawei HW Y6PRO 2020 board,AUR-BRD-000311,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW Y6PRO 2020 board | Brand: Huawei
+Huawei HW Y7-2019 board,AUR-BRD-000575,,Charging Ports & Flex,Huawei,,600,0,5,DRAFT,"Huawei Y7 2019, Huawei Y7 Prime 2019",Source: Huawei HW Y7-2019 board | Brand: Huawei
+Huawei HW Y7PRO 2018 board,AUR-BRD-000307,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,,Source: Huawei HW Y7PRO 2018 board | Brand: Huawei
+Huawei HW Y7PRO 2019 board,AUR-BRD-000308,,Charging Ports & Flex,Huawei,,500,0,5,DRAFT,"Huawei Y7 2019, Huawei Y7 Prime 2019",Source: Huawei HW Y7PRO 2019 board | Brand: Huawei
+Huawei HW Y9 prime2019 board,AUR-BRD-000296,,Charging Ports & Flex,Huawei,,700,0,5,DRAFT,,Source: Huawei HW Y9 prime2019 board | Brand: Huawei
+Huawei HW Y9S board,AUR-BRD-000314,,Charging Ports & Flex,Huawei,,700,0,5,DRAFT,,Source: Huawei HW Y9S board | Brand: Huawei

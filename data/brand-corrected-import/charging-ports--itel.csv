@@ -1,0 +1,39 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+ITEL A05S board,AUR-BRD-000374,,Charging Ports & Flex,Itel,,750,0,5,DRAFT,,Source: ITEL A05S board | Brand: Itel
+Itel A200 board,AUR-BRD-000565,,Charging Ports & Flex,Itel,,800,0,5,DRAFT,,Source: Itel A200 board | Brand: Itel
+ITEL A26 board,AUR-BRD-000356,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A26 board | Brand: Itel
+ITEL A36 board,AUR-BRD-000196,,Charging Ports & Flex,Itel,,500,0,5,DRAFT,,Source: ITEL A36 board | Brand: Itel
+ITEL A37 board,AUR-BRD-000339,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A37 board | Brand: Itel
+ITEL A47 board,AUR-BRD-000386,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A47 board | Brand: Itel
+ITEL A48 board,AUR-BRD-000197,,Charging Ports & Flex,Itel,,550,0,5,DRAFT,,Source: ITEL A48 board | Brand: Itel
+ITEL A49 PLAY board,AUR-BRD-000385,,Charging Ports & Flex,Itel,,450,0,5,DRAFT,,Source: ITEL A49 PLAY board | Brand: Itel
+ITEL A50 board,AUR-BRD-000415,,Charging Ports & Flex,Itel,,1000,0,5,DRAFT,,Source: ITEL A50 board | Brand: Itel
+ITEL A50C board,AUR-BRD-000198,,Charging Ports & Flex,Itel,,900,0,5,DRAFT,,Source: ITEL A50C board | Brand: Itel
+ITEL A56 board,AUR-BRD-000199,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A56 board | Brand: Itel
+ITEL A57 board,AUR-BRD-000378,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A57 board | Brand: Itel
+ITEL A58 board,AUR-BRD-000341,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A58 board | Brand: Itel
+ITEL A58 LITE board,AUR-BRD-000200,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL A58 LITE board | Brand: Itel
+ITEL A60 board,AUR-BRD-000342,,Charging Ports & Flex,Itel,,550,0,5,DRAFT,,Source: ITEL A60 board | Brand: Itel
+ITEL A70 board,AUR-BRD-000547,,Charging Ports & Flex,Itel,,750,0,5,DRAFT,,Source: ITEL A70 board | Brand: Itel
+ITEL A80 board,AUR-BRD-000422,,Charging Ports & Flex,Itel,,1000,0,5,DRAFT,,Source: ITEL A80 board | Brand: Itel
+ITEL A90 board,AUR-BRD-000442,,Charging Ports & Flex,Itel,,1000,0,5,DRAFT,,Source: ITEL A90 board | Brand: Itel
+ITEL CT100 board,AUR-BRD-000448,,Charging Ports & Flex,Itel,,1100,0,5,DRAFT,,Source: ITEL CT100 board | Brand: Itel
+Itel CT200 board,AUR-BRD-000564,,Charging Ports & Flex,Itel,,1000,0,5,DRAFT,,Source: Itel CT200 board | Brand: Itel
+Itel P33+ board,AUR-BRD-000546,,Charging Ports & Flex,Itel,,600,0,5,DRAFT,,Source: Itel P33+ board | Brand: Itel
+ITEL P36 board,AUR-BRD-000400,,Charging Ports & Flex,Itel,,550,0,5,DRAFT,,Source: ITEL P36 board | Brand: Itel
+Itel P36P board,AUR-BRD-000562,,Charging Ports & Flex,Itel,,650,0,5,DRAFT,,Source: Itel P36P board | Brand: Itel
+ITEL P36PL board,AUR-BRD-000381,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL P36PL board | Brand: Itel
+ITEL P37 board,AUR-BRD-000382,,Charging Ports & Flex,Itel,,400,0,5,DRAFT,,Source: ITEL P37 board | Brand: Itel
+ITEL P38P board,AUR-BRD-000389,,Charging Ports & Flex,Itel,,550,0,5,DRAFT,,Source: ITEL P38P board | Brand: Itel
+Itel P40 board,AUR-BRD-000563,,Charging Ports & Flex,Itel,,650,0,5,DRAFT,,Source: Itel P40 board | Brand: Itel
+ITEL P40+ board,AUR-BRD-000391,,Charging Ports & Flex,Itel,,600,0,5,DRAFT,,Source: ITEL P40+ board | Brand: Itel
+ITEL P65 board,AUR-BRD-000418,,Charging Ports & Flex,Itel,,1000,0,5,DRAFT,,Source: ITEL P65 board | Brand: Itel
+ITEL RS4 board,AUR-BRD-000417,,Charging Ports & Flex,Itel,,900,0,5,DRAFT,,Source: ITEL RS4 board | Brand: Itel
+ITEL S16 board,AUR-BRD-000220,,Charging Ports & Flex,Itel,,550,0,5,DRAFT,,Source: ITEL S16 board | Brand: Itel
+ITEL S17 board,AUR-BRD-000340,,Charging Ports & Flex,Itel,,600,0,5,DRAFT,"X6511, KG5K, S17","Source: ITEL S17 board | Brand: Itel | Compatible models: X6511, KG5K, S17 (same downboard across Infinix/Tecno/Itel)."
+ITEL S18 board,AUR-BRD-000444,,Charging Ports & Flex,Itel,,700,0,5,DRAFT,,Source: ITEL S18 board | Brand: Itel
+ITEL S18P board,AUR-BRD-000387,,Charging Ports & Flex,Itel,,450,0,5,DRAFT,,Source: ITEL S18P board | Brand: Itel
+ITEL S23 board,AUR-BRD-000383,,Charging Ports & Flex,Itel,,700,0,5,DRAFT,,Source: ITEL S23 board | Brand: Itel
+ITEL S23+ board,AUR-BRD-000392,,Charging Ports & Flex,Itel,,1400,0,5,DRAFT,,Source: ITEL S23+ board | Brand: Itel
+ITEL S24 board,AUR-BRD-000429,,Charging Ports & Flex,Itel,,1150,0,5,DRAFT,,Source: ITEL S24 board | Brand: Itel
+ITEL VISION 2S board,AUR-BRD-000388,,Charging Ports & Flex,Itel,,450,0,5,DRAFT,,Source: ITEL VISION 2S board | Brand: Itel

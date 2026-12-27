@@ -1,0 +1,4 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Xiaomi POCO X3 board,AUR-BRD-000278,,Charging Ports & Flex,Xiaomi,,550,0,5,DRAFT,,Source: Xiaomi POCO X3 board | Brand: Xiaomi
+Xiaomi XM 12LITE-5G board,AUR-BRD-000516,,Charging Ports & Flex,Xiaomi,,900,0,5,DRAFT,,Source: Xiaomi XM 12LITE-5G board | Brand: Xiaomi
+Xiaomi XM 13P-5G board,AUR-BRD-000518,,Charging Ports & Flex,Xiaomi,,1450,0,5,DRAFT,,Source: Xiaomi XM 13P-5G board | Brand: Xiaomi

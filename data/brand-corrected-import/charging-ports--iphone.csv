@@ -1,0 +1,21 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+iPhone ip 11white board,AUR-BRD-000319,,Charging Ports & Flex,iPhone,,2300,0,5,DRAFT,,Source: iPhone ip 11white board | Brand: iPhone
+iPhone ip 11pro white board,AUR-BRD-000320,,Charging Ports & Flex,iPhone,,2700,0,5,DRAFT,,Source: iPhone ip 11pro white board | Brand: iPhone
+iPhone ip 11promax white board,AUR-BRD-000321,,Charging Ports & Flex,iPhone,,2700,0,5,DRAFT,,Source: iPhone ip 11promax white board | Brand: iPhone
+iPhone ip 12 white board,AUR-BRD-000322,,Charging Ports & Flex,iPhone,,4000,0,5,DRAFT,,Source: iPhone ip 12 white board | Brand: iPhone
+iPhone ip 12mini black board,AUR-BRD-000332,,Charging Ports & Flex,iPhone,,3200,0,5,DRAFT,,Source: iPhone ip 12mini black board | Brand: iPhone
+iPhone ip 12mini white board,AUR-BRD-000325,,Charging Ports & Flex,iPhone,,3200,0,5,DRAFT,,Source: iPhone ip 12mini white board | Brand: iPhone
+iPhone ip 13 black board,AUR-BRD-000330,,Charging Ports & Flex,iPhone,,2700,0,5,DRAFT,,Source: iPhone ip 13 black board | Brand: iPhone
+iPhone ip 13 white board,AUR-BRD-000323,,Charging Ports & Flex,iPhone,,2650,0,5,DRAFT,,Source: iPhone ip 13 white board | Brand: iPhone
+iPhone ip 13mini black board,AUR-BRD-000333,,Charging Ports & Flex,iPhone,,3500,0,5,DRAFT,,Source: iPhone ip 13mini black board | Brand: iPhone
+iPhone ip 13mini white board,AUR-BRD-000326,,Charging Ports & Flex,iPhone,,3200,0,5,DRAFT,,Source: iPhone ip 13mini white board | Brand: iPhone
+iPhone ip 13pro black board,AUR-BRD-000331,,Charging Ports & Flex,iPhone,,3200,0,5,DRAFT,,Source: iPhone ip 13pro black board | Brand: iPhone
+iPhone ip 13pro white board,AUR-BRD-000324,,Charging Ports & Flex,iPhone,,3100,0,5,DRAFT,,Source: iPhone ip 13pro white board | Brand: iPhone
+iPhone ip 7G black board,AUR-BRD-000327,,Charging Ports & Flex,iPhone,,1400,0,5,DRAFT,,Source: iPhone ip 7G black board | Brand: iPhone
+iPhone ip 7G white board,AUR-BRD-000315,,Charging Ports & Flex,iPhone,,1400,0,5,DRAFT,,Source: iPhone ip 7G white board | Brand: iPhone
+iPhone ip 7P black board,AUR-BRD-000328,,Charging Ports & Flex,iPhone,,1300,0,5,DRAFT,,Source: iPhone ip 7P black board | Brand: iPhone
+iPhone ip 7P white board,AUR-BRD-000316,,Charging Ports & Flex,iPhone,,1300,0,5,DRAFT,,Source: iPhone ip 7P white board | Brand: iPhone
+iPhone ip 8G black board,AUR-BRD-000329,,Charging Ports & Flex,iPhone,,1200,0,5,DRAFT,"iPhone 8, iPhone SE 2020",Source: iPhone ip 8G black board | Brand: iPhone
+iPhone ip 8G white board,AUR-BRD-000317,,Charging Ports & Flex,iPhone,,1300,0,5,DRAFT,"iPhone 8, iPhone SE 2020",Source: iPhone ip 8G white board | Brand: iPhone
+iPhone ip X white board,AUR-BRD-000318,,Charging Ports & Flex,iPhone,,1350,0,5,DRAFT,,Source: iPhone ip X white board | Brand: iPhone
+Iphone XR board,AUR-BRD-000539,,Charging Ports & Flex,iPhone,,1100,0,5,DRAFT,,Source: Iphone XR board | Brand: iPhone

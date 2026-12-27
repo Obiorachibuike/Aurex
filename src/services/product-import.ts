@@ -19,7 +19,7 @@ import { subBrands,
 } from "@/db/schema";
 import { sha256 } from "@/lib/crypto";
 import { AppError, ImportValidationError, NotFoundError } from "@/lib/errors";
-import { parseMoney, slugify } from "@/lib/utils";
+import { parseMinorMoney, parseMoney, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
 import { allocateSku, deriveSkuPrefix } from "./sku";
@@ -77,11 +77,13 @@ const FIELD_ALIASES: Record<ImportTargetField, string[]> = {
   category: ["category", "categoryname", "category_name", "cat", "department", "group"],
   brand: ["brand", "brandname", "brand_name", "manufacturer", "make", "oem"],
   subBrand: ["subbrand", "sub_brand", "subbrandname", "sub_brand_name", "series", "subline"],
-  retailPrice: ["retailprice", "retail_price", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount"],
-  compareAtPrice: ["compareatprice", "compare_at_price", "wasprice", "was_price", "listprice", "list_price", "msrp"],
-  wholesalePrice: ["wholesaleprice", "wholesale_price", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
+  // `*_minor` columns (e.g. retail_price_minor) hold kobo already; preview
+  // detects the documented header suffix and does NOT multiply by 100 again.
+  retailPrice: ["retailprice", "retail_price", "retail_price_minor", "retailpriceminor", "price_minor", "priceminor", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount"],
+  compareAtPrice: ["compareatprice", "compare_at_price", "compare_at_price_minor", "compareatpriceminor", "wasprice", "was_price", "listprice", "list_price", "msrp"],
+  wholesalePrice: ["wholesaleprice", "wholesale_price", "wholesale_price_minor", "wholesalepriceminor", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
   minWholesaleQty: ["minwholesaleqty", "min_wholesale_qty", "moq", "minqty", "min_qty", "wholesale_moq"],
-  stock: ["stock", "quantity", "qty", "onhand", "on_hand", "openingstock", "opening_stock", "inventory"],
+  stock: ["stock", "quantity", "qty", "available_quantity", "availablequantity", "onhand", "on_hand", "openingstock", "opening_stock", "inventory"],
   lowStockThreshold: ["lowstockthreshold", "low_stock_threshold", "lowstock", "low_stock", "reorderlevel", "reorder_level"],
   variantName: ["variantname", "variant_name", "variant", "option", "color", "colour"],
   qualityGrade: ["qualitygrade", "quality_grade", "grade", "quality"],
@@ -292,6 +294,17 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     return col ? (raw[col] ?? "").trim() : "";
   };
 
+  // Price columns whose source header ends in `_minor` already hold kobo,
+  // so they are taken as-is; every other price column is naira major units.
+  // Detecting it from the mapped header name (not the value) means a ₦500
+  // part exported as retail_price_minor=50000 imports as 50000 kobo, never
+  // 5,000,000 kobo (₦50,000).
+  const parseMappedPrice = (raw: string, field: ImportTargetField): number | null => {
+    const header = mapping[field] ?? "";
+    const isMinor = /minor$/i.test(header.replace(/[^a-z0-9]/gi, ""));
+    return isMinor ? parseMinorMoney(raw) : parseMoney(raw);
+  };
+
   let validRows = 0;
   let plannedCreates = 0;
   let plannedUpdates = 0;
@@ -482,13 +495,13 @@ export async function previewProductImport(opts: PreviewImportOptions) {
           suggestedFix: "Provide a positive retail price in Naira (e.g. 18500).",
         });
       } else if (rawRetail) {
-        const parsedPrice = parseMoney(rawRetail);
+        const parsedPrice = parseMappedPrice(rawRetail, "retailPrice");
         if (parsedPrice === null || parsedPrice <= 0 || parsedPrice > MAX_ORDER_TOTAL) {
           issues.push({
             field: "retailPrice",
             code: "IMPORT_PRICE_INVALID",
-            problem: `Retail price "${rawRetail}" is not a valid positive Naira amount.`,
-            suggestedFix: "Enter a positive number without currency text errors (e.g. 18500 or 18500.00).",
+            problem: `Retail price "${rawRetail}" is not a valid positive amount.`,
+            suggestedFix: "Enter a positive number in Naira (e.g. 18500 or 18500.00); a column headed *_minor is read as kobo and taken as-is.",
           });
         } else {
           retailPrice = parsedPrice;
@@ -498,7 +511,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
     let compareAtPrice: number | null = isUpdate ? (existingVariant?.compareAtPrice ?? null) : null;
     if (!isSkip && rawCompare) {
-      const parsedCompare = parseMoney(rawCompare);
+      const parsedCompare = parseMappedPrice(rawCompare, "compareAtPrice");
       if (parsedCompare === null || parsedCompare <= 0) {
         issues.push({
           field: "compareAtPrice",
@@ -520,7 +533,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
     let wholesalePrice: number | null = isUpdate ? (existingVariant?.wholesalePrice ?? null) : null;
     if (!isSkip && rawWholesale) {
-      const parsedWholesale = parseMoney(rawWholesale);
+      const parsedWholesale = parseMappedPrice(rawWholesale, "wholesalePrice");
       if (parsedWholesale === null || parsedWholesale <= 0 || parsedWholesale > MAX_ORDER_TOTAL) {
         issues.push({
           field: "wholesalePrice",

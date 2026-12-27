@@ -1,0 +1,40 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Redmi RMI 10 board,AUR-BRD-000272,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 10 board | Brand: Redmi
+Redmi RMI 10C board,AUR-BRD-000273,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 10C board | Brand: Redmi
+Redmi RMI 12 board,AUR-BRD-000274,,Charging Ports & Flex,Redmi,,650,0,5,DRAFT,,Source: Redmi RMI 12 board | Brand: Redmi
+Redmi RMI 12C board,AUR-BRD-000275,,Charging Ports & Flex,Redmi,,450,0,5,DRAFT,,Source: Redmi RMI 12C board | Brand: Redmi
+Redmi RMI 13C board,AUR-BRD-000276,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 13C board | Brand: Redmi
+Redmi RMI 14C board,AUR-BRD-000277,,Charging Ports & Flex,Redmi,,550,0,5,DRAFT,,Source: Redmi RMI 14C board | Brand: Redmi
+Redmi RMI 4X board,AUR-BRD-000496,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI 4X board | Brand: Redmi
+Redmi RMI 6A board,AUR-BRD-000485,,Charging Ports & Flex,Redmi,,450,0,5,DRAFT,,Source: Redmi RMI 6A board | Brand: Redmi
+Redmi RMI 6PRO board,AUR-BRD-000486,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 6PRO board | Brand: Redmi
+Redmi RMI 7 board,AUR-BRD-000487,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI 7 board | Brand: Redmi
+Redmi RMI 7A board,AUR-BRD-000488,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI 7A board | Brand: Redmi
+Redmi RMI 8A board,AUR-BRD-000269,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 8A board | Brand: Redmi
+Redmi RMI 9 board,AUR-BRD-000270,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI 9 board | Brand: Redmi
+Redmi RMI 9A board,AUR-BRD-000271,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI 9A board | Brand: Redmi
+Redmi RMI A1 board,AUR-BRD-000265,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI A1 board | Brand: Redmi
+Redmi RMI A3 board,AUR-BRD-000266,,Charging Ports & Flex,Redmi,,550,0,5,DRAFT,,Source: Redmi RMI A3 board | Brand: Redmi
+Redmi RMI A5 4G board,AUR-BRD-000267,,Charging Ports & Flex,Redmi,,650,0,5,DRAFT,,Source: Redmi RMI A5 4G board | Brand: Redmi
+Redmi RMI K30 board,AUR-BRD-000268,,Charging Ports & Flex,Redmi,,550,0,5,DRAFT,,Source: Redmi RMI K30 board | Brand: Redmi
+Redmi RMI K70E-5G board,AUR-BRD-000517,,Charging Ports & Flex,Redmi,,1400,0,5,DRAFT,,Source: Redmi RMI K70E-5G board | Brand: Redmi
+Redmi RMI NOTE10 board,AUR-BRD-000283,,Charging Ports & Flex,Redmi,,650,0,5,DRAFT,"Redmi Note 10, Redmi Note 10S, Poco M5s",Source: Redmi RMI NOTE10 board | Brand: Redmi
+Redmi RMI NOTE10 5G board,AUR-BRD-000284,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI NOTE10 5G board | Brand: Redmi
+Redmi RMI NOTE10P board,AUR-BRD-000285,,Charging Ports & Flex,Redmi,,750,0,5,DRAFT,,Source: Redmi RMI NOTE10P board | Brand: Redmi
+Redmi RMI NOTE10S board,AUR-BRD-000479,,Charging Ports & Flex,Redmi,,700,0,5,DRAFT,"Redmi Note 10, Redmi Note 10S, Poco M5s",Source: Redmi RMI NOTE10S board | Brand: Redmi
+Redmi RMI NOTE 11T PRO board,AUR-BRD-000475,,Charging Ports & Flex,Redmi,,1200,0,5,DRAFT,,Source: Redmi RMI NOTE 11T PRO board | Brand: Redmi
+Redmi RMI NOTE 12 PRO PULS board,AUR-BRD-000477,,Charging Ports & Flex,Redmi,,1900,0,5,DRAFT,,Source: Redmi RMI NOTE 12 PRO PULS board | Brand: Redmi
+Redmi RMI NOTE 12 PRO board,AUR-BRD-000476,,Charging Ports & Flex,Redmi,,1900,0,5,DRAFT,,Source: Redmi RMI NOTE 12 PRO board | Brand: Redmi
+Redmi RMI NOTE13P 4G board,AUR-BRD-000495,,Charging Ports & Flex,Redmi,,700,0,5,DRAFT,,Source: Redmi RMI NOTE13P 4G board | Brand: Redmi
+Redmi RMI NOTE 13 PRO PLUS 5G board,AUR-BRD-000508,,Charging Ports & Flex,Redmi,,850,0,5,DRAFT,,Source: Redmi RMI NOTE 13 PRO PLUS 5G board | Brand: Redmi
+Redmi RMI NOTE 14 4G board,AUR-BRD-000491,,Charging Ports & Flex,Redmi,,1400,0,5,DRAFT,,Source: Redmi RMI NOTE 14 4G board | Brand: Redmi
+Redmi RMI NOTE14P 5G board,AUR-BRD-000490,,Charging Ports & Flex,Redmi,,1600,0,5,DRAFT,,Source: Redmi RMI NOTE14P 5G board | Brand: Redmi
+Redmi RMI NOTE7 board,AUR-BRD-000279,,Charging Ports & Flex,Redmi,,500,0,5,DRAFT,,Source: Redmi RMI NOTE7 board | Brand: Redmi
+Redmi RMI NOTE8 board,AUR-BRD-000280,,Charging Ports & Flex,Redmi,,550,0,5,DRAFT,,Source: Redmi RMI NOTE8 board | Brand: Redmi
+Redmi RMI NOTE 8 PRO board,AUR-BRD-000474,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI NOTE 8 PRO board | Brand: Redmi
+Redmi RMI NOTE9S board,AUR-BRD-000282,,Charging Ports & Flex,Redmi,,650,0,5,DRAFT,,Source: Redmi RMI NOTE9S board | Brand: Redmi
+Redmi RMI NOTE12 5G board,AUR-BRD-000493,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI NOTE12 5G board | Brand: Redmi
+Redmi RMI NOTE13 4G board,AUR-BRD-000494,,Charging Ports & Flex,Redmi,,1100,0,5,DRAFT,,Source: Redmi RMI NOTE13 4G board | Brand: Redmi
+Redmi RMI NOTE13 5G board,AUR-BRD-000489,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI NOTE13 5G board | Brand: Redmi
+Redmi RMI NOTE9 5G board,AUR-BRD-000281,,Charging Ports & Flex,Redmi,,550,0,5,DRAFT,,Source: Redmi RMI NOTE9 5G board | Brand: Redmi
+Redmi RMI13 board,AUR-BRD-000492,,Charging Ports & Flex,Redmi,,600,0,5,DRAFT,,Source: Redmi RMI13 board | Brand: Redmi
