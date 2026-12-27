@@ -95,3 +95,6 @@ missing brands), keeping DRAFT status and live stock counts untouched.
 
 ## Added power flex (coverage gap, Dec 2026)
 76 Infinix power-flex products were added for search-list models with no power-flex product in the supplier import (78 covered, 17 probable variant-code only): the 56 downboard-gap models above plus 20 models that had a downboard but no power flex (Zero 8/8i, Note 8/8i/30/40 5G/50/60, Note 7 Lite, Hot 10 Play/11/11 Play/12 Play/20/20s/30i/50i, Smart 6 Plus/7, GT 30 Pro). Files: `added-powerflex.csv` (SKUs AUR-PWR-000924-000999) and `added-powerflex.py`. In the workbook they sit in `All_763_importable` + `Power_volume_flex` with blank prices (price needed), stock 0, DRAFT; provenance + the 17 probable-not-added models are in the `Added_PowerFlex` sheet. Not in supplier splits until priced.
+
+## Screens also in All_763_importable (Dec 2026)
+The 171 Infinix screen products are also listed in `All_763_importable` (same AUR-SCR SKUs): Nigeria market price as Retail, no supplier cost, stock 0, DRAFT, source in Description. `Screens_Infinix` remains the detailed record (price basis + source URL). `All_763_importable` now holds 1,066 rows (763 supplier + 56 added downboards + 76 added power flexes + 171 screens); the tab name is kept unchanged. Builder: `add-screens-to-all.py`.
