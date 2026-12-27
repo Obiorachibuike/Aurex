@@ -246,19 +246,19 @@ BRD-0244,AVL-BRD-NK-2-4,2.4 board,NK,,,500,323,Charging Boards,,,,,,PENDING,NOT_
 BRD-0245,AVL-BRD-NK-5-1-PLUS,5.1 PLUS board,NK,,,600,325,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0246,AVL-BRD-NK-5-3,5.3 board,NK,,,600,324,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0247,AVL-BRD-OP-A11X,A11X board,OP,,,600,103,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0248,AVL-BRD-OP-A12-2020,A12 2020 board,OP,,,500,341,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0249,AVL-BRD-OP-A15,A15 board,OP,,,550,93,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0250,AVL-BRD-OP-A16,A16 board,OP,,,600,94,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0248,AVL-BRD-OP-A12-2020,A12 2020 board,OP,,,500,341,Charging Boards,Oppo A12 (CPH2083),OPPO A12,CPH2083 • MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/oppo_a12-10171.php,/products/boards/A12-2020-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.amazon.com/Oppo-CPH2083-CPH2077-Charging-Board/dp/B0BKSXVMP4,Models CPH2083/2077.
+BRD-0249,AVL-BRD-OP-A15,A15 board,OP,,,550,93,Charging Boards,Oppo A15 (CPH2185),OPPO A15,CPH2185 • MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/oppo_a15-10497.php,/products/boards/A15-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.sunsky-online.com/p/SPS2388/For-OPPO-A15s-A15-CPH2185-CPH2179-Charging-Port-Board.htm,Board shared between A15 (CPH2185) and A15s (CPH2179).
+BRD-0250,AVL-BRD-OP-A16,A16 board,OP,,,600,94,Charging Boards,Oppo A16 (CPH2269),OPPO A16,CPH2269 • M12 AA1 • USB-C • CHARGING BOARD,https://www.gsmarena.com/oppo_a16-11021.php,/products/boards/A16-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.sunsky-online.com/p/SPS4207/For-OPPO-A16-A16S-CPH2269-Charging-Port-Board.htm,Board shared between A16 (CPH2269) and A16s. USB-C confirmed in the photo.
 BRD-0251,AVL-BRD-OP-A17,A17 board,OP,,,650,97,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0252,AVL-BRD-OP-A1K,A1K board,OP,,,450,91,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0252,AVL-BRD-OP-A1K,A1K board,OP,,,450,91,Charging Boards,Oppo A1k (CPH1923),OPPO A1K,CPH1923 • MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/oppo_a1k-9673.php,/products/boards/A1K-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.flipkart.com/mobicall-cb2041-oppo-a1k-cph1923-charging-port-board-pcb-complete-flex/p/itm108284faea93b,Reference photo is 530px; markings checked closely after generation.
 BRD-0253,AVL-BRD-OP-A32,A32 board,OP,,,550,37,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0254,AVL-BRD-OP-A33,A33 board,OP,,,750,95,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0255,AVL-BRD-OP-A37,A37 board,OP,,,800,96,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0256,AVL-BRD-OP-A3S,A3S board,OP,,,600,92,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0256,AVL-BRD-OP-A3S,A3S board,OP,,,600,92,Charging Boards,,,,,,MANUAL_REVIEW,UNCERTAIN,PENDING,NONE,,Oppo A3s: suppliers sell both a long charging flex with the port and a small mic/jack sub-board under this name. Confirm which part is stocked before generating.
 BRD-0257,AVL-BRD-OP-A52,A52 board,OP,,,650,100,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0258,AVL-BRD-OP-A57-NEW,A57 NEW board,OP,,,650,245,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0259,AVL-BRD-OP-A58-4G,A58 4G board,OP,4G,,650,347,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0260,AVL-BRD-OP-A5S,A5S board,OP,,,550,102,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0260,AVL-BRD-OP-A5S,A5S board,OP,,,550,102,Charging Boards,Oppo A5s (CPH1909),OPPO A5S,CPH1909 • MICRO-USB • CHARGING BOARD,https://m.gsmarena.com/oppo_a5s_(ax5s)-ampp-9626.php,/products/boards/A5S-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.flipkart.com/tworld-oppo-a5s-ax5s-cph1909-cph1920-cph1912-charging-pcb-complete-flex/p/itm611df9da93b3a,Models CPH1909/1920/1912.
 BRD-0261,AVL-BRD-OP-A60-4G,A60 4G board,OP,4G,,600,348,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0262,AVL-BRD-OP-A72-5G,A72 5G board,OP,5G,,650,98,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0263,AVL-BRD-OP-A73,A73 board,OP,,,600,104,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -296,7 +296,7 @@ BRD-0294,AVL-BRD-RM-RMI-12C,RMI 12C board,RM,,,450,117,Charging Boards,Xiaomi Re
 BRD-0295,AVL-BRD-RM-RMI-13C,RMI 13C board,RM,,,600,118,Charging Boards,Xiaomi Redmi 13C (23100RN82L),XIAOMI REDMI 13C,23100RN82L • USB-C • CHARGING BOARD,https://www.gsmarena.com/xiaomi_redmi_13c-12689.php,/products/boards/RMI-13C-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.sunsky-online.com/p/EDA006280001/For-Xiaomi-Redmi-13C-OEM-Charging-Port-Board.htm,4G model; the 13C 5G has a separate listing.
 BRD-0296,AVL-BRD-RM-RMI-14C,RMI 14C board,RM,,,550,119,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0297,AVL-BRD-RM-RMI-4X,RMI 4X board,RM,,,500,338,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0298,AVL-BRD-RM-RMI-6A,RMI 6A board,RM,,,450,327,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0298,AVL-BRD-RM-RMI-6A,RMI 6A board,RM,,,450,327,Charging Boards,,,,,,MANUAL_REVIEW,UNCERTAIN,PENDING,NONE,,Redmi 6A: two different board versions circulate (black LD-marked board vs green PCB). Confirm which revision is stocked before generating.
 BRD-0299,AVL-BRD-RM-RMI-6PRO,RMI 6PRO board,RM,,,600,328,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0300,AVL-BRD-RM-RMI-7,RMI 7 board,RM,,,500,329,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0301,AVL-BRD-RM-RMI-7A,RMI 7A board,RM,,,500,330,Charging Boards,Xiaomi Redmi 7A,XIAOMI REDMI 7A,MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/xiaomi_redmi_7a-9716.php,/products/boards/RMI-7A-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.amazon.com/Mobile-Accessories-Charging-Board-Xiaomi/dp/B0BX5SWWJ7,
