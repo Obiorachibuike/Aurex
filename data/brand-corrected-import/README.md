@@ -89,3 +89,6 @@ files above: **Realme A32 power (`AUR-PWR-000581`)**. Add its price to
 Alternatively, skip the uploads: `npm run brand-corrected:import -- --apply`
 with `DATABASE_URL` set upserts the same 763 products directly (creating
 missing brands), keeping DRAFT status and live stock counts untouched.
+
+## Added downboards (coverage gap, Dec 2026)
+56 Infinix downboard (charging board) products were added for search-list models absent from the supplier import (see the workbook `Coverage_Check` sheet / `coverage-check.csv`, section A). Files: `added-downboards.csv` (source-schema rows, SKUs AUR-BRD-000580-000635) and `added-downboards.py` (builder). They are in the workbook (`All_763_importable`, `Charging_boards`, `Added_Downboards` sheet) with BLANK prices (no supplier product exists yet — price needed), stock 0, DRAFT. They are NOT in the supplier splits (`charging--infinix.csv`) until priced. 9 of the 56 have unverified screen codes (flagged in both files).
