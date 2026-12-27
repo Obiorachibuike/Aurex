@@ -262,6 +262,7 @@ const CODE_PHONE_MODELS: Record<string, string> = {
   X6895: "Infinix Hot 70", X680: "Infinix Hot 9 Play", X6835: "Infinix Hot 30 Play", X690: "Infinix Note 7", X692: "Infinix Note 8",
   X693: "Infinix Note 10", X695: "Infinix Note 10 Pro", X697: "Infinix Note 10 Pro",
   X687: "Infinix Zero 8i", X6700: "Infinix Note 12",
+  X620: "Infinix Zero 6", X620B: "Infinix Zero 6 Pro",
   // Tecno Pop / Spark Go (B series)
   BA2: "Tecno Pop 2 Plus", BC1: "Tecno Pop 4 Lite", BC1S: "Tecno Pop 4 Lite",
   BC2: "Tecno Pop 4", BC3: "Tecno Pop 4 Pro", BD1: "Tecno Pop 5", BD2: "Tecno Pop 5",
