@@ -390,3 +390,16 @@ Changing the database: edit `src/db/schema.ts`, run `npm run db:generate -- --na
 - Courier handoff/tracking can be recorded on dispatch. Automatic carrier quoting/booking requires implementing the `ShippingProvider` interface in `src/services/shipping.ts`; the built-in provider uses admin-configured zone fees.
 - Rate limiting uses the database unless Upstash Redis is configured.
 - Scheduled work runs daily at 03:00 UTC when `vercel.json` is honoured. Configure an external scheduler for 15-minute processing when tighter timing is required. If the deployment platform invokes cron less often, abandoned orders hold stock until the next run unless staff press *Reconcile pending payments*.
+
+
+## Itel programme (Dec 2026)
+
+Same exercise as Infinix, for Itel. `data/brand-corrected-import/itel-models.csv` is the compiled master list: **147 Itel models** with each phone's own screen/model code (A/L/P/S/W series) — **97 codes verified** against two sources (UnlockTool `unlocktool.org/supported-models/itel` chipsets, Excellent Phones full list, Crown LCD compatibility lists, deviceAtlas) and **50 unverified** (older obscure A/S/Vision models; tablet models AC13/AC50/AC60 included under "Other" — trim those if screens-only wanted). Conflicts are flagged per-row in `codeStatus` (A49, A50, A58 Pro, RS4, Vision 2 Plus/Vision 5 Plus).
+
+`data/brand-corrected-import/build-itel.py` (same matching as the Infinix coverage check):
+
+1. **`Screens_Itel` sheet** — all 147 models as screen products (SKUs `AUR-SCR-0172…0318`), each with its own screen code and a **Nigeria price where found** (8 models: A36 ₦20,900, A60/A60s ₦19,500, A70 ₦19,600, P36 ₦17,600, S16 ₦17,500, Vision 2 ₦20,800, Vision 3 ₦20,000 — PhoneXperts NG Lekki, some listings dated 2022–24, reconfirm before ordering; the other 139 are blank "check supplier", never invented). The same 147 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Itel` sheet** — coverage gaps vs the imported list (Charging/Power, phone-model name + exact code match; no probable-variant code matches found for Itel): **110 downboards added** (37 already covered) and **115 power flexes added** (32 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-000636…000745`, `AUR-PWR-001000…001114`. Includes the full 147-model coverage table. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `itel-screens.csv`, `added-itel-downboards.csv`, `added-itel-powerflex.csv`.
+
+Result: every one of the 147 Itel search models now has screen + downboard + power-flex rows in the All sheet (Itel: Charging 148, Power 145, Screens 147).
