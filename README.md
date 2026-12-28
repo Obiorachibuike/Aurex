@@ -429,3 +429,16 @@ Same exercise, for Samsung. `data/brand-corrected-import/samsung-models.csv` is 
 3. Source-schema CSVs: `samsung-screens.csv`, `added-samsung-downboards.csv`, `added-samsung-powerflex.csv`.
 
 Result: every one of the 339 Samsung search models now has screen + downboard + power-flex rows in the All sheet (Samsung: Charging 360 brand rows, Power 343, Screens 339; All sheet 2,809 rows total).
+
+
+## Redmi programme (Dec 2026)
+
+Same exercise, for Redmi. `data/brand-corrected-import/redmi-models.csv` is the compiled master list: **176 Redmi models** with Xiaomi model numbers where confirmed (Redmi Note 72, Redmi numbered 49, Redmi K 30, Redmi Turbo 3, Redmi A 9, Other 13 incl. Redmi Pad tablets and Y/S/Go/Play). Sources: UnlockTool Xiaomi list (212 entries; Redmi rows deduped, POCO/Xiaomi-proper excluded — POCO is a separate programme if wanted), APEX Xiaomi model-check table, GSMArena Models fields, PhoneXperts/GadgetWorld listing model numbers. **119 coded** with per-row `codeStatus`; 57 code-unverified (UnlockTool codename only) — older obscure models and very new ones (Note 15 series, Redmi 15/15C, K90) have no confirmed number yet; never invented. The supplier import carries no Xiaomi model numbers, so coverage matching is by phone-model name (+ supplier shorthand aliases like NOTE12P 5G).
+
+`data/brand-corrected-import/build-redmi.py`:
+
+1. **`Screens_Redmi` sheet** — all 176 models as screen products (SKUs `AUR-SCR-0869…1044`), each with its model number where known and a **Nigeria price where found** (45 models: Redmi 5A ₦13,500 … Note 13 ₦219,300 — PhoneXperts NG Lekki, GadgetWorld NG Lagos, Jumia NG, Jiji listings; reconfirm before ordering; the other 131 are blank "check supplier", never invented). The same 176 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Redmi` sheet** — coverage gaps vs the imported list: **144 downboards added** (32 already covered) and **152 power flexes added** (24 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001143…001286`, `AUR-PWR-001539…001690`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `redmi-screens.csv`, `added-redmi-downboards.csv`, `added-redmi-powerflex.csv`.
+
+Result: every one of the 176 Redmi search models now has screen + downboard + power-flex rows in the All sheet (Redmi: Charging 183 brand rows, Power 184, Screens 176; All sheet 3,281 rows total).
