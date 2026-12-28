@@ -1,0 +1,15 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+BLP619,2820,A57,,,https://rdbattery.in/replacement-battery-for-oppo,"RD Mobile listing (A57/BLP619); likely 2016 A57 - confirm variant (2022 A57 differs)"
+BLP641,,A71,,,https://rdbattery.in/replacement-battery-for-oppo,RD Mobile listing (BLP641 / A71)
+BLP661,,F7,,,https://rdbattery.in/replacement-battery-for-oppo,RD Mobile listing (BLP661/F7)
+BLP697,3700,F11 Pro,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,Combo Universal list + RD Mobile
+BLP701,,Oppo K3; Oppo Reno; A5s,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,"Combo Universal groups BLP701/BLP715/BLP723 (3200-3700mAh) - verify exact cell per model"
+BLP705,4065,Reno 10x Zoom,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,Combo Universal list
+BLP707,3910,F11,,,https://rdbattery.in/replacement-battery-for-oppo,"RD Mobile + UK battery shop (3910mAh); Combo Universal lists 4020mAh - confirm capacity"
+BLP709,4000,A9 (2019); A9s,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,Combo Universal list
+BLP711,,A1K,,,https://rdbattery.in/replacement-battery-for-oppo,RD Mobile listing (BLP711/A1K)
+BLP727,5000,A5 (2020); A9 (2020); A11; A11X,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,"Combo Universal groups BLP727/BLP729 (same 5000mAh fit family incl. Realme C3/C11/5 - see Realme gap note)"
+BLP781,,A52,,,https://rdbattery.in/replacement-battery-for-oppo,"RD Mobile listing (BLP781/A52). CONFLICT: A52 also in BLP803/BLP805 group (Combo Universal)"
+BLP797,4000,A53 5G; A72 5G; A73 5G,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,Combo Universal list
+BLP803,5000,A53; A73; A16; A16s; A32; A33; A52; A54,,,https://combouniversal.com/oppo-realme-oneplus-battery-universal-list/,"Combo Universal groups BLP803/BLP805 as one 5000mAh fit family; listed under BLP803 - confirm suffix on handset"
+BLP851,5000,A74; A74 5G; A95; F19; F19s; A93 5G; A93s 5G; Reno6 Lite,,,https://www.replacebase.co.uk/genuine-oppo-a74-f19-f19s-a95-replacement-battery-authorised-blp851,"ReplaceBase authorised part (A74/A95/F19/F19s) + Combo Universal additions (A74 5G/A93 5G/A93s 5G/Reno6 Lite)"

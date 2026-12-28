@@ -1,0 +1,350 @@
+Samsung batteries programme coverage (Dec 2026)
+Battery products: 14 (priced: 9)
+Master models covered: 25/339
+
+Covered models:
+Galaxy A01 Core
+Galaxy A02
+Galaxy A02s
+Galaxy A15
+Galaxy A15 5G
+Galaxy A20
+Galaxy A22
+Galaxy A3 (2017)
+Galaxy A30
+Galaxy A30s
+Galaxy A31
+Galaxy A32
+Galaxy A33 5G
+Galaxy A41
+Galaxy A50
+Galaxy A7 (2016)
+Galaxy A7 (2017)
+Galaxy A7 (2018)
+Galaxy A70
+Galaxy A71
+Galaxy A90 5G
+Galaxy M02
+Galaxy M02s
+Galaxy S10 Lite
+Galaxy S20
+
+Uncovered models (no battery code found in listings checked):
+Galaxy S
+Galaxy S2
+Galaxy S3
+Galaxy S3 Mini
+Galaxy S4
+Galaxy S4 Mini
+Galaxy S4 Active
+Galaxy S5
+Galaxy S5 Mini
+Galaxy S5 Active
+Galaxy S6
+Galaxy S6 Edge
+Galaxy S6 Edge+
+Galaxy S6 Active
+Galaxy S7
+Galaxy S7 Edge
+Galaxy S7 Active
+Galaxy S8
+Galaxy S8+
+Galaxy S8 Active
+Galaxy S8 Lite
+Galaxy S9
+Galaxy S9+
+Galaxy S10e
+Galaxy S10
+Galaxy S10+
+Galaxy S10 5G
+Galaxy S20+
+Galaxy S20 Ultra
+Galaxy S20 FE
+Galaxy S20 FE 5G
+Galaxy S21
+Galaxy S21+
+Galaxy S21 Ultra
+Galaxy S21 FE
+Galaxy S22
+Galaxy S22+
+Galaxy S22 Ultra
+Galaxy S23
+Galaxy S23+
+Galaxy S23 Ultra
+Galaxy S23 FE
+Galaxy S24
+Galaxy S24+
+Galaxy S24 Ultra
+Galaxy S24 FE
+Galaxy S25
+Galaxy S25+
+Galaxy S25 Ultra
+Galaxy S25 Edge
+Galaxy S25 FE
+Galaxy S26
+Galaxy S26+
+Galaxy S26 Ultra
+Galaxy S26 FE
+Galaxy Note 2
+Galaxy Note 3
+Galaxy Note 3 Neo
+Galaxy Note 4
+Galaxy Note 4 Edge
+Galaxy Note 5
+Galaxy Note 7
+Galaxy Note 8
+Galaxy Note 9
+Galaxy Note 10
+Galaxy Note 10+
+Galaxy Note 10 Lite
+Galaxy Note 20
+Galaxy Note 20 Ultra
+Galaxy Note 20 Ultra 5G
+Galaxy A3 (2015)
+Galaxy A5 (2015)
+Galaxy A7 (2015)
+Galaxy A8 (2015)
+Galaxy A3 (2016)
+Galaxy A5 (2016)
+Galaxy A8 (2016)
+Galaxy A9 (2016)
+Galaxy A9 Pro (2016)
+Galaxy A5 (2017)
+Galaxy A6
+Galaxy A6+
+Galaxy A8 (2018)
+Galaxy A8+ (2018)
+Galaxy A8 Star
+Galaxy A8s
+Galaxy A9 (2018)
+Galaxy A10
+Galaxy A10s
+Galaxy A20e
+Galaxy A20s
+Galaxy A40
+Galaxy A50s
+Galaxy A60
+Galaxy A70s
+Galaxy A80
+Galaxy A01
+Galaxy A11
+Galaxy A12
+Galaxy A12 Nacho
+Galaxy A21
+Galaxy A21s
+Galaxy A51
+Galaxy A51 5G
+Galaxy A71 5G
+Galaxy A03
+Galaxy A03 Core
+Galaxy A03s
+Galaxy A22 5G
+Galaxy A32 5G
+Galaxy A42 5G
+Galaxy A52
+Galaxy A52 5G
+Galaxy A52s 5G
+Galaxy A72
+Galaxy A82 5G
+Galaxy A04
+Galaxy A04e
+Galaxy A04s
+Galaxy A13
+Galaxy A13 5G
+Galaxy A14
+Galaxy A14 5G
+Galaxy A23
+Galaxy A23 5G
+Galaxy A24
+Galaxy A53 5G
+Galaxy A73 5G
+Galaxy A05
+Galaxy A05s
+Galaxy A25 5G
+Galaxy A34 5G
+Galaxy A06
+Galaxy A06 5G
+Galaxy A16
+Galaxy A16 5G
+Galaxy A26 5G
+Galaxy A35 5G
+Galaxy A36 5G
+Galaxy A55 5G
+Galaxy A56 5G
+Galaxy A07
+Galaxy A17
+Galaxy A57 5G
+Galaxy M01
+Galaxy M01 Core
+Galaxy M01s
+Galaxy M04
+Galaxy M05
+Galaxy M06 5G
+Galaxy M07
+Galaxy M10
+Galaxy M11
+Galaxy M12
+Galaxy M13
+Galaxy M13 5G
+Galaxy M14 4G
+Galaxy M14 5G
+Galaxy M15 5G
+Galaxy M16 5G
+Galaxy M20
+Galaxy M21
+Galaxy M21s
+Galaxy M22
+Galaxy M23 5G
+Galaxy M30
+Galaxy M30s
+Galaxy M31
+Galaxy M31s
+Galaxy M32
+Galaxy M32 5G
+Galaxy M33 5G
+Galaxy M34 5G
+Galaxy M35 5G
+Galaxy M40
+Galaxy M42 5G
+Galaxy M44 5G
+Galaxy M51
+Galaxy M52 5G
+Galaxy M53 5G
+Galaxy M54 5G
+Galaxy M55 5G
+Galaxy M55s 5G
+Galaxy F02s
+Galaxy F04
+Galaxy F05
+Galaxy F06 5G
+Galaxy F07
+Galaxy F12
+Galaxy F13
+Galaxy F14 4G
+Galaxy F14 5G
+Galaxy F15 5G
+Galaxy F16 5G
+Galaxy F22
+Galaxy F23 5G
+Galaxy F34 5G
+Galaxy F41
+Galaxy F42 5G
+Galaxy F52 5G
+Galaxy F54 5G
+Galaxy F55 5G
+Galaxy F62
+Galaxy J1
+Galaxy J1 Ace
+Galaxy J1 Mini
+Galaxy J2 (2016)
+Galaxy J2 Ace
+Galaxy J2 Prime
+Galaxy J2 Pro
+Galaxy J3 (2016)
+Galaxy J3 Pro
+Galaxy J4
+Galaxy J4+
+Galaxy J4 Core
+Galaxy J5 (2015)
+Galaxy J5 (2016)
+Galaxy J5 Prime
+Galaxy J5 Pro
+Galaxy J6
+Galaxy J6+
+Galaxy J7 (2015)
+Galaxy J7 (2016)
+Galaxy J7 Prime
+Galaxy J7 Pro
+Galaxy J7 Max
+Galaxy J7 Duo
+Galaxy J8
+Galaxy Z Fold
+Galaxy Z Fold 5G
+Galaxy Z Fold2
+Galaxy Z Fold3
+Galaxy Z Fold4
+Galaxy Z Fold5
+Galaxy Z Fold6
+Galaxy Z Fold7
+Galaxy Z Flip
+Galaxy Z Flip 5G
+Galaxy Z Flip3
+Galaxy Z Flip4
+Galaxy Z Flip5
+Galaxy Z Flip6
+Galaxy Z Flip7
+Galaxy Z Flip7 FE
+Galaxy Z Flip8
+Galaxy C5
+Galaxy C7
+Galaxy C9 Pro
+Galaxy C55 5G
+Galaxy E5
+Galaxy E7
+Galaxy On5
+Galaxy On7
+Galaxy On7 (2016)
+Galaxy On8
+Galaxy Grand Prime
+Galaxy Grand Prime Plus
+Galaxy Core Prime
+Galaxy Xcover3
+Galaxy Xcover4
+Galaxy Xcover4s
+Galaxy Xcover5
+Galaxy Xcover6 Pro
+Galaxy Xcover7
+Galaxy Xcover7 Pro
+Galaxy Tab S 8.4
+Galaxy Tab S 10.5
+Galaxy Tab S2 8.0
+Galaxy Tab S2 9.7
+Galaxy Tab S3 9.7
+Galaxy Tab S4 10.5
+Galaxy Tab S5e
+Galaxy Tab S6
+Galaxy Tab S6 Lite
+Galaxy Tab S7
+Galaxy Tab S7+
+Galaxy Tab S7 FE
+Galaxy Tab S8
+Galaxy Tab S8+
+Galaxy Tab S8 Ultra
+Galaxy Tab S9
+Galaxy Tab S9+
+Galaxy Tab S9 Ultra
+Galaxy Tab S9 FE
+Galaxy Tab S9 FE+
+Galaxy Tab S10+
+Galaxy Tab S10 Ultra
+Galaxy Tab S10 FE
+Galaxy Tab S10 FE+
+Galaxy Tab S11
+Galaxy Tab S11 Ultra
+Galaxy Tab A 7.0 (2016)
+Galaxy Tab A 8.0 (2015)
+Galaxy Tab A 8.0 (2016)
+Galaxy Tab A 8.0 (2017)
+Galaxy Tab A 8.0 (2018)
+Galaxy Tab A 8.0 (2019)
+Galaxy Tab A 10.1 (2016)
+Galaxy Tab A 10.1 (2019)
+Galaxy Tab A 10.5 (2018)
+Galaxy Tab A 8.4 (2020)
+Galaxy Tab A7 Lite
+Galaxy Tab A7 (2020)
+Galaxy Tab A7 (2022)
+Galaxy Tab A8 (2021)
+Galaxy Tab A9
+Galaxy Tab A9+
+Galaxy Tab A11
+Galaxy Tab A11+
+Galaxy Tab E 8.0
+Galaxy Tab E 9.6
+Galaxy Tab Active3
+Galaxy Tab Active Pro
+Galaxy Tab Active4 Pro
+
+Seller-listed compatible names not in master:
+  EB-BA336ABY: Galaxy A53
+  EB-BA013ABY: Galaxy A3 Core

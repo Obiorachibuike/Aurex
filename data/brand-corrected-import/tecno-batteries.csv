@@ -1,0 +1,31 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+BL-30RT,3000,Spark; Spark Pro; W5; W5 Lite; WX5,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (K7=Spark; K8=Spark Pro)
+BL-30UT,3050,i3; i3 Pro; Camon CM,,,https://mtstarindia.com/product/tecno-bl-30ut/,"MT Star listing"
+BL-30VT,3050,i5,,,https://mtstarindia.com/product/tecno-bl-30vt-battery-tecno-i5-300x300.jpg,MT Star listing (title-line source)
+BL-32BT,3200,Camon CX Air,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (Camon CX Air & CX Air)
+BL-34AT,3400,K9; K9+; Spark Plus,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (K9/K9+/K9 PLUS/Spark Plus)
+BL-34BT,3500,Spark 2,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts + Digital Store Kenya listings
+BL-34CT,3500,Spark 3; Spark 3 Pro; Spark Youth; Camon i4; Camon iSky 3; Camon 11S,,,https://mtstarindia.com/product/tecno-bl-34ct/,MT Star + Witrigs + 3cparts (Spark 3 line)
+BL-34DT,3500,Phantom 9; Camon 12 Pro,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (Phantom 9/CC9/AB7/Camon 12 Pro)
+BL-34ET,3500,Pop 3,,,https://gomai.com.tw/product/%E9%9B%BB%E6%B1%A0-bl-34et-%E9%81%A9%E7%94%A8%E6%96%BC-tecno-pop-3-sl31428/,GO! buy listing (Pop 3 BB2)
+BL-35AT,3500,Phantom 8,14000,PhoneXperts NG listing,https://phonexperts.ng/product/for-tecno-phantom-8-ax8-ax7-battery-replacement-bl-35at-3500mah/,PhoneXperts title: Phantom 8 AX8 AX7
+BL-36BT,3750,Camon 11; Camon i2; Camon i2X; Camon iAir 2 Plus,,,https://mtstarindia.com/product/tecno-bl-36bt/,MT Star listing
+BL-39LT,4000,Spark 4; Spark 4 Lite; Camon 12; Camon 12 Air; Pop 3 Plus,15200,PhoneXperts NG listing (titled Camon 12/12 Air),https://www.3cparts.com/?goods=detail&id=17953,"3cparts fits both Spark 4 and Camon 12 families; MT Star also lists itel Vision 1/A56 (cross-brand fit - see Itel programme)"
+BL-48BT,4850,Pop 5,,,https://electronics.alibaba.com/buyingguides/tecno-battery-replacement-guide-what-to-buy-avoid,Single-source (Alibaba guide table); Pop 5 LTE/Lite also listed under BL-49FT - confirm cell code printed on handset battery
+BL-49DT,5000,Pouvoir 1; Pouvoir 2; Pouvoir 2 Pro; Pouvoir 3,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (LA6/LA7/LA7 Pro)
+BL-49ET,5000,Pouvoir 3 Air; Pouvoir 2 Air; Pop 2 Plus,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (LB6/LC6/BA2)
+BL-49FT,5000,Camon 15; Camon 15 Air; Pop 4; Pop 4 Pro; Pop 5 LTE; Pop 5 Lite; Spark 5; Spark 5 Pro; Spark 6 Go; Spark 7; Spark 7 Go; Spark 8C; Spark 8P; Spark 8T; Spark Go (2020); Spark Go (2022),15200,PhoneXperts NG listing (titled Pop 4 / Camon 15),https://all-spares.com/en/battery-bl-49ft-compatible-with-tecno-camon-15-cd7-pop-4-bc2-pop-4-pro-bc3-spark-5-pro-kd7-spark-6-go-ke5-ke5j-spark-7-kf6n-spark-7-go-kf6m-li-polymer-3-85-v-5000-mah-original-prc/,"All-Spares enumeration; CONFLICTS: Spark 7 also listed under BL-58CT (6000mAh - capacity suggests BL-58CT); one retailer Q&A disputes Spark 8T fit - verify before ordering. Camon 15 Air per Daraz listing"
+BL-49GT,5000,Camon 17; Camon 17P; Camon 18; Camon 18T; Camon 19 Neo; Spark 9; Spark 9T; Spark 9 Pro,15200,PhoneXperts NG listing (titled Camon 17 CG6/CG7),https://www.batterybank.com.pk/product/buy-tecno-bl-49gt-5000mah-battery-for-camon-17-17p-18-18t-19-neo-spark-9t-and-spark-9-pro-tested-before-dispatch-in-pakistan/,BatteryBank enumeration (4900mAh rated / 5000 typical)
+BL-49HT,5000,Spark 6; Camon 16; Camon 16 Pro,15200,PhoneXperts NG listing (titled Spark 6 / Camon 16),https://phonexperts.ng/product/for-tecno-spark-6-camon-16-battery-replacement-bl-49ht-5000mah/,PhoneXperts + 3cparts (KE7/CE7/CE8/CE9)
+BL-49JT,5000,Spark 8 Pro; Spark 20 Pro; Spark 30 Pro; Camon 17 Pro; Camon 18P,,,https://www.zeenkart.com/product/kg8/,ZeenKart listing (KG8/KJ6/KL7/CH7/CG8); PhoneXperts NG title covers Camon 17 Pro/18P
+BL-49MT,5000,Camon 19 Pro,,,https://www.batteriestore.co.uk/goods/10765/BL-49MT,Batteriestore UK listing
+BL-49NT,5000,Spark Go 2023; Spark Go 2024; Pop 7; Pop 7 Pro; Pop 8,,,https://mtstarindia.com/product/tecno-bl-49nt-battery-for-tecno-spark-go-2023-spark-go-2024-pop-7-pop-7-pro-pop-8-5000mah/,MT Star listing
+BL-49OT,5000,Camon 20; Camon 20 Pro; Spark 20 Pro+,,,https://mtstarindia.com/product/tecno-bl-49ot-battery-for-tecno-camon-20-camon-20-pro-spark-20-pro-5000mah/,MT Star listing
+BL-49ST,5000,Spark 10; Spark 10C; Spark 10 Pro; Spark 20; Spark 20C,,,https://mtstarindia.com/product/tecno-bl-49st-battery-for-tecno-spark-10-spark-10c-spark-10-pro-spark-20-spark-20c-5000mah/,MT Star + All-Spares listings
+BL-49VT,5000,Camon 30,,,https://www.touchlcdbaba.com/tecno/tecno-camon-30-battery-replacement-bl-49vt.html,TouchLCD Baba listing (Camon 30 CL6)
+BL-55AT,5500,Pova Curve,,,https://www.touchlcdbaba.com/tecno/tecno-phantom-x-display.html,TouchLCD Baba related listing (Pova Curve)
+BL-58AT,6000,Pouvoir 3 Plus,,,https://www.3cparts.com/?goods=detail&id=17953,3cparts listing (LB8/LB8a)
+BL-58BT,6000,Spark 6 Air; Camon 16 SE; Pouvoir 4; Pouvoir 4 Pro; Spark Power 2,,,https://mtstarindia.com/product/tecno-bl-58bt-battery-for-tecno-spark-6-air-camon-16-se-6000mah/,MT Star + TVCMALL (5850mAh) + 3cparts (LC7/LC8/KE6); TVCMALL also lists Pova 4G
+BL-58CT,6000,Spark 7; Spark 7T,,,https://mtstarindia.com/product/tecno-bl-58ct-battery-for-tecno-spark-7-tecno-spark-7t-6000mah/,MT Star + 3cparts (KF6/KF6P/KF6J); CONFLICT: Spark 7 also listed under BL-49FT by All-Spares - 6000mAh capacity supports BL-58CT
+BL-58ET,6000,Pova 5,,,https://witrigs.com/products/oem-battery-for-tecno-pova-5,Witrigs OEM listing (Pova 5 only)
+BL-5ABT,5000,Pova 6 Neo; Spark 30; Spark 30C,,,https://mtstarindia.com/product/tecno-bl-5abt-battery-for-tecno-pova-6-neo-spark-30-spark-30c-5000mah/,MT Star listing ( incl. 5G variants per ZeenKart)

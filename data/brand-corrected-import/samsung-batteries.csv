@@ -1,0 +1,15 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+EB-BA156ABY,5000,Galaxy A15; Galaxy A15 5G,,,https://www.ifixit.com/products/samsung-galaxy-model-eb-ba156aby-battery,"iFixit enumeration (SM-A155F/A156B family). CONFLICT: Servis Parts lists this code under Galaxy A22 (A225F) - hold pending confirmation"
+EB-BA315ABY,5000,Galaxy A22; Galaxy A31; Galaxy A32,,,https://www.servisparts.eu/Spare-parts/Samsung/Galaxy-A/,"Servis Parts enumeration (A22 A225 / A31 A315 / A32 A325). PhoneXperts lists the code titled for A31 (price not captured in snippet - left blank)"
+EB-BA505ABN,4000,Galaxy A20; Galaxy A30; Galaxy A30s; Galaxy A50,12400,PhoneXperts NG listing,https://phonexperts.ng/product/original-4000mah-eb-ba505abn-li-ion-battery-replacement-for-samsung-galaxy-a50-sm-a505-a30-sm-a305-a30s-sm-a307-asm-a205/,PhoneXperts title (A50/A30/A30s/A20)
+EB-BA415ABYY,3500,Galaxy A41,13100,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: Original 3500mAh EB-BA415ABYY for Samsung Galaxy A41 SM-A415 ₦13,100 (note double-Y suffix as listed)"
+EB-BA908ABY,3700,Galaxy A90 5G,13100,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: Original 3700mAh EB-BA908ABY for Samsung Galaxy A90 5G SM-A908 ₦13,100"
+EB-BA336ABY,5000,Galaxy A33 5G; Galaxy A53,14100,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: For Samsung Galaxy A53 SM-A5360 / A33 5G 5000mAh EB-BA336ABY ₦14,100"
+EB-BA013ABY,3000,Galaxy A01 Core; Galaxy A3 Core,11700,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: For Samsung Galaxy A01 Core / A3 Core 3000mAh EB-BA013ABY ₦11,700"
+EB-BA720ABE,3600,Galaxy A7 (2017),12500,PhoneXperts NG listing,https://phonexperts.ng/product/3600mah-li-polymer-battery-eb-ba720abe-for-samsung-galaxy-a7-2017-a720a-a720f/,PhoneXperts title
+EB-BA710ABE,3300,Galaxy A7 (2016),12200,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: EB-BA710ABE 3300mAh For Samsung Galaxy A7 2016 ₦12,200"
+EB-BA320ABE,2350,Galaxy A3 (2017),11800,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: 2350mAh EB-BA320ABE for Samsung Galaxy A3 (2017) ₦11,800"
+EB-BA907ABY,4500,Galaxy S10 Lite,13900,PhoneXperts NG listing,https://phonexperts.ng/product/eb-ba907aby-4500mah-for-samsung-galaxy-s10-lite-li-polymer-battery-replacement/,PhoneXperts title (out of stock as listed)
+EB-BG900ABB,4300,Galaxy S20,,,https://phonexperts.ng/,"PhoneXperts category lists Galaxy S20 (code/capacity standard for SM-G980/G981: EB-BG900ABB 4000mAh typical - confirm)"
+EB-BA750ABN,3500,Galaxy A7 (2018),,,https://phonexperts.ng/,"PhoneXperts category lists Galaxy A7 (2018) - code to confirm"
+EB-BA770ABY,5000,Galaxy A70; Galaxy A71; Galaxy A02; Galaxy A02s; Galaxy M02; Galaxy M02s,,,https://phonexperts.ng/,"PhoneXperts category lists Galaxy A70/A71 - code to confirm (EB-BA770ABY is the A70-class cell; verify fitment before ordering)"
