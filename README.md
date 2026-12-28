@@ -556,3 +556,14 @@ Same design as wave 1 (one row per battery code, compatible models on the row, N
 4. Known conflicts flagged in sheet Notes: Vivo Y19 (B-H9 vs B-K1), V15/V15 Pro (B-G1 vs B-G2/BE8), S1 (BH0 vs B-K3), Y02/Y02S/Y15s/Y16 (B-S7 vs B-W1), Y17 (B-G7 vs B-66); Huawei Y9 2019 (HB406689ECW vs HB396286ECW), P30 Pro capacity (4100 vs 4200mAh), HB526489EEW/HB526488EEW suffix; Nokia 5.1 (HE336 vs HE344), HE363 group suffixes; Realme 6i (BLP729 vs BLP757 vs BLP771), C17/Narzo 30 5G (BLP771 vs BLP803), 8i/Narzo 50A Prime (BLP771 vs BLP877), V15/X7 5G (BLP799 vs BLP833). Realme BLP729 row is the same fit family as the OPPO programme's BLP727 row.
 
 Result: Batteries category complete for all 12 brands. Production/store untouched.
+
+
+## Backglass programme — iPhone (Dec 2026)
+
+New `Backglass` category (maps to the store's Housing & Frames category), iPhone first. Design (owner-confirmed): **one product row per phone model × color × type** — colors are separate products, and **Half** vs **Complete** are separate products. *Half* = glass panel only (incl. "big-hole" no-disassembly covers commonly stocked in NG; bonded-glass models may need laser removal). *Complete* = rear housing assembly, glass fitted to frame (small-parts/coil/lens inclusion varies by supplier — confirm checklist). `build-backglass.py iphone` builds from `iphone-backglass.csv` (phoneModel, color, glassType, priceNGN, priceBasis, sourceUrl, notes), validated against `iphone-models.csv`; not idempotent (guard aborts if `Backglass_iPhone` exists).
+
+1. **`Backglass_iPhone` sheet** — **136 products** (68 Half + 68 Complete) across the 14 glass-back master models (iPhone 8 → 13 Pro Max), every factory colour its own row (2 colours on iPhone X up to 6 on XR/11/12/13; Red = (PRODUCT)RED). SKUs `AUR-BGL-0001…0136`. **Nigeria price where found** (12 rows: iPhone X Half ₦4,000 PhoneXperts big-hole listing; iPhone 11 Half ₦5,250 and 12 Pro Max Half ₦6,990 — Jumia NG marketplace listings, flagged reconfirm; Complete type unpriced — no NG listing found). All mirrored into `All_763_importable` + new **`Backglass` split sheet**, stock 0, DRAFT. Workbook only.
+2. Coverage 14/16: iPhone 7/7 Plus have aluminium unibodies (no glass back exists) — correctly uncovered. Master gaps noted: 8 Plus/XS/XS Max not in `iphone-models.csv`.
+3. Colour shades differ per generation ("Blue" on 12 ≠ 13) and aftermarket big-hole covers come in non-factory colours — match frame colour before ordering (flagged per row).
+
+Result: All sheet **6,574 rows**, 48 sheets. Other brands' back covers/backglass can follow in the same category (Android plastic back covers are a separate product shape — confirm scope before building). Production/store untouched.
