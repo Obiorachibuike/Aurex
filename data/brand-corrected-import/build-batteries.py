@@ -14,7 +14,7 @@ For each brand:
    and into the Batteries split sheet. Summary row appended.
 Coverage = master models fitted by >=1 battery / master total (printed +
 written to <brand>-battery-coverage.txt). NOT idempotent — guard aborts.
-Usage: python3 build-batteries.py <brand>  (wave 1: tecno|infinix|itel|samsung|redmi|xiaomi|oppo;
+Usage: python3 build-batteries.py <brand> [--append]  (wave 1: tecno|infinix|itel|samsung|redmi|xiaomi|oppo;
 wave 2 Dec 2026: vivo|huawei|nokia|iphone|realme)
 """
 import csv, re, sys
@@ -23,6 +23,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter
 
 brandkey = sys.argv[1]
+APPEND = "--append" in sys.argv[2:]
 XL = "data/brand-corrected-import/Brand-Corrected-Price-List.xlsx"
 BASE = "data/brand-corrected-import"
 CAT = "Batteries"
@@ -99,8 +100,17 @@ print(f"{BRAND} batteries: {len(rows)} products; priced={sum(1 for r in rows if 
       f"master coverage {len(covered)}/{len(masters)} models; uncovered={len(uncovered)}")
 
 wb = openpyxl.load_workbook(XL)
-if f"Batteries_{BRAND}" in wb.sheetnames:
-    raise SystemExit(f"Batteries_{BRAND} already exists - builder already run; aborting.")
+sheet_exists = f"Batteries_{BRAND}" in wb.sheetnames
+if sheet_exists and not APPEND:
+    raise SystemExit(f"Batteries_{BRAND} already exists - use --append for extension waves; aborting.")
+if sheet_exists:
+    _existing_codes = {r[0] for r in wb[f"Batteries_{BRAND}"].iter_rows(min_row=2, values_only=True) if r[0]}
+    _before = len(rows)
+    rows = [r for r in rows if r["code"] not in _existing_codes]
+    print(f"APPEND mode: {_before - len(rows)} battery codes already present; adding {len(rows)} new")
+    if not rows:
+        print("Nothing to add; workbook unchanged.")
+        sys.exit(0)
 allws = wb["All_763_importable"]
 def maxsku(pfx, ws):
     mx = 0
@@ -121,16 +131,24 @@ def style_header(ws, values):
         c.font = copy(s.font); c.fill = copy(s.fill); c.alignment = copy(s.alignment); c.border = copy(s.border)
 
 # ---------- Batteries_<Brand> sheet ----------
-anchor = f"Added_{BRAND}" if f"Added_{BRAND}" in wb.sheetnames else f"Screens_{BRAND}"
-ws = wb.create_sheet(f"Batteries_{BRAND}", wb.sheetnames.index(anchor) + 1)
-headers = ["Battery code", "Capacity (mAh)", "Compatible models", "Proposed SKU", "Product",
-           "Category", "Brand", "Nigeria price (NGN)", "Price basis / source", "Source URL", "Notes"]
-style_header(ws, headers)
-for i, r in enumerate(rows, 2):
+if sheet_exists:
+    ws = wb[f"Batteries_{BRAND}"]
+    start_row = ws.max_row + 1
+else:
+    anchor = f"Added_{BRAND}" if f"Added_{BRAND}" in wb.sheetnames else f"Screens_{BRAND}"
+    ws = wb.create_sheet(f"Batteries_{BRAND}", wb.sheetnames.index(anchor) + 1)
+    headers = ["Battery code", "Capacity (mAh)", "Compatible models", "Proposed SKU", "Product",
+               "Category", "Brand", "Nigeria price (NGN)", "Price basis / source", "Source URL", "Notes"]
+    style_header(ws, headers)
+    start_row = 2
+for i, r in enumerate(rows):
     vals = [r["code"], (int(r["cap"]) if r["cap"].isdigit() else r["cap"]), r["compat"], r["sku"], r["product"],
             CAT, BRAND, r["price"], r["basis"], r["url"], r["notes"]]
     for j, v in enumerate(vals, 1):
-        cell = ws.cell(row=i, column=j, value=v)
+        cell = ws.cell(row=start_row + i, column=j, value=v)
+        if start_row > 2:
+            t = ws.cell(row=2, column=j)
+            cell.font = copy(t.font); cell.fill = copy(t.fill); cell.alignment = copy(t.alignment); cell.border = copy(t.border)
         if j == 8 and v: cell.number_format = '#,##0'
 for j, w_ in enumerate([13, 14, 58, 15, 38, 12, 11, 17, 42, 42, 58], 1):
     ws.column_dimensions[get_column_letter(j)].width = w_
@@ -172,10 +190,19 @@ append_rows(bws, vals_list, tmpl_row=2 if bws.max_row >= 2 else 1)
 # ---------- Summary ----------
 summ = wb["Summary"]
 tmpl2 = list(summ[2])
-if not any(row[0].value == CAT and row[1].value == BRAND for row in summ.iter_rows(min_row=2)):
-    summ.append([CAT, BRAND, len(rows),
-                 min((r["price"] for r in rows if r["price"]), default=None),
-                 max((r["price"] for r in rows if r["price"]), default=None)])
+_sheet_prices = [r[7] for r in ws.iter_rows(min_row=2, values_only=True) if r[6] == BRAND and r[7]]
+_sheet_count = sum(1 for r in ws.iter_rows(min_row=2, values_only=True) if r[6] == BRAND)
+_found = None
+for _row in summ.iter_rows(min_row=2):
+    if _row[0].value == CAT and _row[1].value == BRAND: _found = _row; break
+if _found:
+    _found[2].value = _sheet_count
+    _found[3].value = min(_sheet_prices) if _sheet_prices else None
+    _found[4].value = max(_sheet_prices) if _sheet_prices else None
+else:
+    summ.append([CAT, BRAND, _sheet_count,
+                 min(_sheet_prices) if _sheet_prices else None,
+                 max(_sheet_prices) if _sheet_prices else None])
     rr = summ.max_row
     for j, c in enumerate(summ[rr], 1):
         t = tmpl2[j - 1]
@@ -183,9 +210,17 @@ if not any(row[0].value == CAT and row[1].value == BRAND for row in summ.iter_ro
 
 wb.save(XL)
 
+covered = set()
+for r in ws.iter_rows(min_row=2, values_only=True):
+    if r[6] == BRAND and r[2]:
+        covered.update(x.strip() for x in str(r[2]).split(",") if x.strip())
+uncovered = [r["phoneModel"] for r in masters if r["phoneModel"] not in covered]
+_total = sum(1 for r in ws.iter_rows(min_row=2, values_only=True) if r[6] == BRAND)
+_total_priced = sum(1 for r in ws.iter_rows(min_row=2, values_only=True) if r[6] == BRAND and r[7])
+print(f"{BRAND} batteries total now: {_total} products (priced: {_total_priced}); master coverage {len(covered)}/{len(masters)}")
 with open(f"{BASE}/{brandkey}-battery-coverage.txt", "w", encoding="utf-8") as f:
     f.write(f"{BRAND} batteries programme coverage (Dec 2026)\n")
-    f.write(f"Battery products: {len(rows)} (priced: {sum(1 for r in rows if r['price'])})\n")
+    f.write(f"Battery products: {_total} (priced: {_total_priced})\n")
     f.write(f"Master models covered: {len(covered)}/{len(masters)}\n\n")
     f.write("Covered models:\n" + "\n".join(sorted(covered)) + "\n\n")
     f.write("Uncovered models (no battery code found in listings checked):\n" + "\n".join(uncovered) + "\n\n")
