@@ -481,3 +481,55 @@ Same exercise, for Huawei. `data/brand-corrected-import/huawei-models.csv` is th
 3. Source-schema CSVs: `huawei-screens.csv`, `added-huawei-downboards.csv`, `added-huawei-powerflex.csv`.
 
 Result: every one of the 199 Huawei search models now has screen + downboard + power-flex rows in the All sheet (Huawei: Charging 211 brand rows, Power 206, Screens 199; All sheet 5,212 rows total).
+
+
+## Nokia programme (Dec 2026)
+
+Same exercise, for Nokia. `data/brand-corrected-import/nokia-models.csv` is the compiled master list: **77 Nokia models** with TA-/RM- codes where confirmed (Nokia numbered 27, Nokia C 22, feature phones 18, Nokia G 5, Nokia T 3, Other/HMD 2). Primary source: UnlockTool Nokia list (77 devices). **72 coded** with per-row `codeStatus`; 5 code-unverified (6.2 — shares the 7.2 screen listing, 7.2, 8.1, C5 Endi, HMD Crest) — never invented. The supplier import carries **no codes**; its 4 Nokia-brand boards (2.2, 2.4, 5.1 Plus, 5.3) plus 4 Nokia boards filed under Samsung (3.2, 4.2, 6.1, 7.2) count as coverage, so matching is by phone-model name.
+
+`data/brand-corrected-import/build-rest.py nokia`:
+
+1. **`Screens_Nokia` sheet** — all 77 models as screen products (SKUs `AUR-SCR-1730…1806`), each with its TA/RM code where known and a **Nigeria price where found** (4 models: 2.2 ₦19,400 … 6.2/7.2 ₦30,300 — PhoneXperts NG listings; reconfirm before ordering; the other 73 are blank "check supplier", never invented). The same 77 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Nokia` sheet** — coverage gaps vs the imported list: **69 downboards added** (8 already covered) and **77 power flexes added** (0 covered — the import has no Nokia power flexes), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001913…001981`, `AUR-PWR-002311…002387`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `nokia-screens.csv`, `added-nokia-downboards.csv`, `added-nokia-powerflex.csv`.
+
+Result: every one of the 77 Nokia search models now has screen + downboard + power-flex rows in the All sheet (Nokia: Charging 73 brand rows, Power 77, Screens 77; All sheet 5,435 rows total).
+
+
+## iPhone programme (Dec 2026)
+
+Same exercise, for iPhone. `data/brand-corrected-import/iphone-models.csv` is the compiled master list: **16 iPhone models** (the 13 models in the supplier import — 7, 7 Plus, 8, X, XR, 11, 11 Pro, 11 Pro Max, 12, 12 mini, 13, 13 mini, 13 Pro — plus 12 Pro, 12 Pro Max and 13 Pro Max). Apple sells screens by model name + regional A-number variants, so each row carries a **representative A-number** with per-row `codeStatus` listing the other variants — confirm the variant before ordering (13 Pro Max variants A2484/A2641/A2643/A2644/A2645 verified from a PhoneXperts listing). The supplier import carries **no A-numbers** and its 20 boards are colour variants (black/white) of the 13 models, so coverage matching is by phone-model name.
+
+`data/brand-corrected-import/build-rest.py iphone`:
+
+1. **`Screens_iPhone` sheet** — all 16 models as screen products (SKUs `AUR-SCR-1807…1822`) with a **Nigeria price where found** (7 models: XR ₦21,000 … 12 Pro Max/13 Pro Max ₦84,500 — PhoneXperts NG DD OLED listings, Jiji GX/CVT-FHD listings; reconfirm before ordering; the other 9 are blank "check supplier", never invented). The same 16 screens are mirrored into `All_763_importable`, stock 0, DRAFT.
+2. **`Added_iPhone` sheet** — coverage gaps vs the imported list: **3 downboards added** (12 Pro, 12 Pro Max, 13 Pro Max — 13 already covered) and **16 power flexes added** (0 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001982…001984`, `AUR-PWR-002388…002403`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `iphone-screens.csv`, `added-iphone-downboards.csv`, `added-iphone-powerflex.csv`.
+
+Result: every one of the 16 iPhone search models now has screen + downboard + power-flex rows in the All sheet (iPhone: Charging 23 brand rows, Power 16, Screens 16; All sheet 5,470 rows total).
+
+
+## Realme programme (Dec 2026)
+
+Same exercise, for Realme. `data/brand-corrected-import/realme-models.csv` is the compiled master list: **173 Realme models** with RMX/RMP/CPH codes where confirmed (Realme numbered 43, X/Q/V 43, C 36, Narzo 26, GT 18, Note 4, Pad/Tablet 3). Primary source: UnlockTool Realme list (183 entries, deduped — regional/firmware/diag-mode variants merged, e.g. C21Y-v2, C30 [Diag], duplicate 9 5G listings). **172 coded** with per-row `codeStatus`; 1 code-unverified (12 Pro 5G — code not captured in the fetched list) — never invented. UnlockTool repeats some codes across models (e.g. RMX3710, RMX3939, RMX3997) and a few entries may sit in chunk-boundary truncations of the fetched list — flagged where known, reconfirm before ordering. The supplier import has **one held Realme row only** (`Realme A32 power`, price held — "A32" is not a known Realme model, so it matches nothing in the master) and carries no codes, so coverage is zero and matching is by phone-model name.
+
+`data/brand-corrected-import/build-rest.py realme`:
+
+1. **`Screens_Realme` sheet** — all 173 models as screen products (SKUs `AUR-SCR-1823…1995`), each with its RMX/RMP/CPH code where known and a **Nigeria price where found** (1 model: C11 2021 ₦23,000 — Konga listing covering C11 2021/C20 2021/C21 2021, applied to the C11 2021 row; the other 172 are blank "check supplier", never invented). The same 173 screens are mirrored into `All_763_importable`, stock 0, DRAFT.
+2. **`Added_Realme` sheet** — coverage gaps vs the imported list: **173 downboards added** and **173 power flexes added** (0 covered either way), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001985…002157`, `AUR-PWR-002404…002576`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `realme-screens.csv`, `added-realme-downboards.csv`, `added-realme-powerflex.csv`.
+
+Result: every one of the 173 Realme search models now has screen + downboard + power-flex rows in the All sheet (Realme: Charging 173 brand rows, Power 173, Screens 173; All sheet 5,989 rows total).
+
+
+## Xiaomi programme (Dec 2026)
+
+Same exercise, for Xiaomi (including POCO, which was excluded from the Redmi programme). `data/brand-corrected-import/xiaomi-models.csv` is the compiled master list: **99 Xiaomi/POCO models** with UnlockTool codenames as the screen code (Xiaomi Mi 51, POCO 29, Xiaomi numbered 15, Xiaomi Pad 4) — all 99 coded by codename. Primary source: UnlockTool Xiaomi list (212 entries) **deduped against the Redmi programme** (176 models already built) by phone-model name-core and codename, so no Redmi-programme model is duplicated; POCO models stay here because the supplier import files POCO X3 under Xiaomi brand. One Redmi-named model not in the Redmi programme (Redmi 13 4G) is left out as a Redmi top-up candidate. The supplier import carries **no codes**; its Xiaomi-brand rows (Poco X3, 12 Lite, 13 Pro boards; Mi 9 power flex — supplier shorthand `12LITE 5G`/`13P 5G`/`9`) count as coverage, so matching is by phone-model name (+ those aliases).
+
+`data/brand-corrected-import/build-rest.py xiaomi`:
+
+1. **`Screens_Xiaomi` sheet** — all 99 models as screen products (SKUs `AUR-SCR-1996…2094`), each with its codename and a **Nigeria price where found** (2 models: Mi 9 ₦28,400, Poco X3 ₦37,700 — PhoneXperts NG listings; reconfirm before ordering; the other 97 are blank "check supplier", never invented). The same 99 screens are mirrored into `All_763_importable`, stock 0, DRAFT.
+2. **`Added_Xiaomi` sheet** — coverage gaps vs the imported list: **96 downboards added** (3 already covered) and **98 power flexes added** (1 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-002158…002253`, `AUR-PWR-002577…002674`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `xiaomi-screens.csv`, `added-xiaomi-downboards.csv`, `added-xiaomi-powerflex.csv`. (Raw UnlockTool capture kept as `xiaomi-raw.csv`.)
+
+Result: every one of the 99 Xiaomi search models now has screen + downboard + power-flex rows in the All sheet (Xiaomi: Charging 99 brand rows, Power 99, Screens 99; All sheet 6,282 rows total). With Nokia, iPhone, Realme and Xiaomi done, **every brand in the supplier import now has a full programme** — screens, downboards and power flexes for its whole search-model catalogue.
