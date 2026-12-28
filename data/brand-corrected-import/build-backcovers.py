@@ -21,7 +21,7 @@ Coverage = master models with a row / master total (by construction all).
 NOT idempotent — guard aborts if the Back_Covers_<Brand> sheet exists.
 Usage: python3 build-backcovers.py <samsung|tecno|infinix|itel|redmi|xiaomi|oppo>
 """
-import csv, re, sys
+import csv, os, re, sys
 from copy import copy
 import openpyxl
 from openpyxl.utils import get_column_letter
@@ -49,6 +49,7 @@ CFG = {
                  strip=["oppo "], ALIAS={}, PREFIX=""),
 }
 cfg = CFG[brandkey]; BRAND = cfg["BRAND"]
+IMGS = f"{BASE}/{brandkey}-backcover-images.csv"
 
 def norm(pm):
     p = (pm or "").strip().lower()
@@ -80,6 +81,11 @@ for e in price_entries:
         continue
     price_by_norm[norm(model)] = e
 
+img_by_norm = {}
+if os.path.exists(IMGS):
+    for _e in csv.DictReader(open(IMGS, encoding="utf-8")):
+        img_by_norm.setdefault(norm(_e["phoneModel"]), (_e["imageUrl"] or "").strip())
+
 DEFAULT_BASIS = "Nigeria price not found in listings checked (Dec 2026) - check supplier"
 DEFAULT_NOTES = ("One row per model (owner-confirmed design). Confirm colour and lens/frame variant "
                  "with supplier before ordering - covers are colour/model specific; listings vary "
@@ -107,8 +113,8 @@ def style_header(ws, values):
 anchor = f"Added_{BRAND}" if f"Added_{BRAND}" in wb.sheetnames else f"Screens_{BRAND}"
 ws = wb.create_sheet(sheet_name, wb.sheetnames.index(anchor) + 1)
 style_header(ws, ["Phone Model", "Compatible models", "Proposed SKU", "Product",
-                  "Category", "Brand", "Nigeria price (NGN)", "Price basis / source", "Source URL", "Notes"])
-for j, w_ in enumerate([24, 24, 15, 40, 13, 11, 16, 40, 40, 58], 1):
+                  "Category", "Brand", "Nigeria price (NGN)", "Price basis / source", "Source URL", "Notes", "Image URL"])
+for j, w_ in enumerate([24, 24, 15, 40, 13, 11, 16, 40, 40, 58, 50], 1):
     ws.column_dimensions[get_column_letter(j)].width = w_
 ws.freeze_panes = "A2"
 
@@ -126,24 +132,24 @@ for i, m in enumerate(masters):
         notes = (en + " " if en else "") + DEFAULT_NOTES
     sku = f"{PFX}-{maxBCV + 1 + i:04d}"
     product = f"{cfg['PREFIX']}{model} Back Cover"
-    rows.append(dict(model=model, sku=sku, product=product, price=price, basis=basis, url=url, notes=notes))
+    rows.append(dict(model=model, sku=sku, product=product, price=price, basis=basis, url=url, notes=notes, img=img_by_norm.get(norm(model), "")))
 
 for i, r in enumerate(rows):
-    vals = [r["model"], r["model"], r["sku"], r["product"], CAT, BRAND, r["price"], r["basis"], r["url"], r["notes"]]
+    vals = [r["model"], r["model"], r["sku"], r["product"], CAT, BRAND, r["price"], r["basis"], r["url"], r["notes"], r["img"]]
     for j, v in enumerate(vals, 1):
         cell = ws.cell(row=2 + i, column=j, value=v)
         t = ws.cell(row=2, column=j) if i else None
         if t is not None and i:
             cell.font = copy(t.font); cell.fill = copy(t.fill); cell.alignment = copy(t.alignment); cell.border = copy(t.border)
         if j == 7 and v: cell.number_format = '#,##0'
-ws.auto_filter.ref = f"A1:J{ws.max_row}"
+ws.auto_filter.ref = f"A1:K{ws.max_row}"
 
 def all_vals(r):
     desc = (f"Back Cover (rear panel / battery cover) for {r['model']}. Confirm colour with supplier "
             f"(stocked colours vary by listing; lens/frame inclusion varies by variant). "
             f"Nigeria price: {r['basis']}. Source: {r['url']}. {r['notes']}").strip()
     return [r["product"], r["sku"], CAT, BRAND, r["model"],
-            r["price"], (r["price"] * 100 if r["price"] else None), None, None, 0, 5, "DRAFT", desc, r["model"]]
+            r["price"], (r["price"] * 100 if r["price"] else None), None, None, 0, 5, "DRAFT", desc, r["model"], r["img"]]
 
 if "Back_Covers" in wb.sheetnames:
     bws = wb["Back_Covers"]
@@ -165,7 +171,7 @@ def append_rows(sheet, vals_list, tmpl_row=2):
             cell.font = copy(t.font); cell.fill = copy(t.fill); cell.alignment = copy(t.alignment)
             cell.border = copy(t.border)
             if j in (6, 7, 8, 9) and v: cell.number_format = '#,##0'
-    sheet.auto_filter.ref = f"A1:N{sheet.max_row}"
+    sheet.auto_filter.ref = f"A1:O{sheet.max_row}"
     return start
 
 vals_list = [all_vals(r) for r in rows]

@@ -1,0 +1,7 @@
+phoneModel,imageUrl,sourceUrl,notes
+Xiaomi Mi 11,https://phonexperts.ng/wp-content/uploads/2023/03/SPS1465BL-300x300.jpg,https://phonexperts.ng/product/original-battery-back-cover-for-xiaomi-mi-11black/,Black variant photo.
+Xiaomi 11T,https://phonexperts.ng/wp-content/uploads/2023/03/SPS5448LL-300x300.jpg,https://phonexperts.ng/product/glass-battery-back-cover-for-xiaomi-11t-11t-problue/,Blue glass variant photo; shared 11T/11T Pro listing.
+Xiaomi 11T Pro,https://phonexperts.ng/wp-content/uploads/2023/03/SPS5448LL-300x300.jpg,https://phonexperts.ng/product/glass-battery-back-cover-for-xiaomi-11t-11t-problue/,Blue glass variant photo; shared 11T/11T Pro listing.
+Xiaomi 13T,https://phonexperts.ng/wp-content/uploads/2025/01/SPS9196GL-300x300.jpg,https://phonexperts.ng/product/for-xiaomi-13t-oem-battery-back-covergreen/,NOT in Xiaomi master - expected SKIP.
+Poco M4 Pro 4G,https://phonexperts.ng/wp-content/uploads/2023/03/SPS4812BL-300x300.jpg,https://phonexperts.ng/product/original-battery-back-cover-for-xiaomi-poco-m4-pro-4g-mzb0b5vinblack/,4G variant listing; master has Poco M4 Pro 5G only - expected SKIP (variant mismatch).
+Mi 10T Lite,https://phonexperts.ng/wp-content/uploads/2023/03/SPS5455LL-300x300.jpg,https://phonexperts.ng/product/glass-battery-back-cover-for-xiaomi-redmi-note-9-pro-5g-mi-10t-lite-5gblue/,Shared Note 9 Pro 5G/Mi 10T Lite listing - expected SKIP if not in master.

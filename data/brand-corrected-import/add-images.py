@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Image URL backfill (Dec 2026) — phased rollout, phase 1: Back Covers.
+
+Adds an "Image URL" column (owner-confirmed placement):
+- All_763_importable: column O (15), workbook-wide (other categories stay
+  blank until their phase),
+- Back_Covers split sheet: column O (15),
+- Back_Covers_<Brand> sheets: column K (11).
+Populates from per-brand image CSVs (<brand>-backcover-images.csv:
+phoneModel, imageUrl, sourceUrl, notes) harvested from PhoneXperts Back
+Cover category pages (actual replacement-part photos). Model names are
+matched to each brand master (<brand>-models.csv) with the same norm rules
+as build-backcovers.py; entries with no master match are SKIP-reported in
+backcover-images-report.txt (never assigned to a guessed model). First
+image wins per model; later duplicates are reported. Idempotent: re-running
+overwrites values, so later harvest batches just extend the CSVs.
+Usage: python3 add-images.py backcovers
+"""
+import csv, re, sys
+from copy import copy
+import openpyxl
+from openpyxl.utils import get_column_letter
+
+phase = sys.argv[1] if len(sys.argv) > 1 else "backcovers"
+assert phase == "backcovers", "only the backcovers phase is implemented so far"
+
+XL = "data/brand-corrected-import/Brand-Corrected-Price-List.xlsx"
+BASE = "data/brand-corrected-import"
+
+CFG = {
+ "samsung": dict(BRAND="Samsung", strip=["samsung ", "galaxy "], ALIAS={}),
+ "tecno":   dict(BRAND="Tecno",   strip=["tecno "], ALIAS={}),
+ "infinix": dict(BRAND="Infinix", strip=["infinix "], ALIAS={}),
+ "itel":    dict(BRAND="Itel",    strip=["itel "], ALIAS={}),
+ "redmi":   dict(BRAND="Redmi",   strip=["xiaomi ", "redmi "], ALIAS={}),
+ "xiaomi":  dict(BRAND="Xiaomi",  strip=["xiaomi ", "redmi ", "pocophone ", "poco "], ALIAS={}),
+ "oppo":    dict(BRAND="OPPO",    strip=["oppo "], ALIAS={}),
+}
+
+def make_norm(cfg):
+    def norm(pm):
+        p = (pm or "").strip().lower()
+        changed = True
+        while changed:
+            changed = False
+            for pre in cfg["strip"]:
+                if p.startswith(pre):
+                    p = p[len(pre):].strip(); changed = True
+        k = re.sub(r"\s+", " ", p.replace("-", " ").replace("/", " ").replace("(", " ").replace(")", " ")).strip()
+        k = re.sub(r"\s*\+\s*", "+", k)
+        return cfg["ALIAS"].get(k, k)
+    return norm
+
+wb = openpyxl.load_workbook(XL)
+allws = wb["All_763_importable"]
+splitws = wb["Back_Covers"]
+
+def ensure_header(ws, col, title, style_from_col):
+    c = ws.cell(row=1, column=col)
+    if c.value != title:
+        c.value = title
+        s = ws.cell(row=1, column=style_from_col)
+        c.font = copy(s.font); c.fill = copy(s.fill); c.alignment = copy(s.alignment); c.border = copy(s.border)
+    ws.column_dimensions[get_column_letter(col)].width = 50
+    return c
+
+ensure_header(allws, 15, "Image URL", 14)
+ensure_header(splitws, 15, "Image URL", 14)
+allws.auto_filter.ref = f"A1:O{allws.max_row}"
+splitws.auto_filter.ref = f"A1:O{splitws.max_row}"
+
+# SKU -> row index maps (rebuilt per brand additions)
+def sku_map(ws, sku_col):
+    m = {}
+    for row in ws.iter_rows(min_row=2, max_col=sku_col):
+        v = row[sku_col - 1].value
+        if v: m[v] = row[sku_col - 1].row
+    return m
+
+all_sku = sku_map(allws, 2)
+split_sku = sku_map(splitws, 2)
+
+report = []
+tot_assigned = 0
+for brandkey, cfg in CFG.items():
+    BRAND = cfg["BRAND"]; norm = make_norm(cfg)
+    masters = list(csv.DictReader(open(f"{BASE}/{brandkey}-models.csv", encoding="utf-8")))
+    master_by_norm = {norm(r["phoneModel"]): r["phoneModel"] for r in masters}
+    ws = wb[f"Back_Covers_{BRAND}"]
+    ensure_header(ws, 11, "Image URL", 10)
+    ws.auto_filter.ref = f"A1:K{ws.max_row}"
+    # brand sheet: SKU by model
+    sku_by_model = {}
+    for row in ws.iter_rows(min_row=2, max_col=3):
+        if row[0].value: sku_by_model[row[0].value] = row[2].value
+    row_by_model = {}
+    for row in ws.iter_rows(min_row=2, max_col=1):
+        if row[0].value: row_by_model[row[0].value] = row[0].row
+
+    entries = list(csv.DictReader(open(f"{BASE}/{brandkey}-backcover-images.csv", encoding="utf-8")))
+    assigned, skipped, dupes = [], [], []
+    seen_models = set()
+    for e in entries:
+        model = master_by_norm.get(norm(e["phoneModel"]))
+        if not model:
+            skipped.append(e["phoneModel"]); continue
+        if model in seen_models:
+            dupes.append(f"{model} (extra entry: {e['imageUrl']})"); continue
+        seen_models.add(model)
+        url = (e["imageUrl"] or "").strip()
+        if not url: continue
+        sku = sku_by_model.get(model)
+        if model in row_by_model:
+            ws.cell(row=row_by_model[model], column=11, value=url)
+        if sku and sku in all_sku:
+            allws.cell(row=all_sku[sku], column=15, value=url)
+        if sku and sku in split_sku:
+            splitws.cell(row=split_sku[sku], column=15, value=url)
+        assigned.append(model)
+    tot_assigned += len(assigned)
+    report.append(f"{BRAND}: images assigned {len(assigned)}/{len(masters)} models"
+                  + (f"; SKIP (not in master): {', '.join(skipped)}" if skipped else "; SKIP: none")
+                  + (f"; duplicates ignored: {'; '.join(dupes)}" if dupes else ""))
+    print(report[-1])
+
+wb.save(XL)
+with open(f"{BASE}/backcover-images-report.txt", "w", encoding="utf-8") as f:
+    f.write("Back Covers image harvest — phase 1 batch 1 (Dec 2026)\n")
+    f.write("Source: PhoneXperts Back Cover category pages (actual part photos). "
+            "Models with no listing on fetched pages stay blank (reported, never invented).\n\n")
+    for line in report: f.write(line + "\n")
+    f.write(f"\nTotal assigned this batch: {tot_assigned} images "
+            f"(Tecno category p1 complete; Xiaomi/Redmi p1 chunk0; OPPO p1 chunk0).\n")
+    f.write("Remaining queue: Tecno pp2-6 (72 listings total); Xiaomi/Redmi 623 listings (52 pp, "
+            "xiaomi-spare-parts/back-cover-xiaomi-spare-parts); OPPO 416 listings (35 pp, "
+            "oppo-parts/back-cover-oppo-parts); Samsung + Infinix category slugs still to discover; "
+            "Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.\n")
+print(f"Saved. Total images assigned: {tot_assigned}; All rows: {allws.max_row - 1}; Image URL col O on All + Back_Covers split, col K on brand sheets.")
