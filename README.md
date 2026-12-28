@@ -567,3 +567,10 @@ New `Backglass` category (maps to the store's Housing & Frames category), iPhone
 3. Colour shades differ per generation ("Blue" on 12 ≠ 13) and aftermarket big-hole covers come in non-factory colours — match frame colour before ordering (flagged per row).
 
 Result: All sheet **6,574 rows**, 48 sheets. Other brands' back covers/backglass can follow in the same category (Android plastic back covers are a separate product shape — confirm scope before building). Production/store untouched.
+
+
+### Backglass extension — iPhone 14 to 18 (Dec 2026)
+
+Extended to the full 14–18 lineups (owner-confirmed). `iphone-models.csv` grown 16 → **36 models** (+20: 14/14 Plus/Pro/Pro Max, 15 series, 16 series + 16e, 17 + Air + 17 Pro/Pro Max + 17e, 18 Pro/Pro Max; new rows have blank screen codes flagged "not yet researched" — screens/batteries programmes still cover the original 16). `build-backglass.py iphone --append` added **168 rows** (SKUs `AUR-BGL-0137…0304`), deduped against the existing sheet. Backglass total now **304 products (16 priced)**; coverage **34/36** (only iPhone 7/7 Plus uncovered — aluminium unibody).
+
+Notes: 14/14 Plus and all 15/16/17 base models use removable back-glass design; 14 Pro/Pro Max bonded (laser note). 17/18 Pro aluminium unibodies have a glass (Ceramic Shield) back panel rather than a full-cover glass — flagged per row. **No standard iPhone 18 exists yet** (expected spring 2027, per MacRumors) — only 18 Pro/Pro Max built. One source mentions an "iPhone Duo" — unverified, not built. New prices (PhoneXperts big-hole listings, Half only): 14 Pro Gold ₦7,200 / Silver ₦7,400; 14 Pro Max Gold ₦8,000 / Deep Purple ₦8,000 (listed as Purple). All sheet now **6,742 rows**.
