@@ -468,3 +468,16 @@ Same exercise, for Vivo. `data/brand-corrected-import/vivo-models.csv` is the co
 3. Source-schema CSVs: `vivo-screens.csv`, `added-vivo-downboards.csv`, `added-vivo-powerflex.csv`.
 
 Result: every one of the 225 Vivo search models now has screen + downboard + power-flex rows in the All sheet (Vivo: Charging 237 brand rows, Power 239, Screens 225; All sheet 4,649 rows total).
+
+
+## Huawei programme (Dec 2026)
+
+Same exercise, for Huawei. `data/brand-corrected-import/huawei-models.csv` is the compiled master list: **199 Huawei-brand models** with XXX-XXnn model codes where confirmed (Honor 93, Huawei nova 27, Huawei Y 22, Huawei P 21, Huawei Mate 16, Huawei Enjoy 12, tablets 5, Huawei GR 3 — Honor models are filed under Huawei brand here, matching the supplier import; split them into a separate Honor programme on request). Primary source: UnlockTool Huawei list (236 entries, deduped — regional/firmware variants merged, e.g. the 8 Honor Pad X7 listings and the many P30 Lite regional codes). **196 coded** with per-row `codeStatus`; 3 code-unverified (Y6 2017, GR3, Honor 6C Pro) — never invented. Conflicts/shared-hardware rows flagged per-row (P20 Lite/nova 3e ANE hardware, nova 9 SE/nova 10 Youth JLN codes, nova 10 SE/nova 12 SE BNE-LX1, Honor X9 5G/Magic 4 Lite ANY-NX1, GR5 2017 KILL-L21 vs BKK-L22). The supplier import carries **no model codes**, so coverage matching is by phone-model name (+ supplier shorthand aliases like Y7PRO 2019, Psmart 2019, 8X).
+
+`data/brand-corrected-import/build-huawei.py`:
+
+1. **`Screens_Huawei` sheet** — all 199 models as screen products (SKUs `AUR-SCR-1531…1729`), each with its model code where known and a **Nigeria price where found** (12 models: Y9 Prime 2019 ₦19,300 … Mate X ₦414,900 — PhoneXperts NG Lekki, Jiji Ikeja/Abuja listings; reconfirm before ordering; the other 187 are blank "check supplier", never invented). The same 199 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Huawei` sheet** — coverage gaps vs the imported list: **182 downboards added** (17 already covered) and **182 power flexes added** (17 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001731…001912`, `AUR-PWR-002129…002310`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `huawei-screens.csv`, `added-huawei-downboards.csv`, `added-huawei-powerflex.csv`.
+
+Result: every one of the 199 Huawei search models now has screen + downboard + power-flex rows in the All sheet (Huawei: Charging 211 brand rows, Power 206, Screens 199; All sheet 5,212 rows total).

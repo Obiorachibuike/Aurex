@@ -1,0 +1,200 @@
+series,phoneModel,screenModelCode,codeStatus
+Huawei P,Huawei P10,VTR-L29,single-source - confirm before ordering
+Huawei P,Huawei P10 lite,WAS-LX1,single-source - confirm before ordering
+Huawei P,Huawei P10 Plus,VKY-TL00,verified - UnlockTool Dec 2026 (global VKY-L29 also listed)
+Huawei P,Huawei P20,EML-L09,verified - UnlockTool Dec 2026 (EML-L29 also listed)
+Huawei P,Huawei P20 Lite,ANE-LX1,verified - UnlockTool Dec 2026 (ANE-L22 also listed; shares hardware with nova 3e)
+Huawei P,Huawei P20 Pro,CLT-L29,verified - UnlockTool Dec 2026 (CLT-L09 also listed)
+Huawei P,Huawei P30,ELE-L29,verified - UnlockTool Dec 2026
+Huawei P,Huawei P30 Lite,MAR-LX1A,verified - UnlockTool Dec 2026 (many regional variants listed)
+Huawei P,Huawei P30 Pro,VOG-L29,verified - UnlockTool Dec 2026 (VOG-AL00/VOG-L04 also listed)
+Huawei P,Huawei P40,ANA-AN00,single-source - confirm before ordering
+Huawei P,Huawei P40 lite,JNY-LX1,single-source - confirm before ordering
+Huawei P,Huawei P40 Pro,ELS-NX9,single-source - confirm before ordering
+Huawei P,Huawei P40 Pro+,ELS-AN10,single-source - confirm before ordering
+Huawei P,Huawei P50,ABR-AL00,verified - UnlockTool Dec 2026
+Huawei P,Huawei P50 Pro,JAD-LX9,verified - UnlockTool Dec 2026 (JAD-AL00/JAD-AL50 also listed)
+Huawei P,Huawei P50e,ABR-AL90,verified - UnlockTool Dec 2026
+Huawei P,Huawei P60,LNA-AL00,verified - UnlockTool Dec 2026
+Huawei P,Huawei P60 Pro,MNA-LX9,verified - UnlockTool Dec 2026
+Huawei P,Huawei P60 Art,MNA-AL00,verified - UnlockTool Dec 2026
+Huawei P,Huawei P Smart,FIG-LX1,single-source - confirm before ordering
+Huawei P,Huawei P Smart 2019,POT-LX1,single-source - confirm before ordering
+Huawei Mate,Huawei Mate 9,MHA-L09,verified - UnlockTool Dec 2026 (MHA-L29 also listed)
+Huawei Mate,Huawei Mate 10,ALP-L29,verified - UnlockTool Dec 2026 (ALP-AL00/ALP-L09 also listed)
+Huawei Mate,Huawei Mate 10 Pro,BLA-L29,verified - UnlockTool Dec 2026 (BLA-L09 also listed)
+Huawei Mate,Huawei Mate 20,HMA-L29,verified - UnlockTool Dec 2026
+Huawei Mate,Huawei Mate 20 Lite,SNE-LX1,verified - UnlockTool Dec 2026 (SNE-LX2/LX3 variants listed)
+Huawei Mate,Huawei Mate 20 Pro,LYA-L29,verified - UnlockTool Dec 2026 (LYA-AL00/L09 also listed)
+Huawei Mate,Huawei Mate 20 X,EVR-L29,verified - UnlockTool Dec 2026
+Huawei Mate,Huawei Mate 30,TAS-AL00,single-source - confirm before ordering
+Huawei Mate,Huawei Mate 30 Pro,LIO-AL00,single-source - confirm before ordering
+Huawei Mate,Huawei Mate 40,OCE-AN00,single-source - confirm before ordering
+Huawei Mate,Huawei Mate 40 Pro,NOP-AN00,single-source - confirm before ordering
+Huawei Mate,Huawei Mate 50,CET-LX9,verified - UnlockTool Dec 2026 (CET-AL00 also listed)
+Huawei Mate,Huawei Mate 50 Pro,DCO-LX9,verified - UnlockTool Dec 2026 (DCO-AL00 also listed)
+Huawei Mate,Huawei Mate X,TAH-AN00m,single-source - confirm before ordering
+Huawei Mate,Huawei Mate X3,ALT-AL00,verified - UnlockTool Dec 2026
+Huawei Mate,Huawei Mate Xs 2,PAL-LX9,verified - UnlockTool Dec 2026 (PAL-AL00 also listed)
+Huawei nova,Huawei nova 2i,RNE-L21,verified - UnlockTool Dec 2026 (RNE-LX2/L22 also listed)
+Huawei nova,Huawei nova 3,PAR-LX1,verified - UnlockTool Dec 2026 (PAR-LX9 also listed)
+Huawei nova,Huawei nova 3e,ANE-LX2,verified - UnlockTool Dec 2026 (shares hardware with P20 Lite)
+Huawei nova,Huawei nova 3i,INE-LX1,verified - UnlockTool Dec 2026 (INE-LX2 variants listed)
+Huawei nova,Huawei nova 4,VCE-AL00,single-source - confirm before ordering
+Huawei nova,Huawei nova 5 Pro,SEA-AL10,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 5T,YAL-L61,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 6,WLZ-AN00,single-source - confirm before ordering
+Huawei nova,Huawei nova 7,JEF-AN00,single-source - confirm before ordering
+Huawei nova,Huawei nova 7 SE 5G Youth,CND-AN00,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 8 SE 5G,JSC-AN00,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 8i,NEN-LX1,verified - UnlockTool Dec 2026 (NEN-L22 also listed)
+Huawei nova,Huawei nova 9,NAM-LX9,verified - UnlockTool Dec 2026 (NAM-AL00 China also listed)
+Huawei nova,Huawei nova 9 SE,JLN-LX1,verified - UnlockTool Dec 2026 (JLN-AL00 also listed; nova 10 Youth shares code)
+Huawei nova,Huawei nova 9 Pro,RTE-AL00,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 10,NCO-AL00,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 10 Pro,GLA-LX1,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 10 SE,BNE-LX1,verified - UnlockTool Dec 2026 (nova 12 SE listed with same code - confirm)
+Huawei nova,Huawei nova 10 Youth,JLN-AL00,verified - UnlockTool Dec 2026 (same code as nova 9 SE listing)
+Huawei nova,Huawei nova 11,FOA-LX9,verified - UnlockTool Dec 2026 (FOA-AL00 also listed)
+Huawei nova,Huawei nova 11 Pro,GOA-LX9,verified - UnlockTool Dec 2026 (GOA-AL80 also listed)
+Huawei nova,Huawei nova 11 Ultra,GOA-AL80U,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 11i,MAO-LX9,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova 12 SE,BNE-LX1,verified - UnlockTool Dec 2026 (listed with nova 10 SE code - confirm distinct model)
+Huawei nova,Huawei nova 12i,CTR-AL20,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova Y60,WKG-LX9,verified - UnlockTool Dec 2026
+Huawei nova,Huawei nova Y91,STG-LX1,verified - UnlockTool Dec 2026 (STG-LX2 also listed)
+Huawei Y,Huawei Y3 2017,CRO-U00,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y5 2017,MYA-L22,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y5 2019,AMN-LX9,verified - UnlockTool Dec 2026 (AMN-L03/AMN-L21 variants listed)
+Huawei Y,Huawei Y5 Lite,DRA-LX5,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y5 Prime 2018,DRA-LX2,verified - UnlockTool Dec 2026 (DRA-L22/LX3 variants listed)
+Huawei Y,Huawei Y6 (2015),SCC-U21,verified - UnlockTool Dec 2026 (listed Huawei Y6)
+Huawei Y,Huawei Y6 2017,,code unverified - UnlockTool has no Y6 2017 entry (MYA-series expected); confirm code before ordering
+Huawei Y,Huawei Y6 2018,ATU-LX3,verified - UnlockTool Dec 2026 (ATU-L21/L22 variants listed)
+Huawei Y,Huawei Y6 2019,MRD-LX1,verified - UnlockTool Dec 2026 (MRD-LX1F variant listed)
+Huawei Y,Huawei Y6 Pro 2016,TIT-AL00,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y6 Pro 2019,MRD-LX2,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y6ii,CAM-L32,verified - UnlockTool Dec 2026 (CAM-AL00 variant listed)
+Huawei Y,Huawei Y6P,MED-LX9N,verified - UnlockTool Dec 2026
+Huawei Y,Huawei Y7 Prime 2017,TRT-L21A,verified - UnlockTool Dec 2026 (TRT-L53 also listed in Y7 Prime family)
+Huawei Y,Huawei Y7 Pro 2018,LDN-LX2,verified - UnlockTool Dec 2026 (LDN-L22/L29 variants listed)
+Huawei Y,Huawei Y7 Pro 2019,DUB-LX2,verified - UnlockTool Dec 2026 (DUB-LX3/AL00 variants listed; Enjoy 9 shares hardware)
+Huawei Y,Huawei Y9 2018,FLA-LX1,single-source - confirm before ordering
+Huawei Y,Huawei Y9 2019,JKM-LX1,verified - UnlockTool Dec 2026 (JKM-LX2/LX3 variants listed)
+Huawei Y,Huawei Y9 Prime 2019,STK-L21,verified - UnlockTool Dec 2026 (STK-L22/LX2/STK-L21VHN variants listed)
+Huawei Y,Huawei Y9s,STK-L21M,verified - UnlockTool Dec 2026 (STK-L22DV also listed as Y9S 2019)
+Huawei Y,Huawei Y9A,FRL-L22,verified - UnlockTool Dec 2026 (FRL-L23 variant listed)
+Huawei Y,Huawei Y Max,ARS-L22,verified - UnlockTool Dec 2026 (ARS-AL00 variant listed)
+Huawei Enjoy,Huawei Enjoy 6,NCE-AL10,verified - UnlockTool Dec 2026 (Nice-AL00/Nice-TL10 variants listed)
+Huawei Enjoy,Huawei Enjoy 6S,DIG-TL10,verified - UnlockTool Dec 2026
+Huawei Enjoy,Huawei Enjoy 8,LDN-AL00,verified - UnlockTool Dec 2026 (LDN-AL10 variant listed)
+Huawei Enjoy,Huawei Enjoy 8e,ATU-AL10,verified - UnlockTool Dec 2026
+Huawei Enjoy,Huawei Enjoy 9E,MRD-AL00,verified - UnlockTool Dec 2026 (MRD-TL00 variant listed)
+Huawei Enjoy,Huawei Enjoy 10E,MED-AL00,verified - UnlockTool Dec 2026
+Huawei Enjoy,Huawei Enjoy 20 5G,WKG-AN00,verified - UnlockTool Dec 2026 (WKG-TN00 variant listed)
+Huawei Enjoy,Huawei Enjoy 20 Pro,DVC-AN20,verified - UnlockTool Dec 2026 (DVCM-AN00 also listed - confirm variant)
+Huawei Enjoy,Huawei Enjoy 20 Plus,FRL-AN00,verified - UnlockTool Dec 2026 (listed Enjoy 20 Plus 5G)
+Huawei Enjoy,Huawei Enjoy 20s,TNN-AN00,verified - UnlockTool Dec 2026 (Maimang 9 5G same entry)
+Huawei Enjoy,Huawei Enjoy 60X,STG-AL00,verified - UnlockTool Dec 2026
+Huawei Enjoy,Huawei Enjoy Z 5G,DVC-AN00,verified - UnlockTool Dec 2026
+Huawei GR,Huawei GR3,,code unverified - no confirmed code in sources checked; confirm before ordering
+Huawei GR,Huawei GR5 2016,KIW-L21,single-source - confirm before ordering
+Huawei GR,Huawei GR5 2017,KILL-L21,verified - UnlockTool Dec 2026 (also listed as GR5 2017 BKK-L22 - confirm)
+Huawei tablets,Huawei MatePad 11 (2021),DBY-W09,verified - UnlockTool Dec 2026
+Huawei tablets,Huawei MatePad 11.5,BTK-W09,verified - UnlockTool Dec 2026 (BTK-AL09 variant listed)
+Huawei tablets,Huawei MatePad T8,KOB2-L09,verified - UnlockTool Dec 2026
+Huawei tablets,Huawei MediaPad T3 10,AGS-L09,verified - UnlockTool Dec 2026 (AGS-W09/L03 variants listed)
+Huawei tablets,Huawei MediaPad T3 8,KOB-L09,verified - UnlockTool Dec 2026 (KOB-W09 variant listed)
+Honor,Honor 4A,SCL-L02,verified - UnlockTool Dec 2026 (SCL-CL00 variant listed)
+Honor,Honor 5A,CAM-L03,single-source - import-seen model; confirm before ordering
+Honor,Honor 6A,DLI-AL10,verified - UnlockTool Dec 2026 (DLI-TL20 variant listed)
+Honor,Honor 6C Pro,,code unverified - UnlockTool lists suffix-only codes; V9 Play platform JMM-AL00 - confirm before ordering
+Honor,Honor 7A,AUM-AL20,verified - UnlockTool Dec 2026
+Honor,Honor 7C,LND-L29,verified - UnlockTool Dec 2026
+Honor,Honor 7S,DUA-L22,verified - UnlockTool Dec 2026
+Honor,Honor 7X,BND-L21,verified - UnlockTool Dec 2026
+Honor,Honor 8A,JAT-L21,verified - UnlockTool Dec 2026 (JAT-LXX variant listed)
+Honor,Honor 8A Prime,JAT-L29,verified - UnlockTool Dec 2026
+Honor,Honor 8A Pro,JAT-L41,verified - UnlockTool Dec 2026
+Honor,Honor 8C,BKK-L21,verified - UnlockTool Dec 2026 (BBK-AL10 variant listed)
+Honor,Honor 8 Pro,DUK-L09,verified - UnlockTool Dec 2026
+Honor,Honor 8S,KSE-LX9,verified - UnlockTool Dec 2026 (KSE-TL00/KSA-LX9 variants also listed - confirm)
+Honor,Honor 8X,JSN-LX2,verified - UnlockTool Dec 2026 (import-seen as Huawei 8X)
+Honor,Honor 8X Max,ARE-AL00,verified - UnlockTool Dec 2026
+Honor,Honor 9A,MOA-LX9,verified - UnlockTool Dec 2026 (MOA-LX9N variant listed)
+Honor,Honor 9S,DUA-LX9,verified - UnlockTool Dec 2026
+Honor,Honor 9X Pro,HLK-L42,verified - UnlockTool Dec 2026
+Honor,Honor 10,COL-L29,verified - UnlockTool Dec 2026
+Honor,Honor 10 Lite,HRY-LX1,verified - UnlockTool Dec 2026 (HRY-LX2/HRY-L21MEB variants listed)
+Honor,Honor 20 Pro,YAL-L41,verified - UnlockTool Dec 2026 (YAL-AL10 variant listed)
+Honor,Honor 30 Lite,MXW-AN00,verified - UnlockTool Dec 2026 (MXW-TN00 variant; also listed as 30 Youth 5G)
+Honor,Honor 50,NTH-NX9,verified - UnlockTool Dec 2026 (NTH-AN00/TN00 variants listed)
+Honor,Honor 50 Lite,NTN-LX1,verified - UnlockTool Dec 2026 (NTN-L22/LX3 variants listed)
+Honor,Honor 50 Pro,RNA-AN00,verified - UnlockTool Dec 2026 (RNA-LX9/TN00 variants listed)
+Honor,Honor 50 SE,JLH-AN00,verified - UnlockTool Dec 2026
+Honor,Honor 60,LSA-AN00,verified - UnlockTool Dec 2026
+Honor,Honor 60 Pro,TNA-AN00,verified - UnlockTool Dec 2026
+Honor,Honor 60 SE 5G,GIA-AN00,verified - UnlockTool Dec 2026
+Honor,Honor 70,FNE-NX9,verified - UnlockTool Dec 2026 (FNE-AN00 variant listed)
+Honor,Honor 90 Lite,CRT-NX1,verified - UnlockTool Dec 2026 (CRT-N31 variant listed)
+Honor,Honor 90 Smart,CLK-NX1,verified - UnlockTool Dec 2026 (CLK-N31/NX3 variants listed)
+Honor,Honor 200 Lite,LLY-NX1,verified - UnlockTool Dec 2026
+Honor,Honor Magic3,ELZ-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Magic3 Pro,ELZ-AN10,verified - UnlockTool Dec 2026
+Honor,Honor Magic4,LGE-AN00,verified - UnlockTool Dec 2026 (listed Magic4 Beta)
+Honor,Honor Magic 4 Lite 5G,ANY-NX1,verified - UnlockTool Dec 2026 (listed Magic 4 lite 5G)
+Honor,Honor Magic V 5G,MGI-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Magic5 Lite,RMO-NX3,verified - UnlockTool Dec 2026
+Honor,Honor View 10,BKL-L09,verified - UnlockTool Dec 2026
+Honor,Honor V9 Play,JMM-AL00,verified - UnlockTool Dec 2026 (AL10 variant listed)
+Honor,Honor V Purse,VCA-AN00,verified - UnlockTool Dec 2026
+Honor,Honor V40 5G,YOK-AN10,verified - UnlockTool Dec 2026
+Honor,Honor X5,VNA-LX2,verified - UnlockTool Dec 2026
+Honor,Honor X5 Plus,WOD-LX1,verified - UnlockTool Dec 2026 (WOD-LX2/LX3 variants listed)
+Honor,Honor X5b,GFY-LX2,verified - UnlockTool Dec 2026
+Honor,Honor X5b Plus,GFY-LX2P,verified - UnlockTool Dec 2026
+Honor,Honor X6,VNE-LX1,verified - UnlockTool Dec 2026 (VNE-LX2/LX3 variants listed)
+Honor,Honor X6a,WDY-LX1,verified - UnlockTool Dec 2026 (WDY-LX2 variant listed)
+Honor,Honor X6b,JDY-LX1,verified - UnlockTool Dec 2026 (JDY-LX2 variant listed)
+Honor,Honor X7,CMA-LX2,verified - UnlockTool Dec 2026
+Honor,Honor X7a,RKY-LX1,verified - UnlockTool Dec 2026 (RKY-LX2 variant listed)
+Honor,Honor X7b,CLK-LX1,verified - UnlockTool Dec 2026 (CLK-LX2/LX3 variants listed)
+Honor,Honor X7c,ALT-LX2,verified - UnlockTool Dec 2026
+Honor,Honor X8,TFY-LX1,verified - UnlockTool Dec 2026 (TFY-LX2/LX3 variants listed)
+Honor,Honor X8a,CRT-LX1,verified - UnlockTool Dec 2026 (CRT-LX2/LX3 variants listed)
+Honor,Honor X8b,LLY-LX1,verified - UnlockTool Dec 2026 (LLY-LX2/LX3 variants listed)
+Honor,Honor X8c,ABR-LX2,verified - UnlockTool Dec 2026
+Honor,Honor X9 4G,ANY-LX1,verified - UnlockTool Dec 2026 (ANY-LX2 also listed)
+Honor,Honor X9 5G,ANY-NX1,verified - UnlockTool Dec 2026 (same code as Magic 4 Lite 5G listing - confirm)
+Honor,Honor X9a,RMO-NX1,verified - UnlockTool Dec 2026
+Honor,Honor X10 5G,TEL-AN00,single-source - import-seen as Huawei X10 5G; confirm before ordering
+Honor,Honor X10 Max 5G,KKG-AN00,verified - UnlockTool Dec 2026 (KKG-AN10 variant listed)
+Honor,Honor X20,NTN-AN20,verified - UnlockTool Dec 2026
+Honor,Honor X20 SE,CHL-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X30,ANY-AN00,verified - UnlockTool Dec 2026 (listed X30 5G)
+Honor,Honor X30 Max,KKG-AN70,verified - UnlockTool Dec 2026
+Honor,Honor X30i,TFY-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X40,RMO-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X40 GT,ADT-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X40i,DIO-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X50i,CRT-AN00,verified - UnlockTool Dec 2026
+Honor,Honor X50i Plus,LLY-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Play 3e,KSA-AL10,verified - UnlockTool Dec 2026
+Honor,Honor Play4 5G,TNNH-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Play 5,HJC-AN90,verified - UnlockTool Dec 2026 (Play5 5G same listing)
+Honor,Honor Play 5T Active,NZA-AL00,verified - UnlockTool Dec 2026
+Honor,Honor Play 7,DUA-AL00,verified - UnlockTool Dec 2026 (DUA-TL00 variant listed)
+Honor,Honor Play 7T,RKY-AN10,verified - UnlockTool Dec 2026
+Honor,Honor Play 8A,JAT-AL00,verified - UnlockTool Dec 2026 (JAT-TL00 variant listed)
+Honor,Honor Play 8T,CLK-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Play 9A,MOA-AL00,verified - UnlockTool Dec 2026
+Honor,Honor Play 10,ELA-LX2,verified - UnlockTool Dec 2026
+Honor,Honor Play 20,KOZ-AL00,verified - UnlockTool Dec 2026 (KOZ-AL40 variant listed)
+Honor,Honor Play 30 Plus,CMA-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Play 40 5G,WDY-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Play 40 Plus,RKY-AN00,verified - UnlockTool Dec 2026
+Honor,Honor Pad 7 4G LTE,AGM3-AL09,verified - UnlockTool Dec 2026 (listed AGM3-AL09HN)
+Honor,Honor Pad 8,HEY-W09,verified - UnlockTool Dec 2026
+Honor,Honor Pad X7,JMS-W09,verified - UnlockTool Dec 2026 (8 regional listings deduped; JMS-L09/L03 variants)
+Honor,Honor Pad X8 Pro,ELN-W09,verified - UnlockTool Dec 2026 (Pad X9 listed same code - confirm)
+Honor,Honor Pad X9,ELN-W09,verified - UnlockTool Dec 2026 (same code listing as Pad X8 Pro - confirm)
