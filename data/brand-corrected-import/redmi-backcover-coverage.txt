@@ -1,0 +1,21 @@
+Redmi back covers programme coverage (Dec 2026) - volume wave, one row per master model
+Back Cover products: 176 (priced: 13)
+Master models covered: 176/176
+
+Priced models (NG listing found):
+  Redmi Note 8 Pro: NGN 5000 - PhoneXperts NG listing (Blue, sale price was NGN5500)
+  Redmi Note 9: NGN 6300 - PhoneXperts NG OEM listing
+  Redmi Note 10: NGN 3500 - PhoneXperts NG listing (Black, M2101K7AI, sale price was NGN4500)
+  Redmi Note 10S: NGN 3900 - PhoneXperts NG listing (Black)
+  Redmi Note 11: NGN 4500 - PhoneXperts NG listing (Green, listing titled Note 11 China)
+  Redmi Note 12: NGN 3700 - PhoneXperts NG listing
+  Redmi Note 13: NGN 3000 - PhoneXperts NG listing (Gold, listing titled Note 13 4G)
+  Redmi Note 14 5G: NGN 4500 - PhoneXperts NG listing
+  Redmi 10C: NGN 4000 - PhoneXperts NG listing (Green, sale was NGN4400, shared 10C/10 India/10 Power listing)
+  Redmi 11 Prime: NGN 6400 - PhoneXperts NG listing
+  Redmi A1: NGN 5400 - PhoneXperts NG listing (Blue, shared A1/A1+ listing)
+  Redmi A1+: NGN 5400 - PhoneXperts NG listing (Blue, shared A1/A1+ listing)
+  Redmi K40S: NGN 12600 - PhoneXperts NG listing Original (Blue)
+
+Seller-listed models not in master (price entries SKIPPED, not assigned):
+  Redmi Note 12 Pro: NGN 19900 - PhoneXperts NG listing
