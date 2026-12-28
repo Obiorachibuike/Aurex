@@ -442,3 +442,16 @@ Same exercise, for Redmi. `data/brand-corrected-import/redmi-models.csv` is the 
 3. Source-schema CSVs: `redmi-screens.csv`, `added-redmi-downboards.csv`, `added-redmi-powerflex.csv`.
 
 Result: every one of the 176 Redmi search models now has screen + downboard + power-flex rows in the All sheet (Redmi: Charging 183 brand rows, Power 184, Screens 176; All sheet 3,281 rows total).
+
+
+## OPPO programme (Dec 2026)
+
+Same exercise, for OPPO. `data/brand-corrected-import/oppo-models.csv` is the compiled master list: **261 OPPO models** with CPH/P-code model numbers where confirmed (Oppo A 106, Oppo Reno 63, Oppo F 32, Oppo Find 22, Oppo K 18, Other 20 incl. R-series and tablets). Primary source: UnlockTool OPPO list (277 entries, deduped; list updated 2 Sep 2026). **229 coded** with per-row `codeStatus`; 32 code-unverified (no confirmed CPH found in sources checked — older obscure models) — never invented. Conflicts flagged per-row (Reno7 5G CPH2371 global vs PFJM10 China; Find X2 Neo / Reno3 Pro 5G both CPH2009; A1 Energy PHS110 vs PHJ110). The supplier import carries **no CPH codes** and many OPPO-brand rows carry Infinix/Tecno/Itel phoneModels (supplier mislabels), so coverage matching is by phone-model name (+ supplier shorthand aliases like A74 4G).
+
+`data/brand-corrected-import/build-oppo.py`:
+
+1. **`Screens_OPPO` sheet** — all 261 models as screen products (SKUs `AUR-SCR-1045…1305`), each with its CPH/P-code where known and a **Nigeria price where found** (71 models: A59/F1s ₦13,500 … Find X2 ₦220,000 — PhoneXperts NG Lekki, GadgetWorld NG Lagos, Jiji/Ong Ikeja listings; reconfirm before ordering; the other 190 are blank "check supplier", never invented). The same 261 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_OPPO` sheet** — coverage gaps vs the imported list: **233 downboards added** (28 already covered) and **227 power flexes added** (34 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001287…001519`, `AUR-PWR-001691…001917`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `oppo-screens.csv`, `added-oppo-downboards.csv`, `added-oppo-powerflex.csv`.
+
+Result: every one of the 261 OPPO search models now has screen + downboard + power-flex rows in the All sheet (OPPO: Charging 267 brand rows, Power 302, Screens 261; All sheet 4,002 rows total).

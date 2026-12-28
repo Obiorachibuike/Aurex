@@ -1,0 +1,262 @@
+series,phoneModel,screenModelCode,codeStatus
+Oppo Reno,Oppo Reno,CPH1917,verified - UnlockTool Dec 2026 (also PCAM00 China)
+Oppo Reno,Oppo Reno 5G,CPH1921,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno 10X Zoom,CPH1919,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno Z,CPH1979,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno2,CPH1939,single-source - model number memory (confirm; not on UnlockTool list seen)
+Oppo Reno,Oppo Reno2 Z,CPH1945,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno2 F,CPH1989,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno3,CPH2043,verified - UnlockTool Dec 2026 (4G global model)
+Oppo Reno,Oppo Reno3 Pro,CPH2035,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno3 5G,PDCM00,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno3 Pro 5G,CPH2009,verified - UnlockTool Dec 2026 (shares code family with Find X2 Neo - confirm)
+Oppo Reno,Oppo Reno3 A,A002OP,verified - UnlockTool Dec 2026 (Japan model)
+Oppo Reno,Oppo Reno3 Youth,PCLM50,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4,CPH2113,verified - UnlockTool Dec 2026 (4G global model)
+Oppo Reno,Oppo Reno4 Pro,CPH2109,verified - UnlockTool Dec 2026 (4G global model)
+Oppo Reno,Oppo Reno4 5G,CPH2091,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4 Pro 5G,CPH2089,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4 SE,PEAM00,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4 Z 5G,CPH2065,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4 F,CPH2209,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno4 Lite,CPH2125,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno Ace,PCLM10,single-source - UnlockTool lists PCLM1/PCLT10 (confirm exact code)
+Oppo Reno,Oppo Reno5,CPH2159,verified - UnlockTool Dec 2026 (4G global model)
+Oppo Reno,Oppo Reno5 5G,CPH2145,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno5 Pro 5G,CPH2201,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno5 F,CPH2217,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno5 Z,CPH2211,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno5 Lite,CPH2205,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno5 A 5G,CPH2199,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno6,CPH2235,verified - UnlockTool Dec 2026 (4G global model)
+Oppo Reno,Oppo Reno6 5G,CPH2251,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno6 Lite,CPH2365,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno6 Z 5G,CPH2237,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno6 Pro 5G,CPH2247,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno6 Pro+ 5G,PENM00,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno7 5G,CPH2371,conflict - UnlockTool also lists PFJM10 as Reno7 5G (China SD778G model, different phone) - confirm
+Oppo Reno,Oppo Reno7 4G,CPH2363,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno7 Pro 5G,CPH2293,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno7 Z 5G,CPH2343,verified - UnlockTool Dec 2026 (same hardware as Reno7 Lite 5G / Reno8 Lite)
+Oppo Reno,Oppo Reno7 Lite 5G,CPH2343,verified - UnlockTool Dec 2026 (same hardware as Reno7 Z 5G)
+Oppo Reno,Oppo Reno7 SE 5G,PFCM00,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno8,CPH2359,verified - UnlockTool Dec 2026 (5G model)
+Oppo Reno,Oppo Reno8 Pro,CPH2357,single-source - model number memory (confirm before ordering screens)
+Oppo Reno,Oppo Reno8 Pro+,PFZM10,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno8 4G,CPH2461,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno8 T,CPH2481,verified - UnlockTool Dec 2026 (4G model)
+Oppo Reno,Oppo Reno8 T 5G,CPH2505,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno8 Z 5G,CPH2457,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno8 Lite,CPH2343,verified - UnlockTool Dec 2026 (same hardware as Reno7 Z 5G)
+Oppo Reno,Oppo Reno9,PHM110,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno10,PHW110,verified - UnlockTool Dec 2026 (China model)
+Oppo Reno,Oppo Reno10 5G,CPH2531,verified - UnlockTool Dec 2026 (global model)
+Oppo Reno,Oppo Reno10 Pro 5G,CPH2525,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno11 5G,CPH2599,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno11 Pro 5G,CPH2607,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno11 F 5G,CPH2603,verified - UnlockTool Dec 2026 (same hardware as F25 Pro 5G)
+Oppo Reno,Oppo Reno12,CPH2625,single-source - model number memory (confirm before ordering screens)
+Oppo Reno,Oppo Reno12 Pro,CPH2621,single-source - model number memory (confirm before ordering screens)
+Oppo Reno,Oppo Reno12 F,CPH2637,verified - UnlockTool Dec 2026 (5G model; same hardware as F27 5G)
+Oppo Reno,Oppo Reno12 F 4G,CPH2687,verified - UnlockTool Dec 2026
+Oppo Reno,Oppo Reno13,,code unverified - model number not confirmed in sources checked
+Oppo Reno,Oppo Reno13 Pro,,code unverified - model number not confirmed in sources checked
+Oppo Reno,Oppo Reno13 F,,code unverified - model number not confirmed in sources checked
+Oppo F,Oppo F1,,code unverified - UnlockTool lists F1f/F1w without model code
+Oppo F,Oppo F1s,CPH1601,verified - UnlockTool Dec 2026
+Oppo F,Oppo F1 Plus,X9009,verified - UnlockTool Dec 2026
+Oppo F,Oppo F3,CPH1609,verified - UnlockTool Dec 2026
+Oppo F,Oppo F3 Plus,CPH1613,verified - UnlockTool Dec 2026
+Oppo F,Oppo F5,CPH1723,verified - UnlockTool Dec 2026
+Oppo F,Oppo F5 Youth,CPH1727,verified - UnlockTool Dec 2026
+Oppo F,Oppo F5 Pro,,code unverified - model number not confirmed in sources checked
+Oppo F,Oppo F7,CPH1859,verified - UnlockTool Dec 2026
+Oppo F,Oppo F7 Youth,CPH1819,verified - UnlockTool Dec 2026
+Oppo F,Oppo F9,CPH1823,verified - UnlockTool Dec 2026
+Oppo F,Oppo F9 Pro,CPH1825,verified - UnlockTool Dec 2026
+Oppo F,Oppo F11,CPH1911,verified - UnlockTool Dec 2026
+Oppo F,Oppo F11 Pro,CPH1969,verified - UnlockTool Dec 2026
+Oppo F,Oppo F15,CPH2001,verified - UnlockTool Dec 2026
+Oppo F,Oppo F17,CPH2095,verified - UnlockTool Dec 2026
+Oppo F,Oppo F17 Pro,CPH2119,verified - UnlockTool Dec 2026
+Oppo F,Oppo F19,CPH2219,verified - UnlockTool Dec 2026 (same hardware as A74 (2021))
+Oppo F,Oppo F19 Pro,,code unverified - combo-screen listings name F19 Pro 4G; model number not confirmed
+Oppo F,Oppo F19 Pro+,CPH2213,verified - UnlockTool Dec 2026
+Oppo F,Oppo F19s,CPH2223,verified - UnlockTool Dec 2026
+Oppo F,Oppo F21 Pro,CPH2363,verified - UnlockTool Dec 2026 (same hardware as Reno7 4G)
+Oppo F,Oppo F21 Pro 5G,CPH2341,verified - UnlockTool Dec 2026
+Oppo F,Oppo F21s Pro 5G,CPH2455,single-source - UnlockTool lists CPH2455 under F21 Pro 5G row (confirm)
+Oppo F,Oppo F23,CPH2527,verified - UnlockTool Dec 2026
+Oppo F,Oppo F23 Pro,,code unverified - model number not confirmed in sources checked
+Oppo F,Oppo F25 Pro 5G,CPH2603,verified - UnlockTool Dec 2026 (same hardware as Reno11 F 5G)
+Oppo F,Oppo F27 5G,CPH2637,verified - UnlockTool Dec 2026 (same hardware as Reno12 F)
+Oppo F,Oppo F27 Pro+ 5G,CPH2643,verified - UnlockTool Dec 2026
+Oppo F,Oppo F29,,code unverified - model number not confirmed in sources checked
+Oppo F,Oppo F29 Pro,,code unverified - model number not confirmed in sources checked
+Oppo F,Oppo F31 Pro+,CPH2757,verified - UnlockTool Dec 2026
+Oppo A,Oppo A1,,code unverified - UnlockTool lists A1/A1S/A1T without separate codes (MT6763 variant)
+Oppo A,Oppo A1 5G,PHS110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A1 Pro,PHQ110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A1 Energy,PHS110,single-source - UnlockTool lists PHJ110_A1 under A1 Energy row; PHJ110 is A58 5G family (confirm)
+Oppo A,Oppo A1k,CPH1923,verified - UnlockTool Dec 2026
+Oppo A,Oppo A2,PJB110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A2 Pro,PJG110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A2m,PJU110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A3 (2018),CPH1837,verified - UnlockTool Dec 2026 (also PADM00/PADT00)
+Oppo A,Oppo A3,CPH2641,verified - UnlockTool Dec 2026 (2024 4G model, same hardware as A3X)
+Oppo A,Oppo A3 5G,PKD110,single-source - UnlockTool lists PKD110 as A3 5G Vibrant Edition; global A3 5G code unconfirmed (confirm)
+Oppo A,Oppo A3 Pro,CPH2665,verified - UnlockTool Dec 2026
+Oppo A,Oppo A3i,,code unverified - UnlockTool lists A3i without model code (MT6835)
+Oppo A,Oppo A3s,CPH1803,verified - UnlockTool Dec 2026
+Oppo A,Oppo A3x,CPH2669,verified - UnlockTool Dec 2026 (also PKD130 China)
+Oppo A,Oppo A5,CPH1809,verified - UnlockTool Dec 2026 (2018 model)
+Oppo A,Oppo A5 (2020),CPH1933,verified - UnlockTool Dec 2026
+Oppo A,Oppo A5s,CPH1909,verified - UnlockTool Dec 2026
+Oppo A,Oppo A5 (2025),PKR110,single-source - model number memory for global A5 5G (confirm before ordering screens)
+Oppo A,Oppo A5 Pro,CPH2711,verified - UnlockTool Dec 2026 (2025 4G model)
+Oppo A,Oppo A5 Pro 5G,,code unverified - model number not confirmed in sources checked
+Oppo A,Oppo A5x,CPH2725,verified - UnlockTool Dec 2026
+Oppo A,Oppo A5i,CPH2773,verified - UnlockTool Dec 2026
+Oppo A,Oppo A5i Pro,CPH2821,verified - UnlockTool Dec 2026
+Oppo A,Oppo A6 GT,PLL110,verified - UnlockTool Dec 2026
+Oppo A,Oppo A7,CPH1901,verified - UnlockTool Dec 2026
+Oppo A,Oppo A7N,PCDM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A7x,PBBM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A8,PDBM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A9,,code unverified - UnlockTool lists PCAM10/CPH1938 under A9 row (2018 China model; confirm)
+Oppo A,Oppo A9 (2020),CPH1939,verified - UnlockTool Dec 2026 (also CPH1937/CPH1941)
+Oppo A,Oppo A9X,PCEM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A11,PCHM10,verified - UnlockTool Dec 2026
+Oppo A,Oppo A11N,PCHM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A11x,PCHM30,verified - UnlockTool Dec 2026
+Oppo A,Oppo A11K,CPH2083,verified - UnlockTool Dec 2026 (same hardware as A12)
+Oppo A,Oppo A12,CPH2077,verified - UnlockTool Dec 2026 (2020 model; also sold as A12s)
+Oppo A,Oppo A15,CPH2185,verified - UnlockTool Dec 2026
+Oppo A,Oppo A15s,CPH2179,verified - UnlockTool Dec 2026
+Oppo A,Oppo A16,CPH2269,verified - UnlockTool Dec 2026
+Oppo A,Oppo A16k,CPH2349,verified - UnlockTool Dec 2026
+Oppo A,Oppo A16e,CPH2421,verified - UnlockTool Dec 2026
+Oppo A,Oppo A16s,CPH2271,verified - UnlockTool Dec 2026
+Oppo A,Oppo A17,CPH2477,verified - UnlockTool Dec 2026
+Oppo A,Oppo A17k,CPH2471,verified - UnlockTool Dec 2026
+Oppo A,Oppo A18,CPH2591,verified - UnlockTool Dec 2026
+Oppo A,Oppo A31,CPH2015,verified - UnlockTool Dec 2026 (also CPH2073/CPH2081)
+Oppo A,Oppo A33 (2016),,code unverified - 2016 A33 model number not confirmed (2020 A33 is CPH2137 below)
+Oppo A,Oppo A33 (2020),CPH2137,verified - UnlockTool Dec 2026
+Oppo A,Oppo A35,PEFM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A36,PESM10,verified - UnlockTool Dec 2026
+Oppo A,Oppo A37,,code unverified - UnlockTool lists A37fw/A37M without CPH code (confirm model number before ordering)
+Oppo A,Oppo A38,CPH2579,verified - UnlockTool Dec 2026 (same hardware as A18)
+Oppo A,Oppo A39,CPH1605,verified - UnlockTool Dec 2026
+Oppo A,Oppo A52,CPH2061,verified - UnlockTool Dec 2026
+Oppo A,Oppo A53 (2016),,code unverified - 2016 A53 model number not confirmed (2020 A53 is CPH2127 below)
+Oppo A,Oppo A53 (2020),CPH2127,verified - UnlockTool Dec 2026
+Oppo A,Oppo A53s,CPH2139,verified - UnlockTool Dec 2026 (also CPH2135)
+Oppo A,Oppo A53 5G,PCEM30,verified - UnlockTool Dec 2026
+Oppo A,Oppo A53s 5G,CPH2321,verified - UnlockTool Dec 2026 (same hardware as A55s 5G)
+Oppo A,Oppo A54,CPH2236,verified - UnlockTool Dec 2026
+Oppo A,Oppo A54s,CPH2273,verified - UnlockTool Dec 2026
+Oppo A,Oppo A55,CPH2325,single-source - UnlockTool lists CPH2325 as A55 4G (global A55); 5G twin below
+Oppo A,Oppo A55 5G,PEMM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A55s 5G,CPH2321,verified - UnlockTool Dec 2026 (same hardware as A53s 5G)
+Oppo A,Oppo A56,PFVM10,verified - UnlockTool Dec 2026 (China A56/A56s 5G; global A56 5G shares hardware)
+Oppo A,Oppo A57 (2017),CPH1701,verified - UnlockTool Dec 2026 (also sold as F3 Lite)
+Oppo A,Oppo A57,CPH2387,verified - UnlockTool Dec 2026 (2022 4G model; also CPH2407)
+Oppo A,Oppo A57 5G,PFTM20,verified - UnlockTool Dec 2026
+Oppo A,Oppo A57s,,code unverified - model number not confirmed in sources checked
+Oppo A,Oppo A58,CPH2577,verified - UnlockTool Dec 2026 (4G model)
+Oppo A,Oppo A58 5G,PHJ110,verified - UnlockTool Dec 2026 (China model)
+Oppo A,Oppo A59 (2016),,code unverified - 2016 A59 model number not confirmed (A59s shares F1s hardware)
+Oppo A,Oppo A59 5G,CPH2617,verified - UnlockTool Dec 2026
+Oppo A,Oppo A60,CPH2631,verified - UnlockTool Dec 2026
+Oppo A,Oppo A71,CPH1717,verified - UnlockTool Dec 2026 (MTK variant; SD variant CPH1801 same model name)
+Oppo A,Oppo A72,CPH2067,verified - UnlockTool Dec 2026
+Oppo A,Oppo A72 5G,PDYM20,verified - UnlockTool Dec 2026
+Oppo A,Oppo A73,CPH2099,verified - UnlockTool Dec 2026 (2020 4G model)
+Oppo A,Oppo A73 5G,CPH2161,verified - UnlockTool Dec 2026
+Oppo A,Oppo A74,CPH2219,verified - UnlockTool Dec 2026 (2021 4G model; same hardware as F19)
+Oppo A,Oppo A74 5G,CPH2197,single-source - model number memory (confirm before ordering screens)
+Oppo A,Oppo A76,CPH2375,verified - UnlockTool Dec 2026
+Oppo A,Oppo A77 (2017),CPH1715,verified - UnlockTool Dec 2026
+Oppo A,Oppo A77 (2022),CPH2385,verified - UnlockTool Dec 2026 (4G model)
+Oppo A,Oppo A77 5G,CPH2339,verified - UnlockTool Dec 2026
+Oppo A,Oppo A77s,CPH2473,verified - UnlockTool Dec 2026
+Oppo A,Oppo A78,CPH2565,verified - UnlockTool Dec 2026 (4G model)
+Oppo A,Oppo A78 5G,CPH2483,verified - UnlockTool Dec 2026
+Oppo A,Oppo A79 (2017),,code unverified - 2017 A79 model number not confirmed (A79 5G below)
+Oppo A,Oppo A79 5G,CPH2553,verified - UnlockTool Dec 2026 (also CPH2557)
+Oppo A,Oppo A80 5G,CPH2639,verified - UnlockTool Dec 2026
+Oppo A,Oppo A83,CPH1729,verified - UnlockTool Dec 2026
+Oppo A,Oppo A91,PCPM00,verified - UnlockTool Dec 2026 (also CPH2021 global)
+Oppo A,Oppo A92,CPH2059,verified - UnlockTool Dec 2026
+Oppo A,Oppo A92s 5G,PDKM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A93,CPH2121,verified - UnlockTool Dec 2026 (4G global model)
+Oppo A,Oppo A93 5G,PEHM00,single-source - UnlockTool lists PEHM00 under A93 row (China 5G twin; confirm)
+Oppo A,Oppo A93s 5G,PFGM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A94,CPH2203,verified - UnlockTool Dec 2026 (4G model)
+Oppo A,Oppo A94 5G,CPH2211,verified - UnlockTool Dec 2026
+Oppo A,Oppo A95,CPH2365,verified - UnlockTool Dec 2026 (4G model; same hardware as Reno6 Lite)
+Oppo A,Oppo A95 5G,PELM00,verified - UnlockTool Dec 2026
+Oppo A,Oppo A96,CPH2333,verified - UnlockTool Dec 2026
+Oppo A,Oppo A97 5G,PFTM10,verified - UnlockTool Dec 2026
+Oppo A,Oppo A98,CPH2529,verified - UnlockTool Dec 2026
+Oppo K,Oppo K1,,code unverified - model number not confirmed in sources checked
+Oppo K,Oppo K3,CPH1955,verified - UnlockTool Dec 2026
+Oppo K,Oppo K5,,code unverified - model number not confirmed in sources checked
+Oppo K,Oppo K7 5G,PCLM50,verified - UnlockTool Dec 2026 (same code family as Reno3 Youth)
+Oppo K,Oppo K7x,PERM00,verified - UnlockTool Dec 2026
+Oppo K,Oppo K9,,code unverified - model number not confirmed (K9 5G China PERM10 below is K9s)
+Oppo K,Oppo K9s,PERM10,verified - UnlockTool Dec 2026
+Oppo K,Oppo K9 Pro,PEYM00,verified - UnlockTool Dec 2026
+Oppo K,Oppo K10,CPH2373,verified - UnlockTool Dec 2026 (4G model)
+Oppo K,Oppo K10 5G,CPH2337,verified - UnlockTool Dec 2026
+Oppo K,Oppo K10 Pro,PGIM10,verified - UnlockTool Dec 2026
+Oppo K,Oppo K10x,PGGM10,verified - UnlockTool Dec 2026
+Oppo K,Oppo K11,PJC110,verified - UnlockTool Dec 2026 (5G China model)
+Oppo K,Oppo K11x,PHF110,verified - UnlockTool Dec 2026
+Oppo K,Oppo K12,PJR110,verified - UnlockTool Dec 2026
+Oppo K,Oppo K12 Plus,PKS110,verified - UnlockTool Dec 2026
+Oppo K,Oppo K12x,PJT110,verified - UnlockTool Dec 2026 (China model)
+Oppo K,Oppo K12x 5G,CPH2667,verified - UnlockTool Dec 2026 (global model)
+Oppo Find,Oppo Find X,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find X2,CPH2023,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X2 Pro,CPH2025,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X2 Lite,CPH2005,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X2 Neo,CPH2009,conflict - UnlockTool lists CPH2009 for both Find X2 Neo and Reno3 Pro 5G (same hardware family - confirm)
+Oppo Find,Oppo Find X3,PEDM00,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X3 Pro,CPH2173,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X3 Neo,CPH2207,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X5,CPH2307,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X5 Pro,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find X6,PGFM10,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X6 Pro,PGEM10,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find X7,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find X7 Ultra,PHY110,verified - UnlockTool Dec 2026 (also PHY120)
+Oppo Find,Oppo Find X8,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find X8 Ultra,PKJ110,verified - UnlockTool Dec 2026 (also PKU110)
+Oppo Find,Oppo Find N,PEUM00,verified - UnlockTool Dec 2026
+Oppo Find,Oppo Find N2,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find N2 Flip,,code unverified - model number not confirmed in sources checked
+Oppo Find,Oppo Find N3,CPH2499,verified - UnlockTool Dec 2026 (also PHN110)
+Oppo Find,Oppo Find N3 Flip,CPH2519,verified - UnlockTool Dec 2026 (also PHT110)
+Oppo Find,Oppo Find N5,CPH2671,verified - UnlockTool Dec 2026 (also PKH110)
+Other,Oppo R7s Plus,R7s Plus,code unverified - UnlockTool lists R7s_Plus without CPH code
+Other,Oppo R7f,R7fw,code unverified - UnlockTool lists R7fw without CPH code
+Other,Oppo R9,,code unverified - model number not confirmed (CPH1601 is F1s - do not confuse)
+Other,Oppo R9s,CPH1607,verified - UnlockTool Dec 2026
+Other,Oppo R9s Plus,CPH1611,verified - UnlockTool Dec 2026
+Other,Oppo R9 Plus,X9079,verified - UnlockTool Dec 2026
+Other,Oppo R11,CPH1707,verified - UnlockTool Dec 2026
+Other,Oppo R11s,CPH1719,verified - UnlockTool Dec 2026
+Other,Oppo R15,CPH1835,verified - UnlockTool Dec 2026
+Other,Oppo R15 Neo,CPH1851,verified - UnlockTool Dec 2026
+Other,Oppo R15x,,code unverified - model number not confirmed in sources checked
+Other,Oppo R17,CPH1879,verified - UnlockTool Dec 2026
+Other,Oppo R17 Pro,PBDM00,verified - UnlockTool Dec 2026 (global CPH1877 as RX17 Pro)
+Other,Oppo RX17 Pro,CPH1877,verified - UnlockTool Dec 2026 (same hardware as R17 Pro)
+Other,Oppo Mirror 5,A51W,code unverified - UnlockTool lists A51W without CPH code (confirm)
+Other,Oppo Mirror 5s,,code unverified - model number not confirmed in sources checked
+Other,Oppo Neo 7,,code unverified - model number not confirmed in sources checked
+Other,Oppo Pad Air,OPD2102,verified - UnlockTool Dec 2026
+Other,Oppo Pad Neo,OPD2302,verified - UnlockTool Dec 2026 (also OPD2303)
+Other,Oppo Pad Air2,OPD2301,verified - UnlockTool Dec 2026
