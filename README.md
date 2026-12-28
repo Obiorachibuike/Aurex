@@ -455,3 +455,16 @@ Same exercise, for OPPO. `data/brand-corrected-import/oppo-models.csv` is the co
 3. Source-schema CSVs: `oppo-screens.csv`, `added-oppo-downboards.csv`, `added-oppo-powerflex.csv`.
 
 Result: every one of the 261 OPPO search models now has screen + downboard + power-flex rows in the All sheet (OPPO: Charging 267 brand rows, Power 302, Screens 261; All sheet 4,002 rows total).
+
+
+## Vivo programme (Dec 2026)
+
+Same exercise, for Vivo. `data/brand-corrected-import/vivo-models.csv` is the compiled master list: **225 Vivo models** with PD/V model numbers where confirmed (Vivo Y 102, Vivo V 38, Vivo X 33, Vivo S 12, Vivo Z 9, Vivo U 6, Vivo NEX 5, Vivo T 4, iQOO 16 — iQOO is filed under Vivo brand here, matching the supplier import). Primary source: UnlockTool Vivo list (225 entries, deduped — regional/firmware/storage variants merged, e.g. Y50 [1]/[2], V15 Pro UFS/eMMC). **202 coded** with per-row `codeStatus`; 23 code-unverified (later models past the UnlockTool list — X80–X100, V27–V30, Y29/Y200, iQOO Z9/Z9x, and truncated PDXXX listings) — never invented. Conflicts/shared-hardware rows flagged per-row (V9/V9 Pro PD1730F, V17/V19 Neo PD1948F, V20 code variants, S10/S10 Pro V2121A, Y51 (2015) vs Y51 (2020), Y93s chipset-only listing). The supplier import carries **no PD/V codes** and many Vivo-brand rows carry Tecno/Infinix/Itel/Redmi phoneModels (supplier mislabels), so coverage matching is by phone-model name.
+
+`data/brand-corrected-import/build-vivo.py`:
+
+1. **`Screens_Vivo` sheet** — all 225 models as screen products (SKUs `AUR-SCR-1306…1530`), each with its PD/V-code where known and a **Nigeria price where found** (29 models: Y28 4G ₦8,000 … X50 Pro ₦252,000 — PhoneXperts NG Lekki, Jiji Ikeja listings; reconfirm before ordering; the other 196 are blank "check supplier", never invented). The same 225 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Vivo` sheet** — coverage gaps vs the imported list: **211 downboards added** (14 already covered) and **211 power flexes added** (14 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-001520…001730`, `AUR-PWR-001918…002128`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `vivo-screens.csv`, `added-vivo-downboards.csv`, `added-vivo-powerflex.csv`.
+
+Result: every one of the 225 Vivo search models now has screen + downboard + power-flex rows in the All sheet (Vivo: Charging 237 brand rows, Power 239, Screens 225; All sheet 4,649 rows total).

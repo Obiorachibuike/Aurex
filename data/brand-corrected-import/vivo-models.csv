@@ -1,0 +1,226 @@
+series,phoneModel,screenModelCode,codeStatus
+Vivo X,Vivo X5 Max,PD1408F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X7,PD1602A,verified - UnlockTool Dec 2026 (listed PD1602_A)
+Vivo X,Vivo X7 Plus,PD1603A,verified - UnlockTool Dec 2026 (listed PD1603_A)
+Vivo X,Vivo X9,PD1616D,verified - UnlockTool Dec 2026
+Vivo X,Vivo X9i,PD1624D,verified - UnlockTool Dec 2026 (listed PD1624_D)
+Vivo X,Vivo X9s Plus,PD1635A,verified - UnlockTool Dec 2026
+Vivo X,Vivo X20,PD1709F,verified - UnlockTool Dec 2026 (China PD1709A also listed)
+Vivo X,Vivo X20 Plus,PD1710F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X21,PD1728F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X21 UD,PD1728UD,verified - UnlockTool Dec 2026
+Vivo X,Vivo X21s,PD1814A,verified - UnlockTool Dec 2026
+Vivo X,Vivo X21i,PD1801,verified - UnlockTool Dec 2026
+Vivo X,Vivo X23,PD1809A,verified - UnlockTool Dec 2026 (PD1816E variant also listed - confirm)
+Vivo X,Vivo X27,PD1838,verified - UnlockTool Dec 2026 (PD1829 variant also listed - confirm)
+Vivo X,Vivo X27 Pro,PD1836,verified - UnlockTool Dec 2026 (PD1836A variant also listed)
+Vivo X,Vivo X50,PD2006F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X50 Lite,PD1982F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X50 Pro,PD2001,verified - UnlockTool Dec 2026
+Vivo X,Vivo X50 Pro Plus,PD2011F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X51,PD2005F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X60,PD2047,verified - UnlockTool Dec 2026 (listed as X60 China)
+Vivo X,Vivo X60 Pro,PD2059F,verified - UnlockTool Dec 2026
+Vivo X,Vivo X60t,V2085A,verified - UnlockTool Dec 2026
+Vivo X,Vivo X70,PD2135F,verified - UnlockTool Dec 2026 (listed X70 5G)
+Vivo X,Vivo X70 Pro,PD2135CF,verified - UnlockTool Dec 2026 (listed X70 Pro 5G)
+Vivo X,Vivo X70T Pro 5G,V2135A,verified - UnlockTool Dec 2026
+Vivo X,Vivo X80,,code unverified - later model not in UnlockTool list; confirm PD code before ordering
+Vivo X,Vivo X80 Pro,,code unverified - later model not in UnlockTool list; confirm PD code before ordering
+Vivo X,Vivo X90,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo X,Vivo X90 Pro,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo X,Vivo X100,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo X,Vivo X100 Pro,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo X,Vivo XPlay6,PD1610,verified - UnlockTool Dec 2026
+Vivo V,Vivo V1,PD1502F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V3,PD1523F,verified - UnlockTool Dec 2026 (PD1524F variant also listed)
+Vivo V,Vivo V3 Max,PD1523F,verified - UnlockTool Dec 2026 (listed PD1523F V3M; shares base code with V3)
+Vivo V,Vivo V5,PD1612F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V5 Plus,PD1624,verified - UnlockTool Dec 2026
+Vivo V,Vivo V5s,PD1612DF,verified - UnlockTool Dec 2026
+Vivo V,Vivo V7,PD1718F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V7 Plus,PD1708F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V9,PD1730F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V9 Pro,PD1730F,verified - UnlockTool Dec 2026 (same entry as V9; distinct retail model - confirm)
+Vivo V,Vivo V9 Youth,PD1730BF,verified - UnlockTool Dec 2026 (joint entry with Y85/Y85A)
+Vivo V,Vivo V11,PD1813F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V11 Pro,PD1814F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V11i,PD1813,verified - UnlockTool Dec 2026
+Vivo V,Vivo V15,PD1831F,verified - UnlockTool Dec 2026 (S1 China PD1831A is same hardware)
+Vivo V,Vivo V15 Pro,PD1832F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V17,PD1948F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V17 Pro,PD1931F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V17 Neo,PD1913F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V19,PD1969F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V19 Neo,PD1948F,verified - UnlockTool Dec 2026 (same code as V17 - rebrand)
+Vivo V,Vivo V20,PD2020,verified - UnlockTool Dec 2026 (V2025/PD2039F also listed for V20 - confirm)
+Vivo V,Vivo V20 SE,PD2038CF,verified - UnlockTool Dec 2026
+Vivo V,Vivo V20 Pro,PD2020C,verified - UnlockTool Dec 2026 (PD2020F also listed as V20 Pro 5G)
+Vivo V,Vivo V20 2021,PD2067F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V21 5G,PD2083F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V21e 5G,PD2102F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V23 5G,PD2167F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V23 Pro,V2132,verified - UnlockTool Dec 2026
+Vivo V,Vivo V23 Pro 5G,PD2163F,verified - UnlockTool Dec 2026 (shares PD2163F hardware with S12 Pro - confirm)
+Vivo V,Vivo V23e,PD2150F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V25 5G,PD2215F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V25 Pro 5G,PD2204F,verified - UnlockTool Dec 2026
+Vivo V,Vivo V25e,PD2214F,verified - UnlockTool Dec 2026 (also listed V2201)
+Vivo V,Vivo V27e,PD2268F,verified - UnlockTool Dec 2026 (also listed V2237)
+Vivo V,Vivo V27 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo V,Vivo V29 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo V,Vivo V30 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo S,Vivo S1,PD1913F,verified - UnlockTool Dec 2026
+Vivo S,Vivo S1 Pro,PD1945F,verified - UnlockTool Dec 2026
+Vivo S,Vivo S1 Prime,PD1945GF,verified - UnlockTool Dec 2026
+Vivo S,Vivo S5,PD1932A,verified - UnlockTool Dec 2026
+Vivo S,Vivo S7e,V2031EA,verified - UnlockTool Dec 2026
+Vivo S,Vivo S7e 5G,PD2031,verified - UnlockTool Dec 2026 (listed PD2031_S7e; shares base with Y73s 5G)
+Vivo S,Vivo S9,V2072A,verified - UnlockTool Dec 2026
+Vivo S,Vivo S9e 5G,PD2048A,verified - UnlockTool Dec 2026
+Vivo S,Vivo S10,V2121A,verified - UnlockTool Dec 2026
+Vivo S,Vivo S10 Pro,V2121A,verified - UnlockTool Dec 2026 (same code listed for S10 and S10 Pro - confirm)
+Vivo S,Vivo S10e,PD2130,verified - UnlockTool Dec 2026 (also listed V2130A)
+Vivo S,Vivo S12 Pro,PD2163F,verified - UnlockTool Dec 2026 (listed PD2163F_S12_Pro; shares with V23 Pro 5G)
+Vivo Y,Vivo Y1s,PD2014F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y01,PD2140NF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y02,PD2236F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y02A,V2236A,verified - UnlockTool Dec 2026 (listed V2236_A)
+Vivo Y,Vivo Y02T,PD2236IF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y02s,PD2216F,verified - UnlockTool Dec 2026 (shares PD2216F with Y16)
+Vivo Y,Vivo Y03,PD2327F,verified - UnlockTool Dec 2026 (joint entry with Y18)
+Vivo Y,Vivo Y10,PD2140A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y11,PD1930F,verified - UnlockTool Dec 2026 (PD1930CF variant also listed)
+Vivo Y,Vivo Y11s,PD2042F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y12,PD1901BF,verified - UnlockTool Dec 2026 (shares PD1901BF with Y15)
+Vivo Y,Vivo Y12s,PD2060F,verified - UnlockTool Dec 2026 (PD2036F also listed - confirm variant)
+Vivo Y,Vivo Y15,PD1901BF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y15A,PD2140IF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y15s,PD2140F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y15C,PD2140JF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y16,PD2216F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y17,PD1901F,verified - UnlockTool Dec 2026 (PD1902F variant also listed)
+Vivo Y,Vivo Y17s,PD2317F,verified - UnlockTool Dec 2026 (PD2317KF variant also listed)
+Vivo Y,Vivo Y18,PD2327F,verified - UnlockTool Dec 2026 (joint entry with Y03)
+Vivo Y,Vivo Y19,PD1934F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y20,PD2034F,verified - UnlockTool Dec 2026 (joint entry with Y20i/Y20s)
+Vivo Y,Vivo Y20i,PD2034F,verified - UnlockTool Dec 2026 (joint entry with Y20/Y20s)
+Vivo Y,Vivo Y20s,PD2034F,verified - UnlockTool Dec 2026 (joint entry with Y20/Y20i)
+Vivo Y,Vivo Y20 2021,V2043,verified - UnlockTool Dec 2026 (V2048 also listed)
+Vivo Y,Vivo Y20A,PD2060,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y20G,PD2066F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y20T (2021),PD2093F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y21,PD2139F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y21A,V2149,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y21s,PD2138F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y22,V2207,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y27,V2249,verified - UnlockTool Dec 2026 (listed Y27 4G)
+Vivo Y,Vivo Y28 5G,PD2318,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y28 4G,V2352,single-source - PhoneXperts NG listing code Dec 2026 (confirm before ordering)
+Vivo Y,Vivo Y29 4G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo Y,Vivo Y29 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo Y,Vivo Y300i,,code unverified - not in UnlockTool list; confirm code before ordering
+Vivo Y,Vivo Y30,PD1987BF,verified - UnlockTool Dec 2026 (shares PD1987BF with Y30i)
+Vivo Y,Vivo Y30G,PD2066B,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y30i,PD1987BF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y31 (2021),V2036,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y31s 5G,PD2054A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y31s Standard Edition,PD2068,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y33s,PD2147F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y35,PD2225F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y36 5G,PD2279F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y37,PD1503A,verified - UnlockTool Dec 2026 (listed PD1503_A; Y37A same entry)
+Vivo Y,Vivo Y50,PD1965F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y50T,PD2023EA,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y51 (2015),PD1510F,verified - UnlockTool Dec 2026 (original Y51; distinct from Y51 2020)
+Vivo Y,Vivo Y51 (2020),PD2050F,verified - UnlockTool Dec 2026 (listed Vivo Y51 V2035; distinct from Y51 2015)
+Vivo Y,Vivo Y51A,V2031,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y52 5G,PD2069F,verified - UnlockTool Dec 2026 (shares PD2069F with Y72 5G)
+Vivo Y,Vivo Y52s 5G,PD2057,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y52s T1,PD2106A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y53,PD1628F,verified - UnlockTool Dec 2026 (listed Vivo Y53 Vivo 1606)
+Vivo Y,Vivo Y53s,PD2103F,verified - UnlockTool Dec 2026 (listed Y53s 4G)
+Vivo Y,Vivo Y53s 5G,,code unverified - not in UnlockTool list (only Y53s 4G listed); confirm code before ordering
+Vivo Y,Vivo Y54s,PD2054,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y55,PD1613F,verified - UnlockTool Dec 2026 (Y55A also listed same code; listed Y55L-PD1613F)
+Vivo Y,Vivo Y55 5G,PD2166F,verified - UnlockTool Dec 2026 (shares base PD2166F with Y75 5G)
+Vivo Y,Vivo Y55s 5G,V2164A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y55S,PD1613BF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y56 5G,PD2230F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y65,PD1621BF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y66,PD1621,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y67,PD1612,verified - UnlockTool Dec 2026 (Y67A/Y67L same entry)
+Vivo Y,Vivo Y69,PD1705,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y70,PD2038F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y71,PD1731F,verified - UnlockTool Dec 2026 (listed PD1731F/PD1731BF)
+Vivo Y,Vivo Y71T 5G,,code unverified - UnlockTool lists PDXXX placeholder only; confirm code before ordering
+Vivo Y,Vivo Y72 5G,PD2069F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y73,,code unverified - not in UnlockTool list; Jiji AMOLED listing exists - confirm PD code before ordering
+Vivo Y,Vivo Y73s 5G,PD2031,verified - UnlockTool Dec 2026 (listed PD2031_Y73s; shares base with S7e 5G)
+Vivo Y,Vivo Y74s 5G,,code unverified - UnlockTool lists truncated PDX only; confirm code before ordering
+Vivo Y,Vivo Y75,PD1718A,verified - UnlockTool Dec 2026 (listed PD1718_A)
+Vivo Y,Vivo Y75 5G,PD2166F,verified - UnlockTool Dec 2026 (listed PD2166F_Y75)
+Vivo Y,Vivo Y76s 5G,PD2156,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y77 5G,PD2219,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y78 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo Y,Vivo Y79,PD1708A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y81,PD1732F,verified - UnlockTool Dec 2026 (Y81D same entry)
+Vivo Y,Vivo Y81i,PD1732CF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y81s,PD1732A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y83,PD1803BF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y83 Pro,PD1803F,verified - UnlockTool Dec 2026 (joint entry Y85 | Y83 Pro)
+Vivo Y,Vivo Y85,PD1730BF,verified - UnlockTool Dec 2026 (joint entry V9 Youth | Y85 | Y85A)
+Vivo Y,Vivo Y89,PD1730E,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y90,PD1917F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y91,PD1818BF,verified - UnlockTool Dec 2026 (MTK PD1818EF variant also listed)
+Vivo Y,Vivo Y91C,PD1818HF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y91i,PD1818GF,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y93,PD1818CF,verified - UnlockTool Dec 2026 (V1818C also listed)
+Vivo Y,Vivo Y93s,,code unverified - UnlockTool lists chipset MT6762 instead of PD code; shared hardware with Y93 - confirm before ordering
+Vivo Y,Vivo Y95,PD1818F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y97,PD1813A,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y9S,PD1945,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y3,PD1930A,verified - UnlockTool Dec 2026 (V1901A/V1901T also listed)
+Vivo Y,Vivo Y3s,PD2074F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y100i,PD2257F,verified - UnlockTool Dec 2026
+Vivo Y,Vivo Y200 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo Z,Vivo Z1 Pro,PD1911F,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z1i,PD1730D,verified - UnlockTool Dec 2026 (PD1730C also listed - confirm)
+Vivo Z,Vivo Z1x,PD1921F,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z3,V1813BA,verified - UnlockTool Dec 2026 (PD1813DA variant also listed)
+Vivo Z,Vivo Z3i,PD1813C,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z3x,PD1730G,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z5,PD1921,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z5x,PD1911,verified - UnlockTool Dec 2026
+Vivo Z,Vivo Z6 5G,PD1963,verified - UnlockTool Dec 2026
+Vivo U,Vivo U1,,code unverified - UnlockTool lists Vivo U1 with no code; confirm PD code before ordering
+Vivo U,Vivo U1X,PD2065F,verified - UnlockTool Dec 2026
+Vivo U,Vivo U3,PD1941A,verified - UnlockTool Dec 2026 (Z5i same entry - variant name)
+Vivo U,Vivo U3x,PD1928,verified - UnlockTool Dec 2026
+Vivo U,Vivo U10,PD1928F,verified - UnlockTool Dec 2026
+Vivo U,Vivo U20,PD1941F,verified - UnlockTool Dec 2026
+Vivo T,Vivo T1,PD2115A,verified - UnlockTool Dec 2026
+Vivo T,Vivo T1x 5G,PD2123,verified - UnlockTool Dec 2026
+Vivo T,Vivo T2 5G,,code unverified - later model not in UnlockTool list; confirm code before ordering
+Vivo T,Vivo T2X,PD2188,verified - UnlockTool Dec 2026
+Vivo NEX,Vivo Nex A,PD1806,verified - UnlockTool Dec 2026
+Vivo NEX,Vivo Nex S,PD1805,verified - UnlockTool Dec 2026
+Vivo NEX,Vivo NEX 2,PD1821F,verified - UnlockTool Dec 2026 (listed Vivo NEX 2)
+Vivo NEX,Vivo NEX 3,PD1924F,verified - UnlockTool Dec 2026
+Vivo NEX,Vivo Nex 3S 5G,PD1950,verified - UnlockTool Dec 2026 (listed PD1950 | PD1950F)
+iQOO,iQOO,PD1824,verified - UnlockTool Dec 2026 (listed Vivo iQOO)
+iQOO,iQOO 3 5G,PD1955,verified - UnlockTool Dec 2026
+iQOO,iQOO 5,PD2024,verified - UnlockTool Dec 2026 (joint entry iQOO5 | iQOO5 Pro)
+iQOO,iQOO 5 Pro,PD2025,verified - UnlockTool Dec 2026
+iQOO,iQOO Neo,PD1936A,verified - UnlockTool Dec 2026 (PD1914A also listed - confirm variant)
+iQOO,iQOO Neo 3 5G,PD1981A,verified - UnlockTool Dec 2026
+iQOO,iQOO Pro,PD1922,verified - UnlockTool Dec 2026 (PD1916 also listed)
+iQOO,iQOO U1,V2023A,verified - UnlockTool Dec 2026
+iQOO,iQOO U1X,PD2065,verified - UnlockTool Dec 2026
+iQOO,iQOO U3x,PD2106,verified - UnlockTool Dec 2026
+iQOO,iQOO Z1,PD1986,verified - UnlockTool Dec 2026 (joint entry iQOO Z1 | Z1i)
+iQOO,iQOO Z1x,PD2012,verified - UnlockTool Dec 2026
+iQOO,iQOO Z3,PD2073,verified - UnlockTool Dec 2026
+iQOO,iQOO Z5x,PD2131,verified - UnlockTool Dec 2026
+iQOO,iQOO Z9,,code unverified - later model not in UnlockTool list (import-seen); confirm code before ordering
+iQOO,iQOO Z9x,,code unverified - later model not in UnlockTool list (import-seen); confirm code before ordering
