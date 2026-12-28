@@ -544,3 +544,15 @@ New `Batteries` category, structured **one row per battery code** (a shared cell
 3. Known conflicts to reconfirm: Tecno BL-49FT vs BL-58CT (Spark 7), BL-48BT (Pop 5, single-source); Infinix BL-49GX vs BL-49JX (Note 11S), BL-49FX vs BL-49GX (Smart 5), BL-51BX vs BL-48DX (Hot 11); Itel BL-20HI (A16 Plus vs A23), BL-58HI vs BL-39LI (P36); Samsung EB-BA156ABY (A15 vs A22 listing); Redmi BN46 vs BN48 (Note 6 Pro), BN59 vs BN5A (Note 10 5G), BN54 (Note 9); OPPO BLP781 vs BLP803 group (A52). Cross-brand fits noted where evidenced (Tecno BL-39LT = itel BL-39LI).
 
 Result: 93 battery products (28 priced), All sheet 6,375 rows, 41 sheets. Production/store untouched.
+
+
+## Batteries programme — wave 2: Vivo, Huawei, Nokia, iPhone, Realme (Dec 2026)
+
+Same design as wave 1 (one row per battery code, compatible models on the row, Nigeria price where found in listings else blank, workbook only, DRAFT/stock 0), now for the remaining five brands. With this wave **every brand in the supplier import has a Batteries programme**. `build-batteries.py <vivo|huawei|nokia|iphone|realme>` (CFG extended; Huawei alias `y6 ii`→`y6ii` for the master's `Huawei Y6ii` spelling).
+
+1. **`Batteries_<Brand>` sheet** per brand, mirrored into `All_763_importable` + the `Batteries` split. SKUs `AUR-BAT-0094…0156`: Vivo 17 (3 priced: B-H9 ₦13,800, B-S1 ₦13,800, BA10 ₦14,400 — PhoneXperts NG), Huawei 10 (0 priced), Nokia 8 (0 priced), iPhone 15 (3 priced: XR ₦13,600, 12/12 Pro ₦15,400, 11 Pro Max ₦20,600 — PhoneXperts NG), Realme 13 (0 priced). Batteries total now **156 products (34 priced)**; All sheet **6,438 rows**, 46 sheets.
+2. Coverage vs master model lists: Vivo 43/225, Huawei 28/199, Nokia 12/77, **iPhone 16/16 (full — per-model cells)**, Realme 56/173. Uncovered models have no evidenced cell in the listings checked — seller-listed names not in a master are reported and kept in sheet Notes (e.g. Huawei P9/Honor 8-era fits, Realme X2/8 Pro/10, Vivo Y19s BA61 — rows with zero matched models are skipped by the builder guard).
+3. iPhone note: cells are per-model parts. Verified `616-xxxx` APNs used where evidenced (11: 616-00643, 11 Pro: 616-00659, 11 Pro Max: 616-00653); other rows carry a model token as the code with a "confirm cell code printed on battery" note — APNs were not verified in listings checked, never invented. iPhone 12/12 Pro share one 2815mAh cell (single row).
+4. Known conflicts flagged in sheet Notes: Vivo Y19 (B-H9 vs B-K1), V15/V15 Pro (B-G1 vs B-G2/BE8), S1 (BH0 vs B-K3), Y02/Y02S/Y15s/Y16 (B-S7 vs B-W1), Y17 (B-G7 vs B-66); Huawei Y9 2019 (HB406689ECW vs HB396286ECW), P30 Pro capacity (4100 vs 4200mAh), HB526489EEW/HB526488EEW suffix; Nokia 5.1 (HE336 vs HE344), HE363 group suffixes; Realme 6i (BLP729 vs BLP757 vs BLP771), C17/Narzo 30 5G (BLP771 vs BLP803), 8i/Narzo 50A Prime (BLP771 vs BLP877), V15/X7 5G (BLP799 vs BLP833). Realme BLP729 row is the same fit family as the OPPO programme's BLP727 row.
+
+Result: Batteries category complete for all 12 brands. Production/store untouched.

@@ -14,7 +14,8 @@ For each brand:
    and into the Batteries split sheet. Summary row appended.
 Coverage = master models fitted by >=1 battery / master total (printed +
 written to <brand>-battery-coverage.txt). NOT idempotent — guard aborts.
-Usage: python3 build-batteries.py <tecno|infinix|itel|samsung|redmi|xiaomi|oppo>
+Usage: python3 build-batteries.py <brand>  (wave 1: tecno|infinix|itel|samsung|redmi|xiaomi|oppo;
+wave 2 Dec 2026: vivo|huawei|nokia|iphone|realme)
 """
 import csv, re, sys
 from copy import copy
@@ -41,6 +42,16 @@ CFG = {
                  strip=["xiaomi ", "redmi ", "poco ", "pocophone "], ALIAS={}),
  "oppo":    dict(BRAND="OPPO",    MODELS=f"{BASE}/oppo-models.csv",    BATS=f"{BASE}/oppo-batteries.csv",
                  strip=["oppo "], ALIAS={}),
+ "vivo":    dict(BRAND="Vivo",    MODELS=f"{BASE}/vivo-models.csv",    BATS=f"{BASE}/vivo-batteries.csv",
+                 strip=["vivo "], ALIAS={}),
+ "huawei":  dict(BRAND="Huawei",  MODELS=f"{BASE}/huawei-models.csv",  BATS=f"{BASE}/huawei-batteries.csv",
+                 strip=["huawei ", "honor "], ALIAS={"y6 ii": "y6ii"}),
+ "nokia":   dict(BRAND="Nokia",   MODELS=f"{BASE}/nokia-models.csv",   BATS=f"{BASE}/nokia-batteries.csv",
+                 strip=["nokia "], ALIAS={}),
+ "iphone":  dict(BRAND="iPhone",  MODELS=f"{BASE}/iphone-models.csv",  BATS=f"{BASE}/iphone-batteries.csv",
+                 strip=["iphone "], ALIAS={}),
+ "realme":  dict(BRAND="Realme",  MODELS=f"{BASE}/realme-models.csv",  BATS=f"{BASE}/realme-batteries.csv",
+                 strip=["realme "], ALIAS={}),
 }
 cfg = CFG[brandkey]; BRAND = cfg["BRAND"]
 

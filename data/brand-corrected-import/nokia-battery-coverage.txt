@@ -1,0 +1,89 @@
+Nokia batteries programme coverage (Dec 2026)
+Battery products: 8 (priced: 0)
+Master models covered: 12/77
+
+Covered models:
+Nokia 2.1
+Nokia 3
+Nokia 3.1
+Nokia 3.1 Plus
+Nokia 5
+Nokia 5.1
+Nokia 5.1 Plus
+Nokia 5.3
+Nokia 6.1
+Nokia 6.1 Plus
+Nokia 7.1 Plus
+Nokia 8.1
+
+Uncovered models (no battery code found in listings checked):
+Nokia 1
+Nokia 1 Plus
+Nokia 1.3
+Nokia 2
+Nokia 2.2
+Nokia 2.3
+Nokia 2.4
+Nokia 3.2
+Nokia 4.2
+Nokia 6
+Nokia 6.2
+Nokia 7 Plus
+Nokia 7.2
+Nokia 8
+Nokia 9 PureView
+Nokia C01 Plus
+Nokia C1
+Nokia C1 2nd Edition
+Nokia C1 Plus
+Nokia C10
+Nokia C12
+Nokia C12 Pro
+Nokia C2
+Nokia C2 2nd Edition
+Nokia C2 Tava
+Nokia C2 Tennen
+Nokia C20
+Nokia C20 Plus
+Nokia C21
+Nokia C21 Plus
+Nokia C22
+Nokia C30
+Nokia C31
+Nokia C32
+Nokia C02 4G
+Nokia C3
+Nokia C5 Endi
+Nokia G11
+Nokia G11 Plus
+Nokia G20
+Nokia G21
+Nokia G22
+Nokia T10
+Nokia T20 4G
+Nokia T21
+Nokia 105 (2016)
+Nokia 105 (2017)
+Nokia 105 (2019)
+Nokia 106
+Nokia 110 (2019)
+Nokia 110 2G
+Nokia 130
+Nokia 150
+Nokia 210
+Nokia 215 4G
+Nokia 216
+Nokia 222
+Nokia 230
+Nokia 3310 (2017)
+Nokia 3310 3G (Dual SIM)
+Nokia 3310 3G (Single SIM)
+Nokia 5310
+Nokia 800 Tough
+Nokia HMD Crest
+Nokia HMD Crest Max
+
+Seller-listed compatible names not in master:
+  HE341: Nokia 2.1 Plus
+  HE342: Nokia 7.1
+  HE363: Nokia X7
