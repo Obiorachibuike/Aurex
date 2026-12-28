@@ -1,0 +1,340 @@
+series,phoneModel,screenModelCode,codeStatus
+Galaxy S,Galaxy S,GT-I9000,single-source - pre-UnlockTool era global model number (confirm)
+Galaxy S,Galaxy S2,GT-I9100,single-source - global model number (confirm)
+Galaxy S,Galaxy S3,GT-I9300,single-source - global model number (confirm)
+Galaxy S,Galaxy S3 Mini,GT-I8190,single-source - global model number (confirm)
+Galaxy S,Galaxy S4,GT-I9500,single-source - global model number (LTE variant I9505)
+Galaxy S,Galaxy S4 Mini,GT-I9190,single-source - global model number (confirm)
+Galaxy S,Galaxy S4 Active,GT-I9295,single-source - global model number (confirm)
+Galaxy S,Galaxy S5,SM-G900F,verified - UnlockTool (SM-G900x) + GSMArena
+Galaxy S,Galaxy S5 Mini,SM-G800F,single-source - global model number (confirm)
+Galaxy S,Galaxy S5 Active,SM-G870A,single-source - global model number (confirm)
+Galaxy S,Galaxy S6,SM-G920F,verified - UnlockTool (SM-G920A seen)
+Galaxy S,Galaxy S6 Edge,SM-G925F,verified - UnlockTool
+Galaxy S,Galaxy S6 Edge+,SM-G928F,single-source - global model number (confirm)
+Galaxy S,Galaxy S6 Active,SM-G890A,single-source - global model number (confirm)
+Galaxy S,Galaxy S7,SM-G930F,verified - UnlockTool (SM-G930A seen)
+Galaxy S,Galaxy S7 Edge,SM-G935F,verified - UnlockTool
+Galaxy S,Galaxy S7 Active,SM-G891A,single-source - global model number (confirm)
+Galaxy S,Galaxy S8,SM-G950F,single-source - GSMArena global model number
+Galaxy S,Galaxy S8+,SM-G955F,verified - UnlockTool (SM-G955U seen)
+Galaxy S,Galaxy S8 Active,SM-G892A,verified - UnlockTool (SM-G892U seen)
+Galaxy S,Galaxy S8 Lite,SM-G8750,single-source - UnlockTool (listed as 'Samsung S' SM-G8750; China S Light Luxury)
+Galaxy S,Galaxy S9,SM-G960F,verified - UnlockTool (SM-G9600 seen)
+Galaxy S,Galaxy S9+,SM-G965F,verified - UnlockTool (SM-G965U/G9650 seen)
+Galaxy S,Galaxy S10e,SM-G970F,verified - UnlockTool (SM-G970U seen)
+Galaxy S,Galaxy S10,SM-G973F,verified - UnlockTool (SM-G973U seen)
+Galaxy S,Galaxy S10+,SM-G975F,verified - UnlockTool (SM-G975U/U1 seen)
+Galaxy S,Galaxy S10 5G,SM-G977B,verified - UnlockTool (SM-G977U seen)
+Galaxy S,Galaxy S10 Lite,SM-G770F,verified - UnlockTool
+Galaxy S,Galaxy S20,SM-G980F,verified - UnlockTool (SM-G981x seen) + PhoneXperts SM-G980 listing
+Galaxy S,Galaxy S20+,SM-G986B,verified - UnlockTool (SM-G986x) + PhoneXperts SM-G986B listing (4G twin SM-G985F)
+Galaxy S,Galaxy S20 Ultra,SM-G988B,verified - UnlockTool (SM-G988x) + PhoneXperts SM-G988 listing
+Galaxy S,Galaxy S20 FE,SM-G780F,verified - UnlockTool (SM-G780G seen; 4G Exynos model)
+Galaxy S,Galaxy S20 FE 5G,SM-G781B,verified - UnlockTool
+Galaxy S,Galaxy S21,SM-G991B,verified - UnlockTool (SM-G991U/0 seen) + PhoneXperts SM-G991 listing
+Galaxy S,Galaxy S21+,SM-G996B,verified - UnlockTool (SM-G996U/0 seen)
+Galaxy S,Galaxy S21 Ultra,SM-G998B,verified - UnlockTool (SM-G998U seen)
+Galaxy S,Galaxy S21 FE,SM-G990B,verified - UnlockTool
+Galaxy S,Galaxy S22,SM-S901B,verified - UnlockTool (SM-S901U/E/N seen)
+Galaxy S,Galaxy S22+,SM-S906B,verified - UnlockTool (SM-S906E seen)
+Galaxy S,Galaxy S22 Ultra,SM-S908B,verified - UnlockTool (SM-S908U/E/N seen) + PhoneXperts/GadgetWorld SM-S908B listings
+Galaxy S,Galaxy S23,SM-S911B,verified - UnlockTool
+Galaxy S,Galaxy S23+,SM-S916B,verified - UnlockTool
+Galaxy S,Galaxy S23 Ultra,SM-S918B,verified - UnlockTool
+Galaxy S,Galaxy S23 FE,SM-S711B,verified - UnlockTool (SM-S711U seen)
+Galaxy S,Galaxy S24,SM-S921B,verified - UnlockTool (SM-S921U/W seen)
+Galaxy S,Galaxy S24+,SM-S926B,verified - UnlockTool (SM-S926U/W seen)
+Galaxy S,Galaxy S24 Ultra,SM-S928B,verified - UnlockTool + model-number table
+Galaxy S,Galaxy S24 FE,SM-S721B,single-source - global model number (confirm)
+Galaxy S,Galaxy S25,SM-S931B,verified - GSMArena Models field + MobileModels table
+Galaxy S,Galaxy S25+,SM-S936B,verified - MobileModels table + Samsung DE list
+Galaxy S,Galaxy S25 Ultra,SM-S938B,verified - GSMArena Models field + MobileModels table
+Galaxy S,Galaxy S25 Edge,SM-S937B,verified - UnlockTool (SM-S937U/N/0 seen) + MobileModels table
+Galaxy S,Galaxy S25 FE,SM-S731B,verified - MobileModels table + Samsung DE list
+Galaxy S,Galaxy S26,SM-S942B,verified - model-number table + Samsung DE/IT lists
+Galaxy S,Galaxy S26+,SM-S947B,verified - model-number table + Samsung DE/IT lists
+Galaxy S,Galaxy S26 Ultra,SM-S948B,verified - model-number table + Samsung DE/IT lists
+Galaxy S,Galaxy S26 FE,SM-S741B,verified - model-number table + Samsung DE list
+Galaxy Note,Galaxy Note 2,GT-N7100,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 3,SM-N9005,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 3 Neo,SM-N7505,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 4,SM-N910F,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 4 Edge,SM-N915F,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 5,SM-N920C,verified - UnlockTool
+Galaxy Note,Galaxy Note 7,SM-N930F,single-source - global model number (recalled model - confirm stock)
+Galaxy Note,Galaxy Note 8,SM-N950F,verified - UnlockTool (SM-N9500 seen)
+Galaxy Note,Galaxy Note 9,SM-N960F,verified - UnlockTool (SM-N960U seen)
+Galaxy Note,Galaxy Note 10,SM-N970F,verified - UnlockTool (SM-N970U/0 seen)
+Galaxy Note,Galaxy Note 10+,SM-N975F,verified - UnlockTool (SM-N975U/U1/0 seen)
+Galaxy Note,Galaxy Note 10 Lite,SM-N770F,single-source - global model number (confirm)
+Galaxy Note,Galaxy Note 20,SM-N980F,verified - UnlockTool (SM-N981x 5G seen; N980F is 4G twin)
+Galaxy Note,Galaxy Note 20 Ultra,SM-N985F,conflict - UnlockTool lists SM-N986x (5G); SM-N985F is the 4G twin - confirm
+Galaxy Note,Galaxy Note 20 Ultra 5G,SM-N986B,verified - UnlockTool (SM-N986U/0 seen) + PhoneXperts SM-N986B listing
+Galaxy A,Galaxy A3 (2015),SM-A300F,single-source - global model number (confirm)
+Galaxy A,Galaxy A5 (2015),SM-A500F,single-source - global model number (confirm)
+Galaxy A,Galaxy A7 (2015),SM-A700F,verified - UnlockTool (SM-A7000 seen)
+Galaxy A,Galaxy A8 (2015),SM-A800F,verified - UnlockTool (SM-A8000 seen)
+Galaxy A,Galaxy A3 (2016),SM-A310F,single-source - global model number (confirm)
+Galaxy A,Galaxy A5 (2016),SM-A510F,verified - UnlockTool + PhoneXperts SM-A510F listing
+Galaxy A,Galaxy A7 (2016),SM-A710F,verified - UnlockTool + PhoneXperts SM-A710F listing
+Galaxy A,Galaxy A8 (2016),SM-A810F,verified - UnlockTool
+Galaxy A,Galaxy A9 (2016),SM-A9000,verified - UnlockTool (China code; intl SM-A900F)
+Galaxy A,Galaxy A9 Pro (2016),SM-A910F,verified - UnlockTool (note: UnlockTool chunk also mislabels SM-G8870 under this name)
+Galaxy A,Galaxy A3 (2017),SM-A320F,verified - UnlockTool
+Galaxy A,Galaxy A5 (2017),SM-A520F,single-source - GadgetWorld SM-A520 listing
+Galaxy A,Galaxy A7 (2017),SM-A720F,single-source - global model number (confirm)
+Galaxy A,Galaxy A6,SM-A600F,single-source - global model number (confirm)
+Galaxy A,Galaxy A6+,SM-A605F,single-source - global model number (confirm)
+Galaxy A,Galaxy A7 (2018),SM-A750F,single-source - global model number (confirm)
+Galaxy A,Galaxy A8 (2018),SM-A530F,verified - PhoneXperts SM-A530 listing (also sold as A5 (2018))
+Galaxy A,Galaxy A8+ (2018),SM-A730F,single-source - global model number (confirm)
+Galaxy A,Galaxy A8 Star,SM-G885F,conflict - UnlockTool mostly SM-G885F; one entry mislabels SM-G8870 as A8 Star
+Galaxy A,Galaxy A8s,SM-G8870,conflict - UnlockTool labels SM-G8870 'A8 Star'; SM-G8870 is the Galaxy A8s - confirm
+Galaxy A,Galaxy A9 (2018),SM-A920F,verified - UnlockTool
+Galaxy A,Galaxy A10,SM-A105F,single-source - PhoneXperts/Jiji listings + global model number
+Galaxy A,Galaxy A10s,SM-A107F,verified - UnlockTool
+Galaxy A,Galaxy A20,SM-A205F,verified - PhoneXperts SM-A205 listing + Samsung Africa repair list
+Galaxy A,Galaxy A20e,SM-A202F,single-source - global model number (confirm)
+Galaxy A,Galaxy A20s,SM-A207F,verified - UnlockTool
+Galaxy A,Galaxy A30,SM-A305F,single-source - global model number (confirm)
+Galaxy A,Galaxy A30s,SM-A307FN,single-source - global model number (confirm)
+Galaxy A,Galaxy A40,SM-A405F,single-source - global model number (confirm)
+Galaxy A,Galaxy A50,SM-A505F,verified - PhoneXperts SM-A505 listing
+Galaxy A,Galaxy A50s,SM-A507F,single-source - Jumia listing + global model number
+Galaxy A,Galaxy A60,SM-A6060,verified - UnlockTool
+Galaxy A,Galaxy A70,SM-A705F,verified - UnlockTool
+Galaxy A,Galaxy A70s,SM-A707F,verified - UnlockTool
+Galaxy A,Galaxy A80,SM-A805F,verified - UnlockTool
+Galaxy A,Galaxy A90 5G,SM-A908B,verified - UnlockTool (note: UnlockTool also lists a dubious SM-A905F 'A90' entry)
+Galaxy A,Galaxy A01,SM-A015F,verified - UnlockTool (SM-A015F/T/G/U seen)
+Galaxy A,Galaxy A01 Core,SM-A013F,verified - UnlockTool (SM-A013F/G/M seen)
+Galaxy A,Galaxy A11,SM-A115F,verified - UnlockTool
+Galaxy A,Galaxy A12,SM-A125F,verified - UnlockTool + PhoneXperts/GadgetWorld SM-A125F listings
+Galaxy A,Galaxy A12 Nacho,SM-A127F,verified - PhoneXperts SM-A127F listings
+Galaxy A,Galaxy A21,SM-A215F,verified - UnlockTool (SM-A215U seen)
+Galaxy A,Galaxy A21s,SM-A217F,single-source - global model number (confirm)
+Galaxy A,Galaxy A31,SM-A315F,verified - UnlockTool
+Galaxy A,Galaxy A41,SM-A415F,verified - UnlockTool
+Galaxy A,Galaxy A51,SM-A515F,single-source - Jumia SM-A515 listing
+Galaxy A,Galaxy A51 5G,SM-A516B,verified - UnlockTool (SM-A516V seen)
+Galaxy A,Galaxy A71,SM-A715F,verified - UnlockTool
+Galaxy A,Galaxy A71 5G,SM-A716B,verified - UnlockTool (SM-A716U/V seen) + PhoneXperts SM-A716V listing
+Galaxy A,Galaxy A02,SM-A022F,verified - UnlockTool (SM-A022F/G/M seen) + PhoneXperts SM-A022 listing
+Galaxy A,Galaxy A02s,SM-A025F,verified - UnlockTool + PhoneXperts SM-A025F listing
+Galaxy A,Galaxy A03,SM-A035F,verified - UnlockTool + Jumia SM-A035G listing
+Galaxy A,Galaxy A03 Core,SM-A032F,verified - UnlockTool
+Galaxy A,Galaxy A03s,SM-A037F,verified - UnlockTool
+Galaxy A,Galaxy A22,SM-A225F,conflict - UnlockTool lists SM-A225F and also SM-A224B as 'A22 4G' - confirm (A225F is standard)
+Galaxy A,Galaxy A22 5G,SM-A226B,verified - UnlockTool
+Galaxy A,Galaxy A32,SM-A325F,verified - UnlockTool + PhoneXperts A32 4G listing
+Galaxy A,Galaxy A32 5G,SM-A326B,verified - UnlockTool
+Galaxy A,Galaxy A42 5G,SM-A426B,verified - UnlockTool
+Galaxy A,Galaxy A52,SM-A525F,verified - UnlockTool
+Galaxy A,Galaxy A52 5G,SM-A526B,verified - UnlockTool
+Galaxy A,Galaxy A52s 5G,SM-A528B,verified - UnlockTool
+Galaxy A,Galaxy A72,SM-A725F,verified - UnlockTool
+Galaxy A,Galaxy A82 5G,SM-A826S,verified - UnlockTool (listed as Galaxy Quantum 2 - Korean name)
+Galaxy A,Galaxy A04,SM-A045F,verified - UnlockTool
+Galaxy A,Galaxy A04e,SM-A042F,verified - UnlockTool
+Galaxy A,Galaxy A04s,SM-A047F,single-source - global model number (confirm)
+Galaxy A,Galaxy A13,SM-A135F,conflict - UnlockTool lists SM-A137F; commonly cited SM-A135F - confirm
+Galaxy A,Galaxy A13 5G,SM-A136B,verified - UnlockTool (SM-A136U seen; Korean twin Wide6 SM-A136S)
+Galaxy A,Galaxy A14,SM-A145F,verified - UnlockTool (SM-A145P seen)
+Galaxy A,Galaxy A14 5G,SM-A146B,verified - UnlockTool (SM-A146P seen)
+Galaxy A,Galaxy A23,SM-A235F,verified - UnlockTool
+Galaxy A,Galaxy A23 5G,SM-A236B,verified - UnlockTool
+Galaxy A,Galaxy A24,SM-A245F,verified - UnlockTool
+Galaxy A,Galaxy A33 5G,SM-A336B,single-source - global model number (confirm)
+Galaxy A,Galaxy A53 5G,SM-A546B,verified - MobileModels table (SM-A546E/B)
+Galaxy A,Galaxy A73 5G,SM-A736B,verified - UnlockTool + PhoneXperts SM-A736B listing
+Galaxy A,Galaxy A05,SM-A055F,verified - UnlockTool
+Galaxy A,Galaxy A05s,SM-A057F,verified - UnlockTool
+Galaxy A,Galaxy A15,SM-A155F,verified - UnlockTool + model-number table
+Galaxy A,Galaxy A15 5G,SM-A156B,verified - UnlockTool + model-number table
+Galaxy A,Galaxy A25 5G,SM-A256B,verified - model-number table (note: UnlockTool lists SM-A253x codes - conflict)
+Galaxy A,Galaxy A34 5G,SM-A346E,verified - UnlockTool
+Galaxy A,Galaxy A06,SM-A065F,verified - UnlockTool
+Galaxy A,Galaxy A06 5G,SM-A066B,verified - UnlockTool
+Galaxy A,Galaxy A16,SM-A165F,verified - UnlockTool + model-number table
+Galaxy A,Galaxy A16 5G,SM-A166B,verified - model-number table (UnlockTool lists SM-A166P variant)
+Galaxy A,Galaxy A26 5G,SM-A266B,single-source - global model number pattern (confirm)
+Galaxy A,Galaxy A35 5G,SM-A356B,single-source - global model number pattern (confirm)
+Galaxy A,Galaxy A36 5G,SM-A366B,verified - UnlockTool (SM-A366U seen)
+Galaxy A,Galaxy A55 5G,SM-A556B,verified - GSMArena Models field + MobileModels table
+Galaxy A,Galaxy A56 5G,SM-A566B,verified - MobileModels table + GSMArena compare listing
+Galaxy A,Galaxy A07,SM-A075F,verified - UnlockTool (listed as A07 4G)
+Galaxy A,Galaxy A17,SM-A175F,verified - UnlockTool (listed as A17 4G)
+Galaxy A,Galaxy A57 5G,SM-A576B,single-source - MobileModels table
+Galaxy M,Galaxy M01,SM-M015F,verified - UnlockTool
+Galaxy M,Galaxy M01 Core,SM-M013F,verified - UnlockTool
+Galaxy M,Galaxy M01s,SM-M017F,verified - UnlockTool
+Galaxy M,Galaxy M02,SM-M022G,verified - UnlockTool
+Galaxy M,Galaxy M02s,SM-M025F,verified - UnlockTool (rebrand of Galaxy A02s)
+Galaxy M,Galaxy M04,SM-M045F,verified - UnlockTool
+Galaxy M,Galaxy M05,SM-M055F,verified - UnlockTool
+Galaxy M,Galaxy M06 5G,SM-M066B,single-source - inferred twin of F06 5G/A06 5G (confirm code)
+Galaxy M,Galaxy M07,SM-M075F,verified - UnlockTool
+Galaxy M,Galaxy M10,SM-M105F,single-source - global model number (confirm)
+Galaxy M,Galaxy M11,SM-M115F,verified - UnlockTool
+Galaxy M,Galaxy M12,SM-M127F,single-source - global model number (twin of Galaxy A12 Nacho)
+Galaxy M,Galaxy M13,SM-M135F,single-source - global model number (confirm)
+Galaxy M,Galaxy M13 5G,SM-M136B,verified - UnlockTool
+Galaxy M,Galaxy M14 4G,SM-M145F,verified - UnlockTool
+Galaxy M,Galaxy M14 5G,SM-M146B,single-source - global model number (confirm)
+Galaxy M,Galaxy M15 5G,SM-M156B,verified - UnlockTool
+Galaxy M,Galaxy M16 5G,SM-M166B,single-source - inferred twin pattern (confirm code)
+Galaxy M,Galaxy M20,SM-M205F,single-source - global model number (confirm)
+Galaxy M,Galaxy M21,SM-M215F,single-source - global model number (confirm)
+Galaxy M,Galaxy M21s,SM-M217F,single-source - global model number (confirm)
+Galaxy M,Galaxy M22,SM-M225F,verified - UnlockTool
+Galaxy M,Galaxy M23 5G,SM-M236B,verified - UnlockTool
+Galaxy M,Galaxy M30,SM-M305F,single-source - global model number (confirm)
+Galaxy M,Galaxy M30s,SM-M307F,single-source - global model number (confirm)
+Galaxy M,Galaxy M31,SM-M315F,single-source - global model number (confirm)
+Galaxy M,Galaxy M31s,SM-M317F,single-source - global model number (confirm)
+Galaxy M,Galaxy M32,SM-M325F,verified - UnlockTool
+Galaxy M,Galaxy M32 5G,SM-M326B,verified - UnlockTool
+Galaxy M,Galaxy M33 5G,SM-M336B,single-source - global model number (confirm)
+Galaxy M,Galaxy M34 5G,SM-M346B,single-source - global model number (confirm)
+Galaxy M,Galaxy M35 5G,SM-M356B,single-source - global model number (confirm)
+Galaxy M,Galaxy M40,SM-M405F,verified - UnlockTool
+Galaxy M,Galaxy M42 5G,SM-M426B,verified - UnlockTool
+Galaxy M,Galaxy M44 5G,SM-M446K,verified - UnlockTool (Korean model)
+Galaxy M,Galaxy M51,SM-M515F,verified - UnlockTool
+Galaxy M,Galaxy M52 5G,SM-M526B,verified - UnlockTool
+Galaxy M,Galaxy M53 5G,SM-M536B,single-source - global model number (confirm)
+Galaxy M,Galaxy M54 5G,SM-M546B,single-source - global model number (confirm)
+Galaxy M,Galaxy M55 5G,SM-M556B,verified - UnlockTool
+Galaxy M,Galaxy M55s 5G,SM-M558B,conflict - UnlockTool lists SM-M558B as 'Galaxy M55 5G'; SM-M558B is the M55s - confirm
+Galaxy F,Galaxy F02s,SM-E025F,single-source - global model number (confirm)
+Galaxy F,Galaxy F04,SM-E045F,verified - UnlockTool
+Galaxy F,Galaxy F05,SM-E055F,single-source - global model number (confirm)
+Galaxy F,Galaxy F06 5G,SM-E066B,verified - UnlockTool
+Galaxy F,Galaxy F07,SM-E075F,verified - UnlockTool
+Galaxy F,Galaxy F12,SM-E127F,single-source - global model number (confirm)
+Galaxy F,Galaxy F13,SM-E135F,single-source - global model number (confirm)
+Galaxy F,Galaxy F14 4G,SM-E145F,verified - UnlockTool
+Galaxy F,Galaxy F14 5G,SM-E146B,single-source - global model number (confirm)
+Galaxy F,Galaxy F15 5G,SM-E156B,verified - UnlockTool
+Galaxy F,Galaxy F16 5G,SM-E166P,verified - UnlockTool
+Galaxy F,Galaxy F22,SM-E225F,verified - UnlockTool
+Galaxy F,Galaxy F23 5G,SM-E236B,verified - UnlockTool
+Galaxy F,Galaxy F34 5G,SM-E346B,single-source - global model number (confirm)
+Galaxy F,Galaxy F41,SM-E415F,single-source - global model number (confirm)
+Galaxy F,Galaxy F42 5G,SM-E426B,verified - UnlockTool
+Galaxy F,Galaxy F52 5G,SM-E526B,single-source - global model number (confirm)
+Galaxy F,Galaxy F54 5G,SM-E546B,single-source - global model number (confirm)
+Galaxy F,Galaxy F55 5G,SM-E556B,single-source - global model number (confirm)
+Galaxy F,Galaxy F62,SM-E625F,single-source - global model number (confirm)
+Galaxy J,Galaxy J1,SM-J100F,single-source - global model number (confirm)
+Galaxy J,Galaxy J1 Ace,SM-J110F,single-source - global model number (confirm)
+Galaxy J,Galaxy J1 Mini,SM-J105F,verified - PhoneXperts SM-J105 listing + global model number
+Galaxy J,Galaxy J2 (2016),SM-J200G,verified - UnlockTool (listed as J2 2017 SM-J200G)
+Galaxy J,Galaxy J2 Ace,SM-G385F,single-source - global model number (confirm)
+Galaxy J,Galaxy J2 Prime,SM-G532F,verified - UnlockTool (SM-G532G/F seen)
+Galaxy J,Galaxy J2 Pro,SM-J250F,verified - UnlockTool
+Galaxy J,Galaxy J3 (2016),SM-J320F,verified - UnlockTool (SM-J320G seen) + PhoneXperts SM-J320F listing
+Galaxy J,Galaxy J3 Pro,SM-J330G,single-source - global model number (confirm)
+Galaxy J,Galaxy J4,SM-J400F,single-source - global model number (confirm)
+Galaxy J,Galaxy J4+,SM-J415F,verified - UnlockTool
+Galaxy J,Galaxy J4 Core,SM-J410F,verified - UnlockTool (listed as 'J4 code') + Ong J4 Core listing
+Galaxy J,Galaxy J5 (2015),SM-J500F,verified - UnlockTool (SM-J500H seen)
+Galaxy J,Galaxy J5 (2016),SM-J510F,verified - UnlockTool
+Galaxy J,Galaxy J5 Prime,SM-G570F,verified - UnlockTool (SM-G570Y seen)
+Galaxy J,Galaxy J5 Pro,SM-J530F,single-source - global model number (confirm)
+Galaxy J,Galaxy J6,SM-J600F,single-source - GadgetWorldNG Jiji listing (J6 2018/J600)
+Galaxy J,Galaxy J6+,SM-J610F,verified - UnlockTool
+Galaxy J,Galaxy J7 (2015),SM-J700F,single-source - global model number (confirm)
+Galaxy J,Galaxy J7 (2016),SM-J710F,verified - UnlockTool
+Galaxy J,Galaxy J7 Prime,SM-G610F,verified - UnlockTool
+Galaxy J,Galaxy J7 Pro,SM-J730F,verified - UnlockTool (listed as J7 2017)
+Galaxy J,Galaxy J7 Max,SM-G615F,single-source - global model number (confirm)
+Galaxy J,Galaxy J7 Duo,SM-J720F,single-source - global model number (confirm)
+Galaxy J,Galaxy J8,SM-J810F,single-source - global model number (confirm)
+Galaxy Z,Galaxy Z Fold,SM-F900F,verified - UnlockTool
+Galaxy Z,Galaxy Z Fold 5G,SM-F907B,verified - UnlockTool (SM-F907N seen)
+Galaxy Z,Galaxy Z Fold2,SM-F916B,verified - UnlockTool (SM-F916U/N seen)
+Galaxy Z,Galaxy Z Fold3,SM-F926B,verified - UnlockTool
+Galaxy Z,Galaxy Z Fold4,SM-F936B,verified - UnlockTool (China twin SM-W9023/W23 not listed separately)
+Galaxy Z,Galaxy Z Fold5,SM-F946B,verified - UnlockTool (China twin SM-W9024/W24 not listed separately)
+Galaxy Z,Galaxy Z Fold6,SM-F956B,verified - UnlockTool
+Galaxy Z,Galaxy Z Fold7,SM-F966B,verified - UnlockTool + Samsung DE list
+Galaxy Z,Galaxy Z Flip,SM-F700F,verified - UnlockTool (SM-F700N seen) + Samsung DE list
+Galaxy Z,Galaxy Z Flip 5G,SM-F707B,verified - UnlockTool
+Galaxy Z,Galaxy Z Flip3,SM-F711B,verified - UnlockTool
+Galaxy Z,Galaxy Z Flip4,SM-F721B,verified - UnlockTool
+Galaxy Z,Galaxy Z Flip5,SM-F731B,verified - UnlockTool
+Galaxy Z,Galaxy Z Flip6,SM-F741B,verified - UnlockTool + Samsung DE list
+Galaxy Z,Galaxy Z Flip7,SM-F766B,verified - Samsung DE/IT lists
+Galaxy Z,Galaxy Z Flip7 FE,SM-F761B,verified - Samsung DE/IT lists
+Galaxy Z,Galaxy Z Flip8,SM-F776B,single-source - model-number table
+Other,Galaxy C5,SM-C5000,verified - UnlockTool
+Other,Galaxy C7,SM-C7000,verified - UnlockTool
+Other,Galaxy C9 Pro,SM-C900F,single-source - global model number (confirm)
+Other,Galaxy C55 5G,SM-C5560,verified - UnlockTool
+Other,Galaxy E5,SM-E500H,single-source - global model number (confirm)
+Other,Galaxy E7,SM-E700H,single-source - global model number (confirm)
+Other,Galaxy On5,SM-G550F,single-source - global model number (confirm)
+Other,Galaxy On7,SM-G600F,single-source - global model number (confirm)
+Other,Galaxy On7 (2016),SM-G610F,verified - UnlockTool (SM-G610S/F seen; shares platform with J7 Prime)
+Other,Galaxy On8,SM-G610F,conflict - same SM-G610F platform as On7 (2016)/J7 Prime (confirm before ordering)
+Other,Galaxy Grand Prime,SM-G531H,verified - UnlockTool
+Other,Galaxy Grand Prime Plus,SM-G532F,verified - UnlockTool
+Other,Galaxy Core Prime,SM-G360F,single-source - global model number (confirm)
+Other,Galaxy Xcover3,SM-G389F,single-source - global model number (confirm)
+Other,Galaxy Xcover4,SM-G390F,single-source - global model number (confirm)
+Other,Galaxy Xcover4s,SM-G398F,single-source - global model number (confirm)
+Other,Galaxy Xcover5,SM-G525F,single-source - global model number (confirm)
+Other,Galaxy Xcover6 Pro,SM-G736B,verified - UnlockTool
+Other,Galaxy Xcover7,SM-G556B,verified - UnlockTool
+Other,Galaxy Xcover7 Pro,SM-G766B,verified - UnlockTool (SM-G766U seen)
+Other,Galaxy Tab S 8.4,SM-T700,verified - PhoneXperts SM-T700/T705 listings
+Other,Galaxy Tab S 10.5,SM-T800,verified - PhoneXperts SM-T800 listings
+Other,Galaxy Tab S2 8.0,SM-T710,single-source - global model number (confirm)
+Other,Galaxy Tab S2 9.7,SM-T810,verified - PhoneXperts SM-T810/T813/T815 listing
+Other,Galaxy Tab S3 9.7,SM-T820,verified - UnlockTool (SM-T820/T825 seen)
+Other,Galaxy Tab S4 10.5,SM-T830,verified - UnlockTool (SM-T837 seen)
+Other,Galaxy Tab S5e,SM-T720,verified - UnlockTool (SM-T727 seen)
+Other,Galaxy Tab S6,SM-T860,verified - UnlockTool
+Other,Galaxy Tab S6 Lite,SM-P610,verified - UnlockTool (SM-P613F/P619 seen; P619 is 2022 refresh)
+Other,Galaxy Tab S7,SM-T870,verified - UnlockTool
+Other,Galaxy Tab S7+,SM-T970,verified - UnlockTool
+Other,Galaxy Tab S7 FE,SM-T733,verified - UnlockTool (SM-T733/T735/T736 seen)
+Other,Galaxy Tab S8,SM-X700,verified - UnlockTool
+Other,Galaxy Tab S8+,SM-X800,verified - UnlockTool
+Other,Galaxy Tab S8 Ultra,SM-X900,verified - UnlockTool
+Other,Galaxy Tab S9,SM-X710,verified - UnlockTool
+Other,Galaxy Tab S9+,SM-X810,verified - UnlockTool
+Other,Galaxy Tab S9 Ultra,SM-X910,verified - UnlockTool
+Other,Galaxy Tab S9 FE,SM-X510,single-source - global model number (confirm)
+Other,Galaxy Tab S9 FE+,SM-X610,single-source - global model number (confirm)
+Other,Galaxy Tab S10+,SM-X820,verified - UnlockTool
+Other,Galaxy Tab S10 Ultra,SM-X920,verified - UnlockTool
+Other,Galaxy Tab S10 FE,SM-X520,single-source - Samsung promo list (SM-X526B is the 5G variant)
+Other,Galaxy Tab S10 FE+,SM-X620,single-source - Samsung promo list (SM-X626B is the 5G variant)
+Other,Galaxy Tab S11,SM-X730,single-source - model-number pattern (confirm)
+Other,Galaxy Tab S11 Ultra,SM-X930,verified - UnlockTool
+Other,Galaxy Tab A 7.0 (2016),SM-T280,verified - UnlockTool
+Other,Galaxy Tab A 8.0 (2015),SM-T350,single-source - global model number (confirm)
+Other,Galaxy Tab A 8.0 (2016),SM-T285,verified - UnlockTool
+Other,Galaxy Tab A 8.0 (2017),SM-T380,verified - UnlockTool
+Other,Galaxy Tab A 8.0 (2018),SM-T387,verified - UnlockTool (SM-T387V seen)
+Other,Galaxy Tab A 8.0 (2019),SM-T290,verified - UnlockTool
+Other,Galaxy Tab A 10.1 (2016),SM-T580,single-source - global model number (confirm)
+Other,Galaxy Tab A 10.1 (2019),SM-T510,single-source - global model number (confirm)
+Other,Galaxy Tab A 10.5 (2018),SM-T590,verified - UnlockTool
+Other,Galaxy Tab A 8.4 (2020),SM-T307,single-source - global model number (confirm)
+Other,Galaxy Tab A7 Lite,SM-T220,verified - UnlockTool
+Other,Galaxy Tab A7 (2020),SM-T500,verified - UnlockTool
+Other,Galaxy Tab A7 (2022),SM-T509,verified - UnlockTool
+Other,Galaxy Tab A8 (2021),SM-X200,verified - UnlockTool
+Other,Galaxy Tab A9,SM-X110,verified - UnlockTool
+Other,Galaxy Tab A9+,SM-X210,verified - UnlockTool
+Other,Galaxy Tab A11,SM-X133,verified - UnlockTool
+Other,Galaxy Tab A11+,SM-X230,verified - UnlockTool
+Other,Galaxy Tab E 8.0,SM-T377,verified - PhoneXperts SM-T3777 listing
+Other,Galaxy Tab E 9.6,SM-T560,verified - UnlockTool (SM-T561Y/T560 seen)
+Other,Galaxy Tab Active3,SM-T540,verified - UnlockTool
+Other,Galaxy Tab Active Pro,SM-T545,verified - UnlockTool
+Other,Galaxy Tab Active4 Pro,SM-T636B,verified - UnlockTool

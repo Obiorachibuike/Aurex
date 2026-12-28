@@ -416,3 +416,16 @@ Same exercise as Infinix/Itel, for Tecno. `data/brand-corrected-import/tecno-mod
 3. Source-schema CSVs: `tecno-screens.csv`, `added-tecno-downboards.csv`, `added-tecno-powerflex.csv`.
 
 Result: every one of the 211 Tecno search models now has screen + downboard + power-flex rows in the All sheet (Tecno: Charging 181, Power 175, Screens 211; All sheet 1,845 rows total).
+
+
+## Samsung programme (Dec 2026)
+
+Same exercise, for Samsung. `data/brand-corrected-import/samsung-models.csv` is the compiled master list: **339 Samsung models** with each phone's own SM- screen/model code (Galaxy S 57, Galaxy A 95, Galaxy M 41, Galaxy F 20, Galaxy J 25, Galaxy Note 15, Galaxy Z 17 foldables, Other 69 incl. 49 tablets and XCover/On/C-series). Sources: UnlockTool Samsung list (515 regional/BIT-variant entries deduped to distinct phones — BIT suffixes are firmware anti-rollback bands, not different phones), GSMArena Models fields, KHwang MobileModels table, Samsung DE/IT device lists, PhoneXperts SM- listings. Per-row `codeStatus` flags verified vs single-source/conflict rows (e.g. Galaxy A13 SM-A135F vs A137F, Note20 Ultra 4G/5G twin codes, A8 Star/A8s SM-G885F/G8870). The supplier import carries **no SM- codes** and only 35 genuine Samsung models had charging rows (78 Samsung-brand rows include mislabels whose phoneModel is Infinix/Itel/Nokia/Tecno/Redmi), so coverage matching is by phone-model name.
+
+`data/brand-corrected-import/build-samsung.py`:
+
+1. **`Screens_Samsung` sheet** — all 339 models as screen products (SKUs `AUR-SCR-0530…0868`), each with its SM- code and a **Nigeria price where found** (54 models: J1 Mini ₦11,300 … A52s 5G ₦254,497 — PhoneXperts NG Lekki, GadgetWorld NG Lagos, Jiji/Ong Ikeja, Jumia; some listings dated, reconfirm before ordering; the other 285 are blank "check supplier", never invented; foldables left blank). The same 339 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Samsung` sheet** — coverage gaps vs the imported list: **304 downboards added** (35 already covered) and **321 power flexes added** (18 covered), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-000839…001142`, `AUR-PWR-001218…001538`. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `samsung-screens.csv`, `added-samsung-downboards.csv`, `added-samsung-powerflex.csv`.
+
+Result: every one of the 339 Samsung search models now has screen + downboard + power-flex rows in the All sheet (Samsung: Charging 360 brand rows, Power 343, Screens 339; All sheet 2,809 rows total).
