@@ -403,3 +403,16 @@ Same exercise as Infinix, for Itel. `data/brand-corrected-import/itel-models.csv
 3. Source-schema CSVs: `itel-screens.csv`, `added-itel-downboards.csv`, `added-itel-powerflex.csv`.
 
 Result: every one of the 147 Itel search models now has screen + downboard + power-flex rows in the All sheet (Itel: Charging 148, Power 145, Screens 147).
+
+
+## Tecno programme (Dec 2026)
+
+Same exercise as Infinix/Itel, for Tecno. `data/brand-corrected-import/tecno-models.csv` is the compiled master list: **211 Tecno models** with each phone's own screen/model code (Spark/Spark Go/Pop/Camon/Pova/Phantom/Pouvoir/Other) — **192 coded** with per-row `codeStatus` sources (UnlockTool Tecno list + APEX Tecno model-check as primaries; Crown combo lists, GSMArena Models fields, PhoneTech/Rounded parts indexes secondary), **19 code-unknown**. Conflicts flagged per-row (Spark 4 Lite KC8S vs BB4k, Spark 5/5 Air KD6 sharing, Camon 50 Pro CN5C/CN7C, Pouvoir 4 Pro LC8 vs Spark Power 2, Camon X CA8). TableT models (DroiPad 8H, MegaPad 10/11) sit in "Other". Excluded deliberately: Itel-shared A52 Lite/A52s Lite (already in the Itel list) and the Spark Slim concept.
+
+`data/brand-corrected-import/build-tecno.py` (same matching as the coverage checks; Tecno short-code regex `[A-Z]{1,3}\d{1,2}[A-Z]{0,2}`):
+
+1. **`Screens_Tecno` sheet** — all 211 models as screen products (SKUs `AUR-SCR-0319…0529`), each with its own screen code and a **Nigeria price where found** (54 models: Spark 4 Lite ₦14,500 … Phantom 9 ₦71,100 — PhoneXperts NG Lekki, GadgetWorld NG Lagos, Jiji/Ong Ikeja listings; some dated 2022–24, reconfirm; the other 157 are blank "check supplier", never invented). The same 211 screens are mirrored into `All_763_importable` (Screens & Displays block), stock 0, DRAFT.
+2. **`Added_Tecno` sheet** — coverage gaps vs the imported list (Charging/Power, phone-model name + exact code match; base-code variant = probable, not added): **93 downboards added** (98 already covered, 20 probable) and **103 power flexes added** (91 covered, 17 probable), all with **blank prices** (price needed), stock 0, DRAFT. SKUs `AUR-BRD-000746…000838`, `AUR-PWR-001115…001217`. Includes the full 211-model coverage table. Added rows sorted into `Charging_boards` / `Power_volume_flex` / `All_763_importable`.
+3. Source-schema CSVs: `tecno-screens.csv`, `added-tecno-downboards.csv`, `added-tecno-powerflex.csv`.
+
+Result: every one of the 211 Tecno search models now has screen + downboard + power-flex rows in the All sheet (Tecno: Charging 181, Power 175, Screens 211; All sheet 1,845 rows total).
