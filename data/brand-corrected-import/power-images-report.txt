@@ -1,0 +1,7 @@
+Power & Volume Flex image harvest — phased (updated Dec 2026)
+Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).
+
+Samsung: power images assigned 30/339 models; SKIP: none
+Infinix: power images assigned 22/171 models; SKIP (not in master): Note 12 G96 (no workbook row), Hot 11s (no workbook row), Smart 4c (no workbook row), Note 10 Pro (no workbook row), Hot 10T (no workbook row), S5 Pro (no workbook row), Hot 7 (no workbook row)
+
+Total power images assigned (this phase): 52.

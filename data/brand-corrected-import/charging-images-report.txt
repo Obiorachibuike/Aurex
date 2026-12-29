@@ -4,6 +4,8 @@ Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual 
 Samsung: charging images assigned 72/339 models; SKIP: none
 Redmi: charging images assigned 67/176 models; SKIP (not in master): Redmi Note 13 5G (no workbook row)
 Xiaomi: charging images assigned 31/99 models; SKIP (not in master): Xiaomi 13 Pro (no workbook row)
+OPPO: charging images assigned 18/261 models; SKIP: none
+Realme: charging images assigned 8/173 models; SKIP: none
 Vivo: charging images assigned 25/225 models; SKIP: none
 
-Total charging images assigned (this phase): 195.
+Total charging images assigned (this phase): 221.
