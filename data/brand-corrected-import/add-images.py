@@ -125,14 +125,16 @@ for brandkey, cfg in CFG.items():
 
 wb.save(XL)
 with open(f"{BASE}/backcover-images-report.txt", "w", encoding="utf-8") as f:
-    f.write("Back Covers image harvest — phase 1 batch 1 (Dec 2026)\n")
+    f.write("Back Covers image harvest — phased (updated Dec 2026)\n")
     f.write("Source: PhoneXperts Back Cover category pages (actual part photos). "
             "Models with no listing on fetched pages stay blank (reported, never invented).\n\n")
     for line in report: f.write(line + "\n")
-    f.write(f"\nTotal assigned this batch: {tot_assigned} images "
-            f"(Tecno category p1 complete; Xiaomi/Redmi p1 chunk0; OPPO p1 chunk0).\n")
-    f.write("Remaining queue: Tecno pp2-6 (72 listings total); Xiaomi/Redmi 623 listings (52 pp, "
-            "xiaomi-spare-parts/back-cover-xiaomi-spare-parts); OPPO 416 listings (35 pp, "
-            "oppo-parts/back-cover-oppo-parts); Samsung + Infinix category slugs still to discover; "
+    f.write(f"\nTotal images assigned (cumulative): {tot_assigned}.\n")
+    f.write("Harvest method: PhoneXperts Back Cover category pages via fetch_page; "
+            "path pagination /page/N/ works, ?product-page=N is IGNORED by the fetcher (returns p1). "
+            "Each page = 2 chunks (~10 + ~2 listings). Categories: Tecno tecno-spare-parts/back-cover-tecno-spare-parts (72 listings, 6pp); "
+            "Xiaomi/Redmi xiaomi-spare-parts/back-cover-xiaomi-spare-parts (623, 52pp); "
+            "OPPO oppo-parts/back-cover-oppo-parts (416, 35pp); Samsung galaxy-spare-parts/back-cover-galaxy-spare-parts (723, 61pp, found batch2); "
+            "Infinix: NO Back Cover subcat under infinix-spare-parts (subcats: camera-parts/card-tray/flex-cable/lcd-screen/outer-glass/small-board) - covers sit elsewhere, slug TBD; "
             "Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.\n")
 print(f"Saved. Total images assigned: {tot_assigned}; All rows: {allws.max_row - 1}; Image URL col O on All + Back_Covers split, col K on brand sheets.")

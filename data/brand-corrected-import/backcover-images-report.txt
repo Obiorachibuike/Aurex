@@ -1,13 +1,13 @@
-Back Covers image harvest — phase 1 batch 1 (Dec 2026)
+Back Covers image harvest — phased (updated Dec 2026)
 Source: PhoneXperts Back Cover category pages (actual part photos). Models with no listing on fetched pages stay blank (reported, never invented).
 
-Samsung: images assigned 0/339 models; SKIP: none
-Tecno: images assigned 7/211 models; SKIP: none
+Samsung: images assigned 8/339 models; SKIP (not in master): Galaxy J3 Emerge
+Tecno: images assigned 11/211 models; SKIP: none
 Infinix: images assigned 0/171 models; SKIP: none
 Itel: images assigned 0/147 models; SKIP: none
-Redmi: images assigned 6/176 models; SKIP (not in master): Redmi Note 11 Pro+ 5G, Redmi Note 9 Pro 5G
-Xiaomi: images assigned 3/99 models; SKIP (not in master): Xiaomi 13T, Poco M4 Pro 4G, Mi 10T Lite
-OPPO: images assigned 10/261 models; SKIP (not in master): Oppo A54 5G, Oppo F21s Pro
+Redmi: images assigned 15/176 models; SKIP (not in master): Redmi Note 11 Pro+ 5G, Redmi Note 9 Pro 5G
+Xiaomi: images assigned 5/99 models; SKIP (not in master): Xiaomi 13T, Poco M4 Pro 4G, Mi 10T Lite
+OPPO: images assigned 20/261 models; SKIP (not in master): Oppo A54 5G, Oppo F21s Pro
 
-Total assigned this batch: 26 images (Tecno category p1 complete; Xiaomi/Redmi p1 chunk0; OPPO p1 chunk0).
-Remaining queue: Tecno pp2-6 (72 listings total); Xiaomi/Redmi 623 listings (52 pp, xiaomi-spare-parts/back-cover-xiaomi-spare-parts); OPPO 416 listings (35 pp, oppo-parts/back-cover-oppo-parts); Samsung + Infinix category slugs still to discover; Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.
+Total images assigned (cumulative): 59.
+Harvest method: PhoneXperts Back Cover category pages via fetch_page; path pagination /page/N/ works, ?product-page=N is IGNORED by the fetcher (returns p1). Each page = 2 chunks (~10 + ~2 listings). Categories: Tecno tecno-spare-parts/back-cover-tecno-spare-parts (72 listings, 6pp); Xiaomi/Redmi xiaomi-spare-parts/back-cover-xiaomi-spare-parts (623, 52pp); OPPO oppo-parts/back-cover-oppo-parts (416, 35pp); Samsung galaxy-spare-parts/back-cover-galaxy-spare-parts (723, 61pp, found batch2); Infinix: NO Back Cover subcat under infinix-spare-parts (subcats: camera-parts/card-tray/flex-cable/lcd-screen/outer-glass/small-board) - covers sit elsewhere, slug TBD; Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.
