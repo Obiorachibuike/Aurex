@@ -1,0 +1,4 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+BN53,5020,POCO M2 Pro,,,https://getpartify.app/blog/xiaomi/xiaomi-bn53-battery-compatibility-list,"Shared with Redmi Note 9 Pro family (see Redmi programme). POCO M2 Pro fit per Partify"
+BM59,,Xiaomi 11T,,,https://www.amazon.es/-/en/MOBILEX%C2%AE-BN53-Battery-Xiaomi-5020mAh/dp/B0DJ15KCT9,MOBILEX snippet ('Xiaomi 11T (use BM59)') - single-source; confirm code/capacity
+BN80,8620,Mi Pad 4 Plus,25200,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: BN80 8620mAh for Xiaomi Mi Pad 4 Plus ₦25,200"

@@ -371,4 +371,114 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     const [created] = await db.select().from(products).where(eq(products.name, "Mismatched Category Item"));
     expect(created).toBeUndefined();
   });
+
+  it("reads *_minor price columns as kobo instead of multiplying them by 100 again", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("charging-ports");
+    const sku = `AUR-BRD-${uniq("minor").toUpperCase()}`;
+    // Shape of data/brand-corrected-with-prices.csv: retail_price_minor holds
+    // kobo ("50,000" = ₦500), supplier_price_naira holds the same amount in
+    // naira. category/brand columns still describe the row, but the selected
+    // category above remains authoritative for where the product lands.
+    const csv = [
+      "product,sku,category,brand,description,retail_price_minor,cost_price_minor,available_quantity,reorder_level,status,supplier_price_naira,price_match_status",
+      `"Huawei GR3 board",${sku},"Charging Ports & Flex",Huawei,"Source: Huawei GR3 board | Brand: Huawei","50,000",50000.0,7,5,DRAFT,500.0,matched`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "brand-corrected-minor.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+    });
+
+    expect(preview.errorCount).toBe(0);
+    expect(preview.rows[0]!.normalizedData).toMatchObject({
+      name: "Huawei GR3 board",
+      sku,
+      retailPrice: 50000, // ₦500 in kobo — NOT 5,000,000
+      stock: 7,
+      lowStockThreshold: 5,
+      status: "DRAFT",
+    });
+  });
+});
+
+describe("bulk product import: CSV columns mode (taxonomy from file) + naira-only prices", () => {
+  it("files each row under the category/brand in its own columns and rejects foreign-currency prices", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const screensCat = await categoryBySlug("screens");
+    const [colCat] = await db
+      .insert(categories)
+      .values({ name: `CSV Columns Cat ${uniq("cat")}`, slug: uniq("csv-columns-cat") })
+      .returning();
+    const [colBrand] = await db
+      .insert(brands)
+      .values({ name: `CsvBrand ${uniq("brand")}`, slug: uniq("csv-brand") })
+      .returning();
+
+    const skuA = `AUR-CSV-${uniq("a").toUpperCase()}`;
+    const skuB = `AUR-CSV-${uniq("b").toUpperCase()}`;
+    const skuBadBrand = `AUR-CSV-${uniq("x").toUpperCase()}`;
+    const skuBadPrice = `AUR-CSV-${uniq("y").toUpperCase()}`;
+    const csv = [
+      "name,sku,category,brand,retailPrice,stock",
+      `"Columns Row A",${skuA},"${colCat!.name}","${colBrand!.name}","₦42,500",7`,
+      `"Columns Row B",${skuB},"${screensCat.name}",,15000,3`,
+      `"Columns Row C",${skuBadBrand},"${colCat!.name}","NoSuchBrandXYZ",9000,1`,
+      `"Columns Row D",${skuBadPrice},"${colCat!.name}","${colBrand!.name}","$120",1`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "columns-mode.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      taxonomyFromColumns: true,
+      executionMode: "PARTIAL",
+      duplicateMode: "FAIL",
+    });
+
+    expect(preview.totalRows).toBe(4);
+    expect(preview.validRows).toBe(2);
+    expect(preview.errorCount).toBe(2);
+    expect(preview.rows[2]!.issues[0]!.code).toBe("IMPORT_BRAND_UNKNOWN");
+    expect(preview.rows[3]!.issues[0]!.code).toBe("IMPORT_PRICE_NOT_NAIRA");
+    expect(preview.rows[0]!.normalizedData?.categoryId).toBe(colCat!.id);
+    expect(preview.rows[0]!.normalizedData?.brandId).toBe(colBrand!.id);
+    expect(preview.rows[0]!.normalizedData?.retailPrice).toBe(4_250_000);
+    expect(preview.rows[1]!.normalizedData?.categoryId).toBe(screensCat.id);
+    expect(preview.rows[1]!.normalizedData?.brandId).toBeNull();
+
+    const executed = await executeProductImport(preview.batchId, admin.id);
+    expect(executed.createdCount).toBe(2);
+
+    const [variantA] = await db.select().from(productVariants).where(eq(productVariants.sku, skuA));
+    const [productA] = await db.select().from(products).where(eq(products.id, variantA!.productId));
+    expect(productA!.categoryId).toBe(colCat!.id);
+    expect(productA!.brandId).toBe(colBrand!.id);
+    expect(variantA!.retailPrice).toBe(4_250_000);
+
+    const [variantB] = await db.select().from(productVariants).where(eq(productVariants.sku, skuB));
+    const [productB] = await db.select().from(products).where(eq(products.id, variantB!.productId));
+    expect(productB!.categoryId).toBe(screensCat.id);
+    expect(productB!.brandId).toBeNull();
+  });
+
+  it("requires a category column (or a default category) in columns mode", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const sku = `AUR-CSV-${uniq("n").toUpperCase()}`;
+    const csv = ["name,sku,retailPrice", `"No Category Row",${sku},5000`].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "columns-mode-nocat.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      taxonomyFromColumns: true,
+      executionMode: "PARTIAL",
+      duplicateMode: "FAIL",
+    });
+
+    expect(preview.errorCount).toBe(1);
+    expect(preview.rows[0]!.issues.map((i) => i.code)).toContain("IMPORT_CATEGORY_REQUIRED");
+  });
 });

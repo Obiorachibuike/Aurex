@@ -1,0 +1,21 @@
+Xiaomi back covers programme coverage (Dec 2026) - volume wave, one row per master model
+Back Cover products: 99 (priced: 5)
+Master models covered: 99/99
+
+Priced models (NG listing found):
+  Poco X3 GT: NGN 5500 - PhoneXperts NG listing (Green, 21061110AG)
+  Poco X3 NFC: NGN 6400 - PhoneXperts NG listing (Black, shared Poco X3 / X3 NFC listing M2007J20CG/CT)
+  Xiaomi Poco X3: NGN 6400 - PhoneXperts NG listing (Black, shared Poco X3 / X3 NFC listing M2007J20CG/CT)
+  Xiaomi 13 Ultra: NGN 45800 - PhoneXperts NG listing (Green)
+  Xiaomi Mi 11: NGN 9000 - PhoneXperts NG listing (Black, sale price was NGN11000)
+
+Seller-listed models not in master (price entries SKIPPED, not assigned):
+  Mi Note 10 Lite: NGN 5000 - PhoneXperts NG listing (sale was NGN6300)
+  Mi 10 Pro: NGN 45900 - PhoneXperts NG listing (White)
+  Poco F4 GT: NGN 34100 - PhoneXperts NG listing (Silver)
+  Poco M5: NGN 5400 - PhoneXperts NG listing (Black, listing titled Poco M5 / M5 India)
+  Poco M5s: NGN 4000 - PhoneXperts NG listing
+  Mix 4: NGN 130900 - PhoneXperts NG listing (Black)
+  Poco M7 Pro 5G: NGN 5400 - PhoneXperts NG listing (Silver)
+  Poco X3 Pro: NGN 9300 - PhoneXperts NG listing (Blue, M2102J20SG)
+  Black Shark 4s: NGN 25700 - PhoneXperts NG listing

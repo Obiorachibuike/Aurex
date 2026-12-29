@@ -1,0 +1,272 @@
+OPPO batteries programme coverage (Dec 2026)
+Battery products: 13 (priced: 0)
+Master models covered: 30/261
+
+Covered models:
+Oppo A11
+Oppo A11x
+Oppo A16
+Oppo A16s
+Oppo A1k
+Oppo A5 (2020)
+Oppo A52
+Oppo A53 5G
+Oppo A54
+Oppo A57
+Oppo A5s
+Oppo A71
+Oppo A72 5G
+Oppo A73
+Oppo A73 5G
+Oppo A74
+Oppo A74 5G
+Oppo A9 (2020)
+Oppo A93 5G
+Oppo A93s 5G
+Oppo A95
+Oppo F11
+Oppo F11 Pro
+Oppo F19
+Oppo F19s
+Oppo F7
+Oppo K3
+Oppo Reno
+Oppo Reno 10X Zoom
+Oppo Reno6 Lite
+
+Uncovered models (no battery code found in listings checked):
+Oppo Reno 5G
+Oppo Reno Z
+Oppo Reno2
+Oppo Reno2 Z
+Oppo Reno2 F
+Oppo Reno3
+Oppo Reno3 Pro
+Oppo Reno3 5G
+Oppo Reno3 Pro 5G
+Oppo Reno3 A
+Oppo Reno3 Youth
+Oppo Reno4
+Oppo Reno4 Pro
+Oppo Reno4 5G
+Oppo Reno4 Pro 5G
+Oppo Reno4 SE
+Oppo Reno4 Z 5G
+Oppo Reno4 F
+Oppo Reno4 Lite
+Oppo Reno Ace
+Oppo Reno5
+Oppo Reno5 5G
+Oppo Reno5 Pro 5G
+Oppo Reno5 F
+Oppo Reno5 Z
+Oppo Reno5 Lite
+Oppo Reno5 A 5G
+Oppo Reno6
+Oppo Reno6 5G
+Oppo Reno6 Z 5G
+Oppo Reno6 Pro 5G
+Oppo Reno6 Pro+ 5G
+Oppo Reno7 5G
+Oppo Reno7 4G
+Oppo Reno7 Pro 5G
+Oppo Reno7 Z 5G
+Oppo Reno7 Lite 5G
+Oppo Reno7 SE 5G
+Oppo Reno8
+Oppo Reno8 Pro
+Oppo Reno8 Pro+
+Oppo Reno8 4G
+Oppo Reno8 T
+Oppo Reno8 T 5G
+Oppo Reno8 Z 5G
+Oppo Reno8 Lite
+Oppo Reno9
+Oppo Reno10
+Oppo Reno10 5G
+Oppo Reno10 Pro 5G
+Oppo Reno11 5G
+Oppo Reno11 Pro 5G
+Oppo Reno11 F 5G
+Oppo Reno12
+Oppo Reno12 Pro
+Oppo Reno12 F
+Oppo Reno12 F 4G
+Oppo Reno13
+Oppo Reno13 Pro
+Oppo Reno13 F
+Oppo F1
+Oppo F1s
+Oppo F1 Plus
+Oppo F3
+Oppo F3 Plus
+Oppo F5
+Oppo F5 Youth
+Oppo F5 Pro
+Oppo F7 Youth
+Oppo F9
+Oppo F9 Pro
+Oppo F15
+Oppo F17
+Oppo F17 Pro
+Oppo F19 Pro
+Oppo F19 Pro+
+Oppo F21 Pro
+Oppo F21 Pro 5G
+Oppo F21s Pro 5G
+Oppo F23
+Oppo F23 Pro
+Oppo F25 Pro 5G
+Oppo F27 5G
+Oppo F27 Pro+ 5G
+Oppo F29
+Oppo F29 Pro
+Oppo F31 Pro+
+Oppo A1
+Oppo A1 5G
+Oppo A1 Pro
+Oppo A1 Energy
+Oppo A2
+Oppo A2 Pro
+Oppo A2m
+Oppo A3 (2018)
+Oppo A3
+Oppo A3 5G
+Oppo A3 Pro
+Oppo A3i
+Oppo A3s
+Oppo A3x
+Oppo A5
+Oppo A5 (2025)
+Oppo A5 Pro
+Oppo A5 Pro 5G
+Oppo A5x
+Oppo A5i
+Oppo A5i Pro
+Oppo A6 GT
+Oppo A7
+Oppo A7N
+Oppo A7x
+Oppo A8
+Oppo A9
+Oppo A9X
+Oppo A11N
+Oppo A11K
+Oppo A12
+Oppo A15
+Oppo A15s
+Oppo A16k
+Oppo A16e
+Oppo A17
+Oppo A17k
+Oppo A18
+Oppo A31
+Oppo A33 (2016)
+Oppo A33 (2020)
+Oppo A35
+Oppo A36
+Oppo A37
+Oppo A38
+Oppo A39
+Oppo A53 (2016)
+Oppo A53 (2020)
+Oppo A53s
+Oppo A53s 5G
+Oppo A54s
+Oppo A55
+Oppo A55 5G
+Oppo A55s 5G
+Oppo A56
+Oppo A57 (2017)
+Oppo A57 5G
+Oppo A57s
+Oppo A58
+Oppo A58 5G
+Oppo A59 (2016)
+Oppo A59 5G
+Oppo A60
+Oppo A72
+Oppo A76
+Oppo A77 (2017)
+Oppo A77 (2022)
+Oppo A77 5G
+Oppo A77s
+Oppo A78
+Oppo A78 5G
+Oppo A79 (2017)
+Oppo A79 5G
+Oppo A80 5G
+Oppo A83
+Oppo A91
+Oppo A92
+Oppo A92s 5G
+Oppo A93
+Oppo A94
+Oppo A94 5G
+Oppo A95 5G
+Oppo A96
+Oppo A97 5G
+Oppo A98
+Oppo K1
+Oppo K5
+Oppo K7 5G
+Oppo K7x
+Oppo K9
+Oppo K9s
+Oppo K9 Pro
+Oppo K10
+Oppo K10 5G
+Oppo K10 Pro
+Oppo K10x
+Oppo K11
+Oppo K11x
+Oppo K12
+Oppo K12 Plus
+Oppo K12x
+Oppo K12x 5G
+Oppo Find X
+Oppo Find X2
+Oppo Find X2 Pro
+Oppo Find X2 Lite
+Oppo Find X2 Neo
+Oppo Find X3
+Oppo Find X3 Pro
+Oppo Find X3 Neo
+Oppo Find X5
+Oppo Find X5 Pro
+Oppo Find X6
+Oppo Find X6 Pro
+Oppo Find X7
+Oppo Find X7 Ultra
+Oppo Find X8
+Oppo Find X8 Ultra
+Oppo Find N
+Oppo Find N2
+Oppo Find N2 Flip
+Oppo Find N3
+Oppo Find N3 Flip
+Oppo Find N5
+Oppo R7s Plus
+Oppo R7f
+Oppo R9
+Oppo R9s
+Oppo R9s Plus
+Oppo R9 Plus
+Oppo R11
+Oppo R11s
+Oppo R15
+Oppo R15 Neo
+Oppo R15x
+Oppo R17
+Oppo R17 Pro
+Oppo RX17 Pro
+Oppo Mirror 5
+Oppo Mirror 5s
+Oppo Neo 7
+Oppo Pad Air
+Oppo Pad Neo
+Oppo Pad Air2
+
+Seller-listed compatible names not in master:
+  BLP709: A9 (2019), A9s
+  BLP803: A53, A32, A33

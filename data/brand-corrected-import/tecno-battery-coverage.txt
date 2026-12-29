@@ -1,0 +1,229 @@
+Tecno batteries programme coverage (Dec 2026)
+Battery products: 25 (priced: 5)
+Master models covered: 83/211
+
+Covered models:
+Camon 11
+Camon 11S
+Camon 12
+Camon 12 Air
+Camon 12 Pro
+Camon 15
+Camon 15 Air
+Camon 16
+Camon 16 Pro
+Camon 16 SE
+Camon 17
+Camon 17 Pro
+Camon 17P
+Camon 18
+Camon 18P
+Camon 18T
+Camon 19 Neo
+Camon 19 Pro
+Camon 20
+Camon 20 Pro
+Camon 30
+Camon CX Air
+Camon i2
+Camon iSky 3
+Phantom 8
+Phantom 9
+Pop 2 Plus
+Pop 3 Plus
+Pop 4
+Pop 4 Pro
+Pop 5
+Pop 5 LTE
+Pop 7
+Pop 7 Pro
+Pop 8
+Pouvoir 1
+Pouvoir 2
+Pouvoir 2 Air
+Pouvoir 2 Pro
+Pouvoir 3
+Pouvoir 3 Air
+Pouvoir 3 Plus
+Pouvoir 4
+Pouvoir 4 Pro
+Pova 5
+Pova 6 Neo
+Spark
+Spark 10
+Spark 10 Pro
+Spark 10C
+Spark 2
+Spark 20
+Spark 20 Pro
+Spark 20 Pro+
+Spark 20C
+Spark 3
+Spark 3 Pro
+Spark 30
+Spark 30 Pro
+Spark 30C
+Spark 4
+Spark 4 Lite
+Spark 5
+Spark 5 Pro
+Spark 6
+Spark 6 Air
+Spark 6 Go
+Spark 7
+Spark 7 Go
+Spark 7T
+Spark 8 Pro
+Spark 8C
+Spark 8P
+Spark 8T
+Spark 9
+Spark 9 Pro
+Spark 9T
+Spark Go
+Spark Go 2022
+Spark Go 2023
+Spark Go 2024
+Spark Power 2
+Spark Pro
+
+Uncovered models (no battery code found in listings checked):
+Spark 4 Air
+Spark 5 Air
+Spark 7 Pro
+Spark 7P
+Spark 8
+Spark 8 Plus
+Spark 10 5G
+Spark 20 Pro 5G
+Spark 30 5G
+Spark 30C 5G
+Spark 40
+Spark 40C
+Spark 40 Pro
+Spark 40 Pro+
+Spark 40 5G
+Spark 40 Plus
+Spark 50
+Spark 50 4G
+Spark 50 Pro
+Spark Power
+Spark Power 2 Air
+Spark Go Plus
+Spark Go 2021
+Spark Go 1
+Spark Go 1S
+Spark Go 2
+Spark Go 3
+Spark Go 3 Pro
+Pop 1
+Pop 2
+Pop 2F
+Pop 2 Pro
+Pop 4 Air
+Pop 4 Lite
+Pop 4 LTE
+Pop 5 Go
+Pop 5 Pro
+Pop 6
+Pop 6 Go
+Pop 6 Pro
+Pop 9
+Pop 9 5G
+Pop 10
+Pop 10 Pro
+Pop 10C
+Camon C5
+Camon C7
+Camon CX
+Camon i
+Camon iAce
+Camon iAce 2X
+Camon iSky
+Camon iClick
+Camon iClick2
+Camon X
+Camon X Pro
+Camon 11 Pro
+Camon 15 Pro
+Camon 15 Premier
+Camon 16 Premier
+Camon 16S
+Camon 18i
+Camon 18 Premier
+Camon 19
+Camon 19 Pro 5G
+Camon 20 Pro 5G
+Camon 20s Pro 5G
+Camon 20 Premier 5G
+Camon 30 5G
+Camon 30 Pro 5G
+Camon 30 Premier 5G
+Camon 30S
+Camon 30S Pro
+Camon 40
+Camon 40 Pro
+Camon 40 Pro 5G
+Camon 40 Premier 5G
+Camon 50 4G
+Camon 50 Pro 4G
+Camon 50 Pro
+Camon 50 Ultra
+Camon Air
+Camon Slim
+Pova
+Pova 2
+Pova 3
+Pova 4
+Pova 4 Pro
+Pova 5 Pro
+Pova 5G
+Pova 6
+Pova 6 Neo 5G
+Pova 6 Pro 5G
+Pova 7
+Pova 7 Neo
+Pova 7 5G
+Pova 7 Pro 5G
+Pova 7 Ultra 5G
+Pova Curve 5G
+Pova Curve 2 5G
+Pova 8
+Pova 8 Pro
+Pova Neo
+Pova Neo 2
+Pova Neo 3
+Pova Slim 5G
+Phantom 6
+Phantom 6 Plus
+Phantom X
+Phantom X2 5G
+Phantom X2 Pro 5G
+Phantom V Fold
+Phantom V Fold2
+Phantom V Flip
+Phantom V Flip2
+DroiPad 8H
+MegaPad 10
+Megapad 11
+F2
+F2 LTE
+F3
+F4
+WX4Pro
+SA3
+SA6
+SA6S
+R8S
+i7
+
+Seller-listed compatible names not in master:
+  BL-30RT: W5, W5 Lite, WX5
+  BL-30UT: i3, i3 Pro, Camon CM
+  BL-30VT: i5
+  BL-34AT: K9, K9+, Spark Plus
+  BL-34CT: Spark Youth, Camon i4
+  BL-34ET: Pop 3
+  BL-36BT: Camon i2X, Camon iAir 2 Plus
+  BL-49FT: Pop 5 Lite
+  BL-55AT: Pova Curve

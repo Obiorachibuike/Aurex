@@ -1,0 +1,15 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+BL-11DI,1200,it5081; it5082; it6130; it6131,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,MT Star related listing (feature phones)
+BL-15FI,1500,A2,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,MT Star related listing
+BL-19CI,1900,it2590; it5232,9700,PhoneXperts NG listing,https://phonexperts.ng/,PhoneXperts title: Itel IT5232 IT2590 BL-19CI 1900mAh
+BL-20HI,2050,A16 Plus; A23,9700,PhoneXperts NG listing (titled A16 Plus),https://phonexperts.ng/,"CONFLICT: PhoneXperts titles BL-20HI for A16 Plus (2000mAh); MT Star lists BL-20HI for A23 (2050mAh) - confirm cell code on handset"
+BL-20JI,2000,A21,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,MT Star related listing
+BL-24EI,2500,A23 Pro; A44 Pro; A46; it1508,,,https://mtstarindia.com/product/itel-bl-29bi-battery-for-itel-a55-a48-s15-s15-pro-3000mah/,MT Star related listing
+BL-27BI,2700,S21,,,https://mtstarindia.com/product/itel-bl-29bi-battery-for-itel-a55-a48-s15-s15-pro-3000mah/,MT Star related listing
+BL-29BI,3000,A48; A55; S15; S15 Pro; S33,,,https://mtstarindia.com/product/itel-bl-29bi-battery-for-itel-a55-a48-s15-s15-pro-3000mah/,MT Star listing + Combo Universal (adds S33)
+BL-29CI,3020,A36,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,MT Star related listing
+BL-38CI,4000,A27; A49; A58; A58 Pro,,,https://mtstarindia.com/product/itel-bl-38ci-battery-for-itel-a58-a58-pro-a27-a49-4000mah/,MT Star listing; also listed for Nokia C12 (cross-brand fit)
+BL-39LI,4000,A56; A56 Pro; P36; S16 Pro; Vision 1; Vision 1 Pro; Vision 2,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,"MT Star (Vision 1/A56) + Combo Universal (Vision 2/A56 Pro/Vision 1 Pro/S16 Pro) + Daraz (adds P36 - CONFLICT: P36 also under BL-58HI). Same fit as Tecno BL-39LT (see Tecno programme)"
+BL-49CI,5000,P11; P12; P41,,,https://mtstarindia.com/product/itel-bl-39li-battery-for-itel-vision-1-a56-4000mah/,MT Star related listing + Combo Universal (P11/P12/Power Pro P41)
+BL-49NI,5000,A60; A60S; A70; A80,,,https://combouniversal.com/infinix-tecno-itel-universal-battery-list/,"Combo Universal list groups BL-49NI/BL-49FT (4900-5000mAh) and BL-39LI (3900-4000mAh, 'Try OK') for A60/A60S/A70/A80 - verify cell code on handset"
+BL-58HI,6000,P36; P37; Power 70,,,https://combouniversal.com/infinix-tecno-itel-universal-battery-list/,Combo Universal list; CONFLICT: P36 also listed under BL-39LI (Daraz)

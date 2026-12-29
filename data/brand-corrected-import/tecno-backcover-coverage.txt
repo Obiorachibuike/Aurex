@@ -1,0 +1,28 @@
+Tecno back covers programme coverage (Dec 2026) - volume wave, one row per master model
+Back Cover products: 211 (priced: 21)
+Master models covered: 211/211
+
+Priced models (NG listing found):
+  Spark 6: NGN 4000 - PhoneXperts NG listing (Red)
+  Spark 6 Go: NGN 3500 - PhoneXperts NG listing (Green)
+  Spark 8T: NGN 3900 - PhoneXperts NG listing (Green, KG6p)
+  Spark 10 Pro: NGN 12100 - PhoneXperts NG listing (Black, KI7)
+  Spark 10 5G: NGN 4000 - PhoneXperts NG listing
+  Spark 20C: NGN 4000 - PhoneXperts NG listing (Gold)
+  Spark 20 Pro: NGN 4000 - PhoneXperts NG listing
+  Spark 20 Pro+: NGN 4000 - PhoneXperts NG listing
+  Spark 30C: NGN 9900 - PhoneXperts NG listing (Green)
+  Spark Go 1: NGN 4000 - PhoneXperts NG listing (Black)
+  Pop 5 Pro: NGN 3900 - PhoneXperts NG listing (BD4j)
+  Camon 11: NGN 7900 - PhoneXperts NG listing Frosted (Black)
+  Camon 20: NGN 4000 - PhoneXperts NG listing
+  Camon 20 Pro: NGN 4000 - PhoneXperts NG listing
+  Camon 30 Pro 5G: NGN 15700 - PhoneXperts NG listing (Black)
+  Pova 5: NGN 4000 - PhoneXperts NG listing (Black, listing titled Pova 5 4G)
+  Pova 6: NGN 4200 - PhoneXperts NG listing
+  Pova 6 Pro 5G: NGN 4200 - PhoneXperts NG listing
+  Phantom X: NGN 17900 - PhoneXperts NG listing (AC8)
+  Phantom X2 5G: NGN 8000 - PhoneXperts NG listing (AD8)
+  Phantom X2 Pro 5G: NGN 12100 - PhoneXperts NG listing (AD9)
+
+Seller-listed models not in master (price entries SKIPPED, not assigned):

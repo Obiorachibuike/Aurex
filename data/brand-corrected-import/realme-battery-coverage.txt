@@ -1,0 +1,193 @@
+Realme batteries programme coverage (Dec 2026)
+Battery products: 13 (priced: 0)
+Master models covered: 56/173
+
+Covered models:
+Realme 3
+Realme 3i
+Realme 5
+Realme 5 Pro
+Realme 5i
+Realme 5s
+Realme 6
+Realme 6i
+Realme 6s
+Realme 8
+Realme 8 5G
+Realme 8i
+Realme 8s 5G
+Realme 9 Pro
+Realme 9i
+Realme C1
+Realme C11
+Realme C11 2021
+Realme C12
+Realme C15
+Realme C2
+Realme C20
+Realme C20A
+Realme C21
+Realme C21Y
+Realme C25
+Realme C25Y
+Realme C3
+Realme C30
+Realme C30s
+Realme C31
+Realme C33
+Realme C35
+Realme C3i
+Realme C53
+Realme Narzo 10
+Realme Narzo 10A
+Realme Narzo 20
+Realme Narzo 20 Pro
+Realme Narzo 20A
+Realme Narzo 30 5G
+Realme Narzo 30A
+Realme Narzo 50
+Realme Narzo 50A
+Realme Narzo 50A Prime
+Realme Narzo 50i
+Realme Q2i
+Realme Q3i 5G
+Realme U1
+Realme V13 5G
+Realme V15 5G
+Realme V3 5G
+Realme V30
+Realme X3
+Realme X3 SuperZoom
+Realme X7 Pro
+
+Uncovered models (no battery code found in listings checked):
+Realme 3 Pro
+Realme 7
+Realme 7i (2020)
+Realme 7 5G
+Realme 9
+Realme 9 5G
+Realme 9 5G Speed
+Realme 9 Pro+
+Realme 9i 5G
+Realme 10 4G
+Realme 10 5G
+Realme 10s
+Realme 10 Pro 5G
+Realme 10 Pro+ 5G
+Realme 10T 5G
+Realme 11 4G
+Realme 11 5G
+Realme 11 Pro 5G
+Realme 11 Pro+
+Realme 11x 5G
+Realme 12 4G
+Realme 12 5G
+Realme 12 Lite
+Realme 12 Pro 5G
+Realme 12+ 5G
+Realme 12x 5G
+Realme 13 4G
+Realme 13 5G
+Realme C15 Qualcomm Edition
+Realme C25s
+Realme C33 2023
+Realme C51
+Realme C51s
+Realme C55
+Realme C60
+Realme C61
+Realme C63
+Realme C63 5G
+Realme C65
+Realme C65 5G
+Realme C65s
+Realme C67 4G
+Realme C71
+Realme C75
+Realme Narzo 30
+Realme Narzo 30 Pro 5G
+Realme Narzo 50 5G
+Realme Narzo 50 Pro
+Realme Narzo 50i Prime
+Realme Narzo 60
+Realme Narzo 60 Pro
+Realme Narzo 60X
+Realme Narzo 70 Pro 5G
+Realme Narzo 70x
+Realme Narzo N53
+Realme Narzo N55
+Realme Narzo N61
+Realme Narzo N63
+Realme Narzo N65
+Realme GT 5G
+Realme GT2
+Realme GT5 5G
+Realme GT5 240W
+Realme GT5 Pro
+Realme GT8
+Realme GT Master Edition
+Realme GT Explorer Master Edition
+Realme GT Neo
+Realme GT Neo Flash
+Realme GT Neo2
+Realme GT Neo 2T
+Realme GT Neo 3T
+Realme GT Neo3
+Realme GT Neo3 150W
+Realme GT Neo 5 SE
+Realme GT Neo6 SE
+Realme GT Neo 6 5G
+Realme 1
+Realme X
+Realme X Lite
+Realme X2 Pro
+Realme X50 5G
+Realme X50M 5G
+Realme X50T
+Realme X7
+Realme X7 India
+Realme X7 Max 5G
+Realme X7 Pro Ultra
+Realme XT
+Realme Q
+Realme Q2 Pro
+Realme Q3 Pro Carnival
+Realme Q3 Pro 5G
+Realme Q3s
+Realme Q3T
+Realme Q5
+Realme Q5 Pro
+Realme Q5i
+Realme V5 5G
+Realme V11 5G
+Realme V11s 5G
+Realme V20
+Realme V23 5G
+Realme V23i
+Realme V25
+Realme V30T
+Realme V50 5G
+Realme V60
+Realme V60s
+Realme P1 5G
+Realme Note 50
+Realme Note 60
+Realme Note 60x
+Realme Note 70
+Realme Pad
+Realme Pad Mini
+Realme Pad X
+
+Seller-listed compatible names not in master:
+  BLP695: Realme 2 Pro
+  BLP729: Realme 5C, Realme 10s 5G, Realme C11 (2020), Realme Narzo 60 5G, Realme V3
+  BLP741: Realme X2
+  BLP757: Realme 6 Pro
+  BLP771: Realme C17
+  BLP793: Realme C13
+  BLP799: Realme 7 Pro, Realme Q2 Pro 5G, Realme X3 Pro, Realme X7 5G, Realme X7 Pro 5G
+  BLP803: Realme 7i, Realme C17, Realme Q3 5G
+  BLP837: Realme 8 Pro
+  BLP877: Realme V20 5G
+  BLP957: Realme 10

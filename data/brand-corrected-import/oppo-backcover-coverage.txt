@@ -1,0 +1,29 @@
+OPPO back covers programme coverage (Dec 2026) - volume wave, one row per master model
+Back Cover products: 261 (priced: 20)
+Master models covered: 261/261
+
+Priced models (NG listing found):
+  Oppo Reno: NGN 4600 - PhoneXperts NG listing
+  Oppo Reno2: NGN 4600 - PhoneXperts NG listing
+  Oppo Reno3 Pro 5G: NGN 4500 - PhoneXperts NG listing (Blue, shared Reno3 Pro 5G / Find X2 Neo listing)
+  Oppo Reno5: NGN 17800 - PhoneXperts NG listing (Orange, CPH2159, listing titled Reno5 4G)
+  Oppo Reno5 Pro 5G: NGN 15500 - PhoneXperts NG listing
+  Oppo Reno8 T 5G: NGN 8400 - PhoneXperts NG listing (Black)
+  Oppo F11: NGN 5300 - PhoneXperts NG listing (shared A9/F11 listing)
+  Oppo A1k: NGN 6800 - PhoneXperts NG listing (Red, CPH1923)
+  Oppo A3s: NGN 5400 - PhoneXperts NG listing (shared A5/A3s listing)
+  Oppo A5: NGN 5400 - PhoneXperts NG listing (shared A5/A3s listing)
+  Oppo A9: NGN 5300 - PhoneXperts NG listing (shared A9/F11 listing)
+  Oppo A11: NGN 5400 - PhoneXperts NG listing (Blue)
+  Oppo A52: NGN 3800 - PhoneXperts NG listing (White, shared A52/A92 listing)
+  Oppo A58: NGN 10200 - PhoneXperts NG listing with Middle Frame (Blue)
+  Oppo A77 5G: NGN 8200 - PhoneXperts NG listing with Camera Lens Cover (Black, shared A77 5G/A77s listing)
+  Oppo A77s: NGN 8200 - PhoneXperts NG listing with Camera Lens Cover (Black, shared A77 5G/A77s listing)
+  Oppo A78: NGN 10000 - PhoneXperts NG listing with Middle Frame
+  Oppo A92: NGN 3800 - PhoneXperts NG listing (White, shared A52/A92 listing)
+  Oppo K3: NGN 8100 - PhoneXperts NG listing (Blue)
+  Oppo Find X2 Neo: NGN 4500 - PhoneXperts NG listing (Blue, shared Reno3 Pro 5G / Find X2 Neo listing)
+
+Seller-listed models not in master (price entries SKIPPED, not assigned):
+  Oppo R11 Plus: NGN 10600 - PhoneXperts NG listing (Rose Gold)
+  Oppo Reno5 K: NGN 17500 - PhoneXperts NG listing (Green, PEGM10)

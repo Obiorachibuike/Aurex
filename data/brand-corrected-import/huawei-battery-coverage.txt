@@ -1,0 +1,214 @@
+Huawei batteries programme coverage (Dec 2026)
+Battery products: 10 (priced: 0)
+Master models covered: 28/199
+
+Covered models:
+Honor 10
+Honor 10 Lite
+Honor 20 Pro
+Honor 8C
+Honor 9X Pro
+Huawei Mate 10
+Huawei Mate 10 Pro
+Huawei Mate 20
+Huawei Mate 20 Pro
+Huawei Mate 9
+Huawei P Smart
+Huawei P Smart 2019
+Huawei P10 lite
+Huawei P20
+Huawei P20 Lite
+Huawei P20 Pro
+Huawei P30
+Huawei P30 Pro
+Huawei Y6 2018
+Huawei Y6P
+Huawei Y6ii
+Huawei Y7 Pro 2018
+Huawei Y7 Pro 2019
+Huawei Y9 2018
+Huawei Y9 2019
+Huawei Y9 Prime 2019
+Huawei Y9s
+Huawei nova Y60
+
+Uncovered models (no battery code found in listings checked):
+Huawei P10
+Huawei P10 Plus
+Huawei P30 Lite
+Huawei P40
+Huawei P40 lite
+Huawei P40 Pro
+Huawei P40 Pro+
+Huawei P50
+Huawei P50 Pro
+Huawei P50e
+Huawei P60
+Huawei P60 Pro
+Huawei P60 Art
+Huawei Mate 20 Lite
+Huawei Mate 20 X
+Huawei Mate 30
+Huawei Mate 30 Pro
+Huawei Mate 40
+Huawei Mate 40 Pro
+Huawei Mate 50
+Huawei Mate 50 Pro
+Huawei Mate X
+Huawei Mate X3
+Huawei Mate Xs 2
+Huawei nova 2i
+Huawei nova 3
+Huawei nova 3e
+Huawei nova 3i
+Huawei nova 4
+Huawei nova 5 Pro
+Huawei nova 5T
+Huawei nova 6
+Huawei nova 7
+Huawei nova 7 SE 5G Youth
+Huawei nova 8 SE 5G
+Huawei nova 8i
+Huawei nova 9
+Huawei nova 9 SE
+Huawei nova 9 Pro
+Huawei nova 10
+Huawei nova 10 Pro
+Huawei nova 10 SE
+Huawei nova 10 Youth
+Huawei nova 11
+Huawei nova 11 Pro
+Huawei nova 11 Ultra
+Huawei nova 11i
+Huawei nova 12 SE
+Huawei nova 12i
+Huawei nova Y91
+Huawei Y3 2017
+Huawei Y5 2017
+Huawei Y5 2019
+Huawei Y5 Lite
+Huawei Y5 Prime 2018
+Huawei Y6 (2015)
+Huawei Y6 2017
+Huawei Y6 2019
+Huawei Y6 Pro 2016
+Huawei Y6 Pro 2019
+Huawei Y7 Prime 2017
+Huawei Y9A
+Huawei Y Max
+Huawei Enjoy 6
+Huawei Enjoy 6S
+Huawei Enjoy 8
+Huawei Enjoy 8e
+Huawei Enjoy 9E
+Huawei Enjoy 10E
+Huawei Enjoy 20 5G
+Huawei Enjoy 20 Pro
+Huawei Enjoy 20 Plus
+Huawei Enjoy 20s
+Huawei Enjoy 60X
+Huawei Enjoy Z 5G
+Huawei GR3
+Huawei GR5 2016
+Huawei GR5 2017
+Huawei MatePad 11 (2021)
+Huawei MatePad 11.5
+Huawei MatePad T8
+Huawei MediaPad T3 10
+Huawei MediaPad T3 8
+Honor 4A
+Honor 5A
+Honor 6A
+Honor 6C Pro
+Honor 7A
+Honor 7C
+Honor 7S
+Honor 7X
+Honor 8A
+Honor 8A Prime
+Honor 8A Pro
+Honor 8 Pro
+Honor 8S
+Honor 8X
+Honor 8X Max
+Honor 9A
+Honor 9S
+Honor 30 Lite
+Honor 50
+Honor 50 Lite
+Honor 50 Pro
+Honor 50 SE
+Honor 60
+Honor 60 Pro
+Honor 60 SE 5G
+Honor 70
+Honor 90 Lite
+Honor 90 Smart
+Honor 200 Lite
+Honor Magic3
+Honor Magic3 Pro
+Honor Magic4
+Honor Magic 4 Lite 5G
+Honor Magic V 5G
+Honor Magic5 Lite
+Honor View 10
+Honor V9 Play
+Honor V Purse
+Honor V40 5G
+Honor X5
+Honor X5 Plus
+Honor X5b
+Honor X5b Plus
+Honor X6
+Honor X6a
+Honor X6b
+Honor X7
+Honor X7a
+Honor X7b
+Honor X7c
+Honor X8
+Honor X8a
+Honor X8b
+Honor X8c
+Honor X9 4G
+Honor X9 5G
+Honor X9a
+Honor X10 5G
+Honor X10 Max 5G
+Honor X20
+Honor X20 SE
+Honor X30
+Honor X30 Max
+Honor X30i
+Honor X40
+Honor X40 GT
+Honor X40i
+Honor X50i
+Honor X50i Plus
+Honor Play 3e
+Honor Play4 5G
+Honor Play 5
+Honor Play 5T Active
+Honor Play 7
+Honor Play 7T
+Honor Play 8A
+Honor Play 8T
+Honor Play 9A
+Honor Play 10
+Honor Play 20
+Honor Play 30 Plus
+Honor Play 40 5G
+Honor Play 40 Plus
+Honor Pad 7 4G LTE
+Honor Pad 8
+Honor Pad X7
+Honor Pad X8 Pro
+Honor Pad X9
+
+Seller-listed compatible names not in master:
+  HB366481ECW: P9, P9 Lite, Honor 8, Honor 8 Lite, Honor 9 Lite, Honor 5C, Y6 Prime 2018, Y7 2018, Y7 Prime 2018
+  HB396481EBC: G8, GR5, Honor 5X
+  HB406689ECW: Mate 9 Pro, Y7, Y7 2017, Y7 2019, Y7 Prime 2019
+  HB436486ECW: Honor View 20
+  HB446486ECW: P Smart Z, Nova 5i, 9X
+  HB526489EEW: Y7a, P Smart 2021, Y8P

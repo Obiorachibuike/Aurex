@@ -1,0 +1,19 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+B-F0,3900,V11; V11i; V11 Pro; Y97,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list. CONFLICTS: V11i/Y97 also under BE8; V11 also... verify cell code"
+B-F3,4030,Y1S; Y90; Y90i; Y91; Y91C; Y91i; Y93; Y93s; Y95,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,Combo Universal list
+B-G1,3700,V15; V15 Pro,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list. CONFLICTS: V15 also listed under B-G2 (PowerFix PH listing); V15 Pro also under BE8"
+B-G2,,V5 Lite; V5s; Y66; Y66i; Y67; Y67i; Y69,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list (capacity not stated). CONFLICT: V15 also listed here - see B-G1"
+B-G7,5000,Y11; Y12; Y15 (2019); Y17; Z1 Pro; U10,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list. CONFLICT: Y17 also single-listed under B-66"
+B-H3,4500,Z1X; Z5,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,Combo Universal list
+B-H9,5000,Y19; U20; U3; U3x; Y5s; Z5i,13800,PhoneXperts NG listing (via vivo U3x B-H9 4920mAh page),https://phonexperts.ng/,"BatteryOne/Mobisparehub (Y19 5000mAh) + Cameron Sino CS-BKV193SL (Y19/U3/U3x/Y5s/Z5i, 4950mAh) + Combo Universal (Y19/U20). CONFLICT: Y19 also listed under B-K1 (Combo) - confirm cell code. 4920mAh on PhoneXperts U3x page = rated capacity"
+BH0,,S1; Y7s; V17 Neo,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list (capacity not stated). CONFLICT: S1 also under B-K3"
+B-K1,,Y19,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Single-source (Combo Universal). CONFLICT: Y19 primarily evidenced under B-H9 (BatteryOne/Cameron Sino/PhoneXperts) - confirm before ordering"
+B-K3,4500,S1; S1 Pro; Y95s,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list. CONFLICT: S1 also under BH0"
+B-K6,5000,V17; V19,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,Combo Universal list
+B-S1,5000,Y21,13800,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: For vivo Y21 B-S1 5000mAh ₦13,800"
+B-S7,5000,Y01; Y02; Y15A; Y15s; Y16,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal groups B-S7/B-S8 as one fit family (listed under B-S7). CONFLICT: Y02/Y15s/Y16 also under B-W1 - confirm cell code"
+B-W1,5000,Y02S; Y35 5G; Y56 5G; T2X 5G,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list. CONFLICT: Y02/Y15A/Y15s/Y16 also under B-S7 group - confirm cell code"
+BE8,,V11i; Y97; Y97A; V15 Pro,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Combo Universal list (capacity not stated; 'Vivo 11i' read as V11i). CONFLICTS: V11i/Y97 also under B-F0; V15 Pro also under B-G1"
+B-66,,Y17,,,https://combouniversal.com/vivo-iqoo-battery-universal-list/,"Single-source (Combo Universal). CONFLICT: Y17 primarily evidenced under B-G7 - confirm before ordering"
+BA10,5000,Y17s,14400,PhoneXperts NG listing,https://phonexperts.ng/product/for-vivo-y17s-ba10-5000mah-li-polymer-battery-replacement/,PhoneXperts listing (out of stock as listed)
+BA61,5380,Y19s,,,https://phonexperts.ng/,"PhoneXperts variant attributes: vivo Y19S 4G BA61 5380mAh (capacity as listed - verify)"

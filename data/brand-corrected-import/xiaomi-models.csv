@@ -1,0 +1,100 @@
+series,phoneModel,screenModelCode,codeStatus
+POCO,Poco C31,AngelicaIn,verified - UnlockTool codename Dec 2026
+POCO,Poco C50,Ice,verified - UnlockTool codename Dec 2026
+POCO,Poco C51,Water,verified - UnlockTool codename Dec 2026
+POCO,Poco C55,Earth,verified - UnlockTool codename Dec 2026
+POCO,Poco C61,Blue,verified - UnlockTool codename Dec 2026
+POCO,Poco C65,Gale,verified - UnlockTool codename Dec 2026
+POCO,POCO C71,Serenity,verified - UnlockTool codename Dec 2026
+POCO,Poco C75,Lake,verified - UnlockTool codename Dec 2026
+POCO,Poco F2 Pro,Lmi,verified - UnlockTool codename Dec 2026
+POCO,Poco F3,Alioth,verified - UnlockTool codename Dec 2026
+POCO,Poco F3 GT,Ares,verified - UnlockTool codename Dec 2026
+POCO,Poco F3 Pro,Haydn,verified - UnlockTool codename Dec 2026
+POCO,Poco F4,Munch,verified - UnlockTool codename Dec 2026
+POCO,POCO F6 Pro,Vermeer,verified - UnlockTool codename Dec 2026
+POCO,POCO F8 Pro,Annibale,verified - UnlockTool codename Dec 2026
+POCO,Poco M2,Shiva,verified - UnlockTool codename Dec 2026
+POCO,Poco M2 Pro,Gram,verified - UnlockTool codename Dec 2026
+POCO,Poco M3,Citrus,verified - UnlockTool codename Dec 2026
+POCO,Poco M3 Pro 5G,Camellia,verified - UnlockTool codename Dec 2026
+POCO,Poco M4 5G,Light,verified - UnlockTool codename Dec 2026
+POCO,Poco M4 Pro 5G,Evergreen,verified - UnlockTool codename Dec 2026
+POCO,Poco M6,Moon,verified - UnlockTool codename Dec 2026
+POCO,Poco M7 4G,Creek,verified - UnlockTool codename Dec 2026
+POCO,Poco X3 GT,Chopin,verified - UnlockTool codename Dec 2026
+POCO,Poco X3 NFC,Surya,verified - UnlockTool codename Dec 2026
+POCO,Poco X5 Pro 5G,Redwood,verified - UnlockTool codename Dec 2026
+POCO,PocoPhone C3,Angelica,verified - UnlockTool codename Dec 2026
+POCO,PocoPhone F1,Beryllium,verified - UnlockTool codename Dec 2026
+POCO,Xiaomi Poco X3,Surya,verified - UnlockTool codename Surya (Poco X3 NFC listed); import-seen model Dec 2026
+Xiaomi numbered,Xiaomi 11 Lite 5G NE,Lisa,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 11T,Amber,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 11T 5G,Amber,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 11T Pro,Vili,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 12 Lite,Taoyao,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 12T,Plato,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 12X,Psyche,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 13,Fuxi,verified - UnlockTool codename Dec 2026 (name-core dedup restored manually)
+Xiaomi numbered,Xiaomi 13 Pro,Nuwa,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 13 Ultra,Ishtar,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 15,Dada,verified - UnlockTool codename Dec 2026 (name-core dedup restored manually)
+Xiaomi numbered,Xiaomi 15 Pro,Haotian,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi 15 Ultra,Xuanyuan,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Civi,Mona,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 10 5G,Umi,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 10S,Thyme,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 10T Pro 5G,Apollo,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11,Venus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11 Pro,Star,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11 Ultra,Star,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11i,Haydn,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11i 5G,Pissarro,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 11X,Alioth,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 3,Cancro,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 4,Cancro,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 4C,Libra,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 4i,Ferrari,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 4S,Aqua,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 5,Gemini,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 5s,Capricorn,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 5S plus,Natrium,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 5X,Tiffany,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 6,Sagit,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 6X,Wayne,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 8,Dipper,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 8 EE (Explorer),Ursa,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 8 Lite,Platina,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 8 Pro,Equuleus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 8 SE,Sirius,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 9,Cepheus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 9 Explorer,Cepheus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 9 Lite,Pyxis,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi 9T Pro,Raphael,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi A1,Tissot,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi A2,Jasmine,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi A2 Lite,Daisy,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi A3,Laurel_sprout,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi CC9,Pyxis,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi CC9 Meitu Edition,Vela,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi CC9e,Laurus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Max,Hydrogen,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Max 2,Oxygen,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Max 3,Nitrogen,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Max Pro,Helium,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Max Pro (Prime),Prime,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Mix,Lithium,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Mix 2,Chiron,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Mix 2s,Polaris,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Mix 3,Perseus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Mix Fold,Cetus,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Note,Virgo,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Note 2,Scorpio,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Note 3,Jason,verified - UnlockTool codename Dec 2026
+Xiaomi Mi,Xiaomi Mi Note Pro,Leo,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi Mix Flip 2,Bixi,verified - UnlockTool codename Dec 2026
+Xiaomi numbered,Xiaomi Mix Fold 3,Babylon,verified - UnlockTool codename Dec 2026
+Xiaomi Pad,Xiaomi Mi Pad 4,Clover,verified - UnlockTool codename Dec 2026
+Xiaomi Pad,Xiaomi Pad 6,Pipa,verified - UnlockTool codename Dec 2026
+Xiaomi Pad,Xiaomi Pad 6S Pro 12.4,Sheng,verified - UnlockTool codename Dec 2026
+Xiaomi Pad,Xiaomi Pad 8 Pro,Piano,verified - UnlockTool codename Dec 2026

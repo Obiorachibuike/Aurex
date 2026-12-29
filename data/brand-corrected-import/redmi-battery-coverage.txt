@@ -1,0 +1,191 @@
+Redmi batteries programme coverage (Dec 2026)
+Battery products: 14 (priced: 11)
+Master models covered: 30/176
+
+Covered models:
+Redmi 10A
+Redmi 12
+Redmi 12C
+Redmi 13C 5G
+Redmi 5A
+Redmi 7
+Redmi 9
+Redmi 9 Power
+Redmi 9 Prime
+Redmi 9A
+Redmi 9AT
+Redmi 9C
+Redmi 9C NFC
+Redmi 9T
+Redmi Go
+Redmi Note 10
+Redmi Note 10 Pro
+Redmi Note 10 Pro Max
+Redmi Note 10S
+Redmi Note 13 5G
+Redmi Note 6 Pro
+Redmi Note 7
+Redmi Note 7 Pro
+Redmi Note 8
+Redmi Note 8T
+Redmi Note 9
+Redmi Note 9 4G
+Redmi Note 9 Pro
+Redmi Note 9 Pro Max
+Redmi Note 9S
+
+Uncovered models (no battery code found in listings checked):
+Redmi Note 1S
+Redmi Note 3
+Redmi Note 3 Pro
+Redmi Note 4
+Redmi Note 4X
+Redmi Note 4 (MTK)
+Redmi Note 3 (MTK)
+Redmi Note 5A
+Redmi Note 5A Prime
+Redmi Note 5
+Redmi Note 5 Pro
+Redmi Note 7S
+Redmi Note 8 Pro
+Redmi Note 8 (2021)
+Redmi Note 9 5G
+Redmi Note 9T
+Redmi Note 9T 5G
+Redmi Note 10 Pro 5G
+Redmi Note 10 5G
+Redmi Note 10T 5G
+Redmi Note 11
+Redmi Note 11 NFC
+Redmi Note 11S
+Redmi Note 11S 5G
+Redmi Note 11 Pro 4G
+Redmi Note 11 Pro 5G
+Redmi Note 11 Pro+
+Redmi Note 11 Pro (China)
+Redmi Note 11E
+Redmi Note 11E Pro
+Redmi Note 11R
+Redmi Note 11T 5G
+Redmi Note 11T Pro
+Redmi Note 11T Pro+
+Redmi Note 12
+Redmi Note 12S
+Redmi Note 12 Pro 4G
+Redmi Note 12 Pro 5G
+Redmi Note 12 Pro+
+Redmi Note 12 Pro Speed
+Redmi Note 12 Discovery
+Redmi Note 12R
+Redmi Note 12T
+Redmi Note 13
+Redmi Note 13 Pro
+Redmi Note 13 Pro 5G
+Redmi Note 13 Pro+
+Redmi Note 13R Pro
+Redmi Note 14
+Redmi Note 14 5G
+Redmi Note 14S
+Redmi Note 14 Pro
+Redmi Note 14 Pro 5G
+Redmi Note 14 Pro+
+Redmi Note 15
+Redmi Note 15 Pro
+Redmi Note 15 Pro+
+Redmi 3
+Redmi 3S
+Redmi 3X
+Redmi 4
+Redmi 4A
+Redmi 4X
+Redmi 4 Prime
+Redmi 5
+Redmi 5 Plus
+Redmi 6
+Redmi 6A
+Redmi 6 Pro
+Redmi 7A
+Redmi 8
+Redmi 8A
+Redmi 8A Pro
+Redmi 9i
+Redmi 10
+Redmi 10 Prime
+Redmi 10 Power
+Redmi 10C
+Redmi 10X 4G
+Redmi 10X 5G
+Redmi 10X Pro 5G
+Redmi 10 5G
+Redmi 11 Prime
+Redmi 11 Prime 5G
+Redmi 12 5G
+Redmi 13
+Redmi 13 5G
+Redmi 13C
+Redmi 14C
+Redmi 14R 5G
+Redmi 15
+Redmi 15C
+Redmi A1
+Redmi A1+
+Redmi A2
+Redmi A2+
+Redmi A3
+Redmi A3X
+Redmi A3 Pro
+Redmi A4
+Redmi A5
+Redmi K20
+Redmi K20 Pro
+Redmi K20 Pro Premium
+Redmi K30
+Redmi K30 5G
+Redmi K30 Pro
+Redmi K30 Ultra
+Redmi K30S Ultra
+Redmi K30i 5G
+Redmi K40
+Redmi K40S
+Redmi K40 Pro
+Redmi K40 Pro+
+Redmi K40 Gaming
+Redmi K50
+Redmi K50 Pro
+Redmi K50 Gaming
+Redmi K50i
+Redmi K60
+Redmi K60 Pro
+Redmi K60 Ultra
+Redmi K60E
+Redmi K70
+Redmi K70 Pro
+Redmi K70 Ultra
+Redmi K70E
+Redmi K80
+Redmi K80 Pro
+Redmi K90
+Redmi K90 Pro Max
+Redmi Turbo 3
+Redmi Turbo 4
+Redmi Turbo 4 Pro
+Redmi S2
+Redmi Y1
+Redmi Y1 Lite
+Redmi Y2
+Redmi Y3
+Redmi Play
+Redmi Pad
+Redmi Pad SE
+Redmi Pad SE 4G
+Redmi Pad SE 8.7
+Redmi Pad Pro
+Redmi Pad 2
+
+Seller-listed compatible names not in master:
+  BN3A: Mi Play
+  BN53: Redmi Note 10 Lite, POCO M2 Pro
+  BN54: POCO M2
+  BN62: POCO M3
+  BN5P: Redmi Note 13 4G
+  BM5A: Redmi Note 11 Pro

@@ -1,0 +1,26 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Vivo ITEL RS4 power,AUR-PWR-000757,,Power & Volume Flex,Vivo,,240,0,5,DRAFT,,Source: Vivo ITEL RS4 power | Brand: Vivo
+Vivo ITEL S24 power,AUR-PWR-000754,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo ITEL S24 power | Brand: Vivo
+Vivo CL6 power,AUR-PWR-000758,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo CL6 power | Brand: Vivo
+Vivo CL9 power,AUR-PWR-000755,,Power & Volume Flex,Vivo,,160,0,5,DRAFT,,Source: Vivo CL9 power | Brand: Vivo
+Vivo LI7 power,AUR-PWR-000756,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo LI7 power | Brand: Vivo
+Vivo KI8 power,AUR-PWR-000779,,Power & Volume Flex,Vivo,,240,0,5,DRAFT,,Source: Vivo KI8 power | Brand: Vivo
+Vivo KL8 power,AUR-PWR-000776,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo KL8 power | Brand: Vivo
+Vivo RMI 7A power,AUR-PWR-000833,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo RMI 7A power | Brand: Vivo
+Vivo RMI NOTE11EP-5G power,AUR-PWR-000855,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo RMI NOTE11EP-5G power | Brand: Vivo
+Vivo X21(X21UD) power,AUR-PWR-000864,,Power & Volume Flex,Vivo,,230,0,5,DRAFT,,Source: Vivo X21(X21UD) power | Brand: Vivo
+Vivo X6532 power,AUR-PWR-000782,,Power & Volume Flex,Vivo,,250,0,5,DRAFT,,Source: Vivo X6532 power | Brand: Vivo
+Vivo VIVO Y02 power,AUR-PWR-000688,,Power & Volume Flex,Vivo,,190,0,5,DRAFT,,Source: Vivo VIVO Y02 power | Brand: Vivo
+Vivo VIVO Y02S power,AUR-PWR-000917,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo VIVO Y02S power | Brand: Vivo
+Vivo VIVO Y03 power,AUR-PWR-000689,,Power & Volume Flex,Vivo,,180,0,5,DRAFT,,Source: Vivo VIVO Y03 power | Brand: Vivo
+Vivo VIVO Y15S power,AUR-PWR-000893,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo VIVO Y15S power | Brand: Vivo
+Vivo VIVO Y20 power,AUR-PWR-000691,,Power & Volume Flex,Vivo,,190,0,5,DRAFT,,Source: Vivo VIVO Y20 power | Brand: Vivo
+Vivo VIVO Y21(2021) power,AUR-PWR-000692,,Power & Volume Flex,Vivo,,180,0,5,DRAFT,,Source: Vivo VIVO Y21(2021) power | Brand: Vivo
+Vivo VIVO Y3 power,AUR-PWR-000690,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo VIVO Y3 power | Brand: Vivo
+Vivo VIVO Y33S 5G power,AUR-PWR-000693,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo VIVO Y33S 5G power | Brand: Vivo
+Vivo Y51 power,AUR-PWR-000861,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo Y51 power | Brand: Vivo
+Vivo Y52S 5G power,AUR-PWR-000862,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo Y52S 5G power | Brand: Vivo
+Vivo Y53S 5G power,AUR-PWR-000863,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo Y53S 5G power | Brand: Vivo
+Vivo VIVO Y93 power,AUR-PWR-000687,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo VIVO Y93 power | Brand: Vivo
+Vivo VIVO Y95 power,AUR-PWR-000916,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo VIVO Y95 power | Brand: Vivo
+Vivo VIVO Y9S power,AUR-PWR-000895,,Power & Volume Flex,Vivo,,250,0,5,DRAFT,,Source: Vivo VIVO Y9S power | Brand: Vivo

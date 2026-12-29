@@ -53,3 +53,43 @@ describe("display money", () => {
     expect(convertDisplayToBaseMinor(2_500, ngn)).toBe(2_500);
   });
 });
+
+import { foreignCurrencyLabel, parseMinorMoney, parseNairaMoney } from "@/lib/utils";
+
+describe("naira-only price parsing (CSV imports)", () => {
+  it("accepts plain, ₦-marked and NGN-marked naira amounts", () => {
+    expect(parseNairaMoney("18500")).toBe(1_850_000);
+    expect(parseNairaMoney("₦18,500")).toBe(1_850_000);
+    expect(parseNairaMoney("NGN 12,000.50")).toBe(1_200_050);
+    expect(parseNairaMoney("9000 naira")).toBe(900_000);
+    expect(parseNairaMoney(" 42,500 ")).toBe(4_250_000);
+  });
+
+  it("rejects foreign-currency amounts whatever the notation", () => {
+    expect(parseNairaMoney("$120")).toBeNull();
+    expect(parseNairaMoney("USD 5000")).toBeNull();
+    expect(parseNairaMoney("£45")).toBeNull();
+    expect(parseNairaMoney("EUR 100")).toBeNull();
+    expect(parseNairaMoney("GH₵300")).toBeNull();
+    expect(foreignCurrencyLabel("$120")).toBe("USD ($)");
+    expect(foreignCurrencyLabel("USD 5000")).toBe("USD ($)");
+    expect(foreignCurrencyLabel("£45")).toContain("GBP");
+    expect(foreignCurrencyLabel("NGN 5000")).toBeNull();
+    expect(foreignCurrencyLabel("₦5,000")).toBeNull();
+  });
+
+  it("rejects malformed amounts instead of guessing", () => {
+    expect(parseNairaMoney("")).toBeNull();
+    expect(parseNairaMoney("abc")).toBeNull();
+    expect(parseNairaMoney("-500")).toBeNull();
+    expect(parseNairaMoney("12.345")).toBeNull();
+    expect(parseNairaMoney(null)).toBeNull();
+  });
+
+  it("reads *_minor columns as kobo, still naira-only", () => {
+    expect(parseMinorMoney("50000")).toBe(50_000);
+    expect(parseMinorMoney("NGN 50000")).toBe(50_000);
+    expect(parseMinorMoney("$500")).toBeNull();
+    expect(parseMinorMoney("500.5")).toBeNull();
+  });
+});

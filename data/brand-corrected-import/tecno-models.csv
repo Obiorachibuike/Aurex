@@ -1,0 +1,212 @@
+series,phoneModel,screenModelCode,codeStatus
+Spark,Spark,K7,verified - UnlockTool
+Spark,Spark Pro,K8,verified - UnlockTool + DFTPro
+Spark,Spark 2,,unverified - no code found
+Spark,Spark 3,KB7,verified - UnlockTool + Crown
+Spark,Spark 3 Pro,KB8,verified - UnlockTool
+Spark,Spark 4,KC2,verified - UnlockTool (KC2/KC2J); KC8S also listed as Spark 4 variant but attributed to Spark 4 Lite by GadgetWorld/Crown
+Spark,Spark 4 Lite,KC8S,conflict - GadgetWorld + Crown chipset list KC8S; UnlockTool lists BB4k (BB4 = Pop 3 Plus per Crown)
+Spark,Spark 4 Air,KC6,verified - UnlockTool + Crown
+Spark,Spark 5,KD6,conflict - UnlockTool lists only Spark 5 Air (KD6/KD6A); Crown combo list gives Spark 5 = KD6 and Spark 5 Air = KD6A
+Spark,Spark 5 Air,KD6A,verified - UnlockTool + Crown
+Spark,Spark 5 Pro,KD7H,verified - UnlockTool (KD7H/KD7S) + DFTPro; Crown combo list shifts this to Spark 5
+Spark,Spark 6,KE7,verified - UnlockTool
+Spark,Spark 6 Air,KE6,verified - UnlockTool + Crown
+Spark,Spark 6 Go,KE5,verified - UnlockTool
+Spark,Spark 7,KF6,verified - UnlockTool + Crown
+Spark,Spark 7T,KF6p,verified - UnlockTool + GadgetWorld listing
+Spark,Spark 7 Pro,KF8,verified - UnlockTool
+Spark,Spark 7P,KF7j,single-source - UnlockTool
+Spark,Spark 7 Go,KF6m,single-source - UnlockTool
+Spark,Spark 8,KG6,verified - UnlockTool + Crown
+Spark,Spark 8C,KG5K,verified - UnlockTool + PhoneXperts/GadgetWorld listings
+Spark,Spark 8P,KG7,verified - Crown combo + DFTPro chipset list (KG7/KG7N/KG7H); UnlockTool Spark 8T = KG6p
+Spark,Spark 8 Pro,KG8,verified - UnlockTool + PhoneXperts listing
+Spark,Spark 8T,KG6p,verified - UnlockTool + Crown combo
+Spark,Spark 8 Plus,,unverified - no code found (Jiji sellers list the screen)
+Spark,Spark 9,KG5p,verified - UnlockTool + Crown
+Spark,Spark 9T,KH6,verified - UnlockTool + Crown
+Spark,Spark 9 Pro,KH7,verified - GSMArena Models field (KH7/KH7n) + Crown + DFTPro
+Spark,Spark 10,KI5Q,verified - APEX + UnlockTool
+Spark,Spark 10C,KI5K,verified - APEX + UnlockTool; Fenix lists KL5K/KL5M (conflict - confirm variant)
+Spark,Spark 10 Pro,KI7,verified - APEX + UnlockTool
+Spark,Spark 10 5G,KI8,verified - APEX + UnlockTool
+Spark,Spark 20,KJ5,verified - APEX + UnlockTool
+Spark,Spark 20C,BG7,verified - APEX + UnlockTool (B-code marketed as Spark 20C)
+Spark,Spark 20 Pro,KJ6,verified - APEX + UnlockTool
+Spark,Spark 20 Pro+,KJ7,verified - APEX + UnlockTool
+Spark,Spark 20 Pro 5G,KJ8,verified - APEX
+Spark,Spark 30,KL6,verified - APEX + UnlockTool
+Spark,Spark 30C,KL5,verified - APEX + UnlockTool
+Spark,Spark 30 Pro,KL7,verified - APEX + UnlockTool
+Spark,Spark 30 5G,KL8,verified - APEX + UnlockTool
+Spark,Spark 30C 5G,KL8H,verified - APEX (also sold as Pop 9 5G)
+Spark,Spark 40,KM5,verified - APEX + UnlockTool + TUV cert
+Spark,Spark 40C,KM4K,verified - APEX (KM4K; TUV also KM4N); rebranded as Pop 10 Pro
+Spark,Spark 40 Pro,KM6,verified - APEX + TUV cert + Jiji listings
+Spark,Spark 40 Pro+,KM7,verified - APEX + UnlockTool + TUV cert
+Spark,Spark 40 5G,KM8N,single-source - APEX
+Spark,Spark 40 Plus,KM5S,single-source - APEX lists KM5S as Spark 40 / Spark 40 Plus
+Spark,Spark 50,,unverified - no code found
+Spark,Spark 50 4G,,unverified - no code found
+Spark,Spark 50 Pro,KO5,single-source - Rounded spare-parts index
+Spark,Spark Power,,unverified - UnlockTool lists it without a code
+Spark,Spark Power 2,LC8,verified - UnlockTool + Jiji LC8 listings; Crown lists Pouvoir 4 Pro as LC8 (conflict)
+Spark,Spark Power 2 Air,,unverified - UnlockTool lists it without a code
+Spark Go,Spark Go,KC1,verified - UnlockTool + Crown (KC1H)
+Spark Go,Spark Go Plus,,unverified - UnlockTool lists it without a code
+Spark Go,Spark Go 2021,KE5,verified - UnlockTool lists Spark Go 2020/2021 as KE5 (same platform as Spark 6 Go)
+Spark Go,Spark Go 2022,KG5,verified - UnlockTool + PhoneXperts listing
+Spark Go,Spark Go 2023,BF7,single-source - UnlockTool
+Spark Go,Spark Go 2024,BG6,verified - UnlockTool + APEX
+Spark Go,Spark Go 1,KL4,verified - UnlockTool + APEX (same hardware sold as Pop 9)
+Spark Go,Spark Go 1S,KL4H,single-source - UnlockTool
+Spark Go,Spark Go 2,KM4,verified - UnlockTool + APEX + Fenix (same hardware sold as Pop 10)
+Spark Go,Spark Go 3,KN3,verified - UnlockTool + Fenix + Rounded
+Spark Go,Spark Go 3 Pro,,unverified - no code found
+Pop,Pop 1,,unverified - no code found
+Pop,Pop 2,B1,verified - UnlockTool (B1-F8018BC)
+Pop,Pop 2F,B1F,verified - UnlockTool
+Pop,Pop 2 Pro,B2,single-source - UnlockTool (B2-F8017DE)
+Pop,Pop 2 Plus,,unverified - no code found
+Pop,Pop 3 Plus,BB4,single-source - Crown chipset list
+Pop,Pop 4,BC2C,verified - UnlockTool
+Pop,Pop 4 Air,BC1,verified - UnlockTool
+Pop,Pop 4 Lite,,unverified - no code found
+Pop,Pop 4 Pro,,unverified - no code found
+Pop,Pop 4 LTE,BC1S,verified - UnlockTool + Crown chipset list
+Pop,Pop 5,BD2P,verified - UnlockTool + GadgetWorld listing
+Pop,Pop 5 Go,BD1,verified - UnlockTool; GadgetWorld Pop 5 listing also covers BD1
+Pop,Pop 5 LTE,BD4,verified - UnlockTool + PhoneXperts listing
+Pop,Pop 5 Pro,BD4J,verified - UnlockTool + PhoneXperts listing
+Pop,Pop 6,BE7,verified - PhoneXperts listing + Crown chipset list
+Pop,Pop 6 Go,,unverified - no code found
+Pop,Pop 6 Pro,BE8,verified - Crown combo + chipset lists (BE8/BE8i)
+Pop,Pop 7,BF6,verified - UnlockTool + APEX
+Pop,Pop 7 Pro,BF7H,verified - UnlockTool + APEX
+Pop,Pop 8,BG6H,verified - APEX (BG6I/BG6H); shares BG6 platform with Spark Go 2024
+Pop,Pop 9,KL4,verified - UnlockTool + APEX (same hardware as Spark Go 1)
+Pop,Pop 9 5G,KL8H,verified - APEX (same hardware as Spark 30C 5G)
+Pop,Pop 10,KM4,verified - APEX + Fenix + Jiji listings (same hardware as Spark Go 2)
+Pop,Pop 10 Pro,KM4K,single-source - TUV via xpertpick (rebranded Spark 40C)
+Pop,Pop 10C,BG6M,single-source - PhoneTech; Fenix attributes BG6M to Spark Go 2024 (conflict)
+Camon,Camon C5,C5,single-source - UnlockTool (C5-H351)
+Camon,Camon C7,C7,single-source - UnlockTool (C7-H355A)
+Camon,Camon CX,CX,single-source - UnlockTool
+Camon,Camon CX Air,,unverified - UnlockTool lists it without a code
+Camon,Camon i,IN5,single-source - UnlockTool lists IN5 (assumed Camon i - confirm)
+Camon,Camon iAce,IN1,single-source - Crown chipset list
+Camon,Camon iAce 2X,,unverified - UnlockTool lists it without a code
+Camon,Camon iSky,IN2,single-source - Crown chipset list; UnlockTool codename H391
+Camon,Camon iSky 3,,unverified - no code found
+Camon,Camon iClick,,unverified - UnlockTool lists it without a code
+Camon,Camon iClick2,ID6,single-source - UnlockTool
+Camon,Camon i2,ID5,single-source - Crown chipset list
+Camon,Camon 11S,CB7,single-source - UnlockTool (also sold as Camon i4)
+Camon,Camon X,CA8,conflict - UnlockTool lists CA8/CA6/CA7 separately from Camon X/X Pro names; CA8 commonly cited for Camon X - confirm
+Camon,Camon X Pro,,unverified - no code found
+Camon,Camon 11,CF7,verified - UnlockTool + Crown chipset list
+Camon,Camon 11 Pro,CF8,single-source - UnlockTool
+Camon,Camon 12,CC7,verified - UnlockTool + GadgetWorld listing
+Camon,Camon 12 Air,KC3,verified - UnlockTool (KC3/CC6) + Crown chipset list (CC6)
+Camon,Camon 12 Pro,CC9,verified - UnlockTool
+Camon,Camon 15,CD7,verified - UnlockTool + Crown combo
+Camon,Camon 15 Air,CD6,verified - UnlockTool + Crown combo
+Camon,Camon 15 Pro,CD8,verified - UnlockTool + Jiji CD8 listings
+Camon,Camon 15 Premier,CD8J,verified - UnlockTool + Crown combo
+Camon,Camon 16,CE7,verified - UnlockTool + Crown chipset list
+Camon,Camon 16 SE,CE7J,single-source - UnlockTool
+Camon,Camon 16 Pro,CE8,verified - UnlockTool + DFTPro
+Camon,Camon 16 Premier,CE9,verified - UnlockTool
+Camon,Camon 16S,CD6J,single-source - UnlockTool
+Camon,Camon 17,CG6,verified - UnlockTool + Crown chipset list
+Camon,Camon 17P,CG7,verified - UnlockTool + Crown chipset list
+Camon,Camon 17 Pro,CG8,verified - UnlockTool + DFTPro + PhoneXperts listing
+Camon,Camon 18i,CG6,single-source - PhoneXperts lists CG6 (Camon 17 code reused for 18i - confirm)
+Camon,Camon 18,CH6,verified - UnlockTool + Crown chipset list
+Camon,Camon 18T,CH6T,single-source - UnlockTool
+Camon,Camon 18P,CH7,verified - UnlockTool
+Camon,Camon 18 Premier,CH9,verified - UnlockTool
+Camon,Camon 19,CI6,verified - UnlockTool + Crown combo
+Camon,Camon 19 Neo,CH6I,verified - UnlockTool + Crown chipset list
+Camon,Camon 19 Pro,CI8,single-source - Crown combo (CI8/CI8N); UnlockTool lists only Camon 19 Pro 5G (CI7N)
+Camon,Camon 19 Pro 5G,CI7N,verified - UnlockTool + Crown combo
+Camon,Camon 20,CK6,verified - APEX + UnlockTool
+Camon,Camon 20 Pro,CK7N,verified - APEX + UnlockTool (4G)
+Camon,Camon 20 Pro 5G,CK8N,verified - APEX + UnlockTool
+Camon,Camon 20s Pro 5G,CK8NB,verified - APEX + UnlockTool
+Camon,Camon 20 Premier 5G,CK9N,verified - APEX + UnlockTool
+Camon,Camon 30,CL6,verified - APEX + UnlockTool (Camon 30 4G base model)
+Camon,Camon 30 5G,CL7,verified - APEX + UnlockTool
+Camon,Camon 30 Pro 5G,CL8,verified - APEX
+Camon,Camon 30 Premier 5G,CL9,verified - APEX
+Camon,Camon 30S,CLA5,verified - APEX + UnlockTool
+Camon,Camon 30S Pro,CLA6,verified - APEX + UnlockTool
+Camon,Camon 40,CM5,verified - APEX
+Camon,Camon 40 Pro,CM6,verified - APEX (4G per Fenix)
+Camon,Camon 40 Pro 5G,CM7,verified - APEX + UnlockTool
+Camon,Camon 40 Premier 5G,CM8,verified - APEX
+Camon,Camon 50 4G,CN5,verified - Rounded + PhoneTech
+Camon,Camon 50 Pro 4G,CN5C,single-source - Rounded
+Camon,Camon 50 Pro,CN7C,conflict - Rounded lists CN7C under Camon 50 Pro; Fenix lists Camon 50 Pro as CN5C and Camon 50 Ultra as CN7C - confirm
+Camon,Camon 50 Ultra,CN7C,verified - Fenix + PhoneTech (Rounded lists CN7C under Camon 50 Pro - confirm one of the two names)
+Camon,Camon Air,CN6C,single-source - Rounded (same code as Camon Slim)
+Camon,Camon Slim,CN6C,single-source - Rounded
+Pova,Pova,LD7,verified - UnlockTool + Crown chipset list
+Pova,Pova 2,LE7,verified - UnlockTool + DFTPro
+Pova,Pova 3,LF7,single-source - Crown chipset list
+Pova,Pova 4,LG7N,verified - UnlockTool + PhoneXperts listing
+Pova,Pova 4 Pro,LG8N,verified - UnlockTool + PhoneTech
+Pova,Pova 5,LH7N,verified - UnlockTool + APEX
+Pova,Pova 5 Pro,LH8N,verified - UnlockTool + APEX
+Pova,Pova 5G,LE8,verified - PhoneXperts listing + Crown combo
+Pova,Pova 6,LI7,verified - APEX + UnlockTool
+Pova,Pova 6 Neo,LI6,verified - APEX + UnlockTool
+Pova,Pova 6 Neo 5G,KL8,verified - UnlockTool + PhoneTech (shares KL8 with Spark 30 5G)
+Pova,Pova 6 Pro 5G,LI9,verified - APEX + UnlockTool
+Pova,Pova 7,LJ6,verified - APEX + UnlockTool (4G base model; also sold as Pova 7 Neo)
+Pova,Pova 7 Neo,LJ6,single-source - Dexcom compatibility list (same code as Pova 7)
+Pova,Pova 7 5G,LJ7,verified - APEX + UnlockTool
+Pova,Pova 7 Pro 5G,LJ8,verified - APEX + UnlockTool
+Pova,Pova 7 Ultra 5G,LJ9,verified - APEX + GSMArena Models field
+Pova,Pova Curve 5G,LJ8K,verified - UnlockTool + PhoneTech
+Pova,Pova Curve 2 5G,LK7K,single-source - Fenix
+Pova,Pova 8,LK6,single-source - Rounded (Wikipedia lists Pova 8 5G)
+Pova,Pova 8 Pro,,unverified - no code found
+Pova,Pova Neo,LE6,verified - UnlockTool + PhoneXperts listing
+Pova,Pova Neo 2,LG6N,verified - UnlockTool + PhoneXperts listing
+Pova,Pova Neo 3,LH6,verified - UnlockTool + APEX
+Pova,Pova Slim 5G,KM9,verified - UnlockTool + Fenix + Jiji listings
+Phantom,Phantom 6,A6,single-source - UnlockTool (A6-H551C1-M)
+Phantom,Phantom 6 Plus,A9,single-source - UnlockTool (A9-H971A-M)
+Phantom,Phantom 8,AX8,verified - UnlockTool (AX8 entry is the Phantom 8 - MT6757)
+Phantom,Phantom 9,AB7,verified - UnlockTool + PhoneXperts listing
+Phantom,Phantom X,AC8,verified - UnlockTool
+Phantom,Phantom X2 5G,AD8,verified - UnlockTool
+Phantom,Phantom X2 Pro 5G,AD9,verified - UnlockTool
+Phantom,Phantom V Fold,AD10,verified - APEX + UnlockTool
+Phantom,Phantom V Fold2,AE10,verified - APEX + UnlockTool
+Phantom,Phantom V Flip,AD11,verified - APEX + UnlockTool
+Phantom,Phantom V Flip2,AE11,verified - APEX + UnlockTool
+Pouvoir,Pouvoir 1,LA6,single-source - UnlockTool
+Pouvoir,Pouvoir 2,LA7,verified - UnlockTool + DFTPro
+Pouvoir,Pouvoir 2 Air,LB6,verified - UnlockTool
+Pouvoir,Pouvoir 2 Pro,LA7P,single-source - UnlockTool lists codename 'LA7 Pro'
+Pouvoir,Pouvoir 3,LB7,verified - UnlockTool
+Pouvoir,Pouvoir 3 Air,LC6,verified - UnlockTool
+Pouvoir,Pouvoir 3 Plus,LB8,verified - UnlockTool
+Pouvoir,Pouvoir 4,LC7,verified - UnlockTool + Crown combo
+Pouvoir,Pouvoir 4 Pro,LC8,conflict - Crown combo LC8; UnlockTool + Jiji LC8 = Spark Power 2 - confirm before ordering
+Other,DroiPad 8H,8H,single-source - UnlockTool (tablet)
+Other,MegaPad 10,T1001,single-source - UnlockTool (tablet)
+Other,Megapad 11,T1101,single-source - UnlockTool (tablet)
+Other,F2,F2,single-source - UnlockTool
+Other,F2 LTE,F2,single-source - UnlockTool (F2_LTE codename)
+Other,F3,F3,single-source - UnlockTool
+Other,F4,F4,verified - UnlockTool + Crown chipset list
+Other,WX4Pro,WX4PRO,single-source - UnlockTool
+Other,SA3,SA3,single-source - UnlockTool
+Other,SA6,SA6,single-source - UnlockTool
+Other,SA6S,SA6S,single-source - UnlockTool
+Other,R8S,R8S,single-source - UnlockTool
+Other,i7,I7,single-source - UnlockTool

@@ -1,0 +1,36 @@
+Samsung back covers programme coverage (Dec 2026) - volume wave, one row per master model
+Back Cover products: 339 (priced: 29)
+Master models covered: 339/339
+
+Priced models (NG listing found):
+  Galaxy S6 Edge: NGN 4500 - PhoneXperts NG listing (White, G925)
+  Galaxy S7: NGN 5400 - PhoneXperts NG listing (White, G930)
+  Galaxy S20 FE: NGN 4000 - PhoneXperts NG listing (Red)
+  Galaxy S21: NGN 4200 - PhoneXperts NG listings (S21 5G Purple/Pink)
+  Galaxy Note 20: NGN 6100 - PhoneXperts NG listing (Black)
+  Galaxy A6+: NGN 17800 - PhoneXperts NG listing with Side Keys and Camera Lens (Black, A605)
+  Galaxy A50: NGN 4000 - PhoneXperts NG listing (White, SM-A505F/DS)
+  Galaxy A41: NGN 4200 - PhoneXperts NG listing
+  Galaxy A51 5G: NGN 7100 - PhoneXperts NG listing (Pink, SM-A516)
+  Galaxy A71 5G: NGN 4700 - PhoneXperts NG listing (SM-A716)
+  Galaxy A02: NGN 3900 - PhoneXperts NG listing with Camera Lens Cover (Blue)
+  Galaxy A03 Core: NGN 2300 - PhoneXperts NG listing (Black, SM-A032F)
+  Galaxy A04: NGN 3000 - PhoneXperts NG listing (Black, SM-A045F)
+  Galaxy A04e: NGN 4200 - PhoneXperts NG listing (SM-A042F)
+  Galaxy A04s: NGN 3200 - PhoneXperts NG listing (SM-A047F)
+  Galaxy A13: NGN 3000 - PhoneXperts NG listing (Black)
+  Galaxy A23: NGN 4700 - PhoneXperts NG listing with Camera Lens Cover (SM-A235F, listing titled A23 4G)
+  Galaxy A24: NGN 2200 - PhoneXperts NG listing (SM-A245F, listing titled A24 4G)
+  Galaxy A05: NGN 2300 - PhoneXperts NG listing (Green, SM-A055F)
+  Galaxy A05s: NGN 4300 - PhoneXperts NG listing (SM-A057F)
+  Galaxy A15: NGN 3700 - PhoneXperts NG listing (SM-A155F)
+  Galaxy A34 5G: NGN 2000 - PhoneXperts NG listing (Purple variant, SM-A346B)
+  Galaxy A06: NGN 4500 - PhoneXperts NG listing (SM-A065F)
+  Galaxy A16 5G: NGN 4700 - PhoneXperts NG listing (SM-A166B)
+  Galaxy M11: NGN 5200 - PhoneXperts NG listing (SM-M115F)
+  Galaxy M51: NGN 4700 - PhoneXperts NG listing (Black)
+  Galaxy Tab S 8.4: NGN 35400 - PhoneXperts NG listing (Black, T700)
+  Galaxy Tab A 7.0 (2016): NGN 22100 - PhoneXperts NG listing (Black, T285)
+  Galaxy Tab A 8.0 (2017): NGN 21800 - PhoneXperts NG listing (Black, T385)
+
+Seller-listed models not in master (price entries SKIPPED, not assigned):

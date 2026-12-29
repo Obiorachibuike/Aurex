@@ -19,7 +19,7 @@ import { subBrands,
 } from "@/db/schema";
 import { sha256 } from "@/lib/crypto";
 import { AppError, ImportValidationError, NotFoundError } from "@/lib/errors";
-import { parseMoney, slugify } from "@/lib/utils";
+import { foreignCurrencyLabel, parseMinorMoney, parseNairaMoney, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
 import { allocateSku, deriveSkuPrefix } from "./sku";
@@ -71,17 +71,19 @@ export type NormalizedImportRow = {
 };
 
 const FIELD_ALIASES: Record<ImportTargetField, string[]> = {
-  name: ["name", "productname", "product_name", "title", "itemname", "item_name", "product", "partname"],
-  sku: ["sku", "partnumber", "part_number", "partno", "itemcode", "item_code", "code", "productcode"],
+  name: ["name", "productname", "product_name", "title", "itemname", "item_name", "product", "partname", "phonemodel", "phone_model"],
+  sku: ["sku", "partnumber", "part_number", "partno", "itemcode", "item_code", "code", "productcode", "proposedsku"],
   barcode: ["barcode", "ean", "ean13", "upc", "gtin", "scancode", "scan_code"],
   category: ["category", "categoryname", "category_name", "cat", "department", "group"],
   brand: ["brand", "brandname", "brand_name", "manufacturer", "make", "oem"],
   subBrand: ["subbrand", "sub_brand", "subbrandname", "sub_brand_name", "series", "subline"],
-  retailPrice: ["retailprice", "retail_price", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount"],
-  compareAtPrice: ["compareatprice", "compare_at_price", "wasprice", "was_price", "listprice", "list_price", "msrp"],
-  wholesalePrice: ["wholesaleprice", "wholesale_price", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
+  // `*_minor` columns (e.g. retail_price_minor) hold kobo already; preview
+  // detects the documented header suffix and does NOT multiply by 100 again.
+  retailPrice: ["retailprice", "retail_price", "retail_price_minor", "retailpriceminor", "price_minor", "priceminor", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount", "nigeriapricengn", "nigeriaprice", "amountngn", "ngnamount", "priceinngn", "ngn"],
+  compareAtPrice: ["compareatprice", "compare_at_price", "compare_at_price_minor", "compareatpriceminor", "wasprice", "was_price", "listprice", "list_price", "msrp"],
+  wholesalePrice: ["wholesaleprice", "wholesale_price", "wholesale_price_minor", "wholesalepriceminor", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
   minWholesaleQty: ["minwholesaleqty", "min_wholesale_qty", "moq", "minqty", "min_qty", "wholesale_moq"],
-  stock: ["stock", "quantity", "qty", "onhand", "on_hand", "openingstock", "opening_stock", "inventory"],
+  stock: ["stock", "quantity", "qty", "available_quantity", "availablequantity", "onhand", "on_hand", "openingstock", "opening_stock", "inventory"],
   lowStockThreshold: ["lowstockthreshold", "low_stock_threshold", "lowstock", "low_stock", "reorderlevel", "reorder_level"],
   variantName: ["variantname", "variant_name", "variant", "option", "color", "colour"],
   qualityGrade: ["qualitygrade", "quality_grade", "grade", "quality"],
@@ -116,8 +118,19 @@ export type PreviewImportOptions = {
   fileName: string;
   buffer: Buffer;
   actorId: string;
-  /** Required: every imported product is assigned to this category. */
-  categoryId: string;
+  /**
+   * Default category. Required unless `taxonomyFromColumns` is set, in
+   * which case it only applies to rows whose category column is blank.
+   */
+  categoryId?: string | null;
+  /**
+   * When true, per-row category/brand/sub-brand columns in the file are
+   * parsed as data: each value is resolved (by name, slug or id) against
+   * the existing taxonomy and stamped onto that row. Unknown values are
+   * row errors. The selected category/brand above act only as defaults
+   * for rows where the column is blank.
+   */
+  taxonomyFromColumns?: boolean;
   /** Optional: when omitted/null, imported products keep a null brand. */
   brandId?: string | null;
   /** Optional sub-brand of the selected brand; requires brandId. */
@@ -153,20 +166,26 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
   // Category selection is the mandatory first step of every bulk import.
   // Validate it before parsing the file so no upload can bypass it.
+  const taxonomyFromColumns = opts.taxonomyFromColumns ?? false;
   const requestedCategoryId = (opts.categoryId ?? "").trim();
+  let selectedCategory: typeof categories.$inferSelect | null = null;
   if (!requestedCategoryId) {
-    throw new ImportValidationError(IMPORT_CATEGORY_REQUIRED_MESSAGE, "IMPORT_CATEGORY_REQUIRED", 400);
-  }
-  if (!z.string().uuid().safeParse(requestedCategoryId).success) {
-    throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
-  }
-  const [selectedCategory] = await db
-    .select()
-    .from(categories)
-    .where(eq(categories.id, requestedCategoryId))
-    .limit(1);
-  if (!selectedCategory) {
-    throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
+    if (!taxonomyFromColumns) {
+      throw new ImportValidationError(IMPORT_CATEGORY_REQUIRED_MESSAGE, "IMPORT_CATEGORY_REQUIRED", 400);
+    }
+  } else {
+    if (!z.string().uuid().safeParse(requestedCategoryId).success) {
+      throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
+    }
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.id, requestedCategoryId))
+      .limit(1);
+    if (!category) {
+      throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
+    }
+    selectedCategory = category;
   }
 
   // Brand selection is optional. A supplied brand must exist; an omitted one
@@ -205,8 +224,9 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     selectedSubBrand = { id: sub.id, name: sub.name, brandId: sub.brandId };
   }
 
-  // File category/brand columns are validation hints only. They can never
-  // create taxonomy records or override the user's explicit selection.
+  // File taxonomy columns never create taxonomy records. In the default
+  // mode they are validation hints against the explicit selection; in
+  // `taxonomyFromColumns` mode they are resolved per row (see below).
   const autoCreateCategories = false;
   const autoCreateBrands = false;
 
@@ -261,6 +281,25 @@ export async function previewProductImport(opts: PreviewImportOptions) {
   for (const c of catRows) {
     catLookup.set(c.name.toLowerCase(), c);
     catLookup.set(c.slug.toLowerCase(), c);
+    catLookup.set(c.id.toLowerCase(), c);
+  }
+
+  const brandLookup = new Map<string, { id: string; name: string }>();
+  const subBrandLookup = new Map<string, { id: string; name: string; brandId: string }>();
+  if (taxonomyFromColumns) {
+    const [brandRows, subBrandRows] = await Promise.all([
+      db.select({ id: brands.id, name: brands.name, slug: brands.slug }).from(brands),
+      db.select({ id: subBrands.id, name: subBrands.name, brandId: subBrands.brandId }).from(subBrands),
+    ]);
+    for (const b of brandRows) {
+      brandLookup.set(b.name.toLowerCase(), b);
+      brandLookup.set(b.slug.toLowerCase(), b);
+      brandLookup.set(b.id.toLowerCase(), b);
+    }
+    for (const sb of subBrandRows) {
+      subBrandLookup.set(`${sb.brandId}:${sb.name.toLowerCase()}`, sb);
+      subBrandLookup.set(`${sb.brandId}:${sb.id.toLowerCase()}`, sb);
+    }
   }
 
   const existingBySku = new Map<string, (typeof variantRows)[number]>();
@@ -290,6 +329,17 @@ export async function previewProductImport(opts: PreviewImportOptions) {
   const readField = (raw: Record<string, string>, field: ImportTargetField): string => {
     const col = mapping[field];
     return col ? (raw[col] ?? "").trim() : "";
+  };
+
+  // Price columns whose source header ends in `_minor` already hold kobo,
+  // so they are taken as-is; every other price column is naira major units.
+  // Detecting it from the mapped header name (not the value) means a ₦500
+  // part exported as retail_price_minor=50000 imports as 50000 kobo, never
+  // 5,000,000 kobo (₦50,000).
+  const parseMappedPrice = (raw: string, field: ImportTargetField): number | null => {
+    const header = mapping[field] ?? "";
+    const isMinor = /minor$/i.test(header.replace(/[^a-z0-9]/gi, ""));
+    return isMinor ? parseMinorMoney(raw) : parseNairaMoney(raw);
   };
 
   let validRows = 0;
@@ -430,44 +480,121 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       });
     }
 
-    // The selected category is authoritative for every imported product.
-    // If the file carries category information, it must agree with that
-    // selection; mismatches are blocking row errors so products can never be
-    // filed into an unintended category.
-    if (!isSkip && rawCat) {
-      const normalized = rawCat.toLowerCase();
-      const matchesSelected =
-        normalized === selectedCategory.name.toLowerCase() ||
-        normalized === selectedCategory.slug.toLowerCase() ||
-        normalized === selectedCategory.id.toLowerCase();
-      if (!matchesSelected) {
-        const fileCategory = catLookup.get(normalized);
-        issues.push({
-          field: "category",
-          code: "IMPORT_CATEGORY_MISMATCH",
-          problem: fileCategory
-            ? `Category "${fileCategory.name}" in the file does not match the selected category "${selectedCategory.name}".`
-            : `Category "${rawCat}" in the file does not match the selected category "${selectedCategory.name}".`,
-          suggestedFix: `Use "${selectedCategory.name}" in the file's category column, remove the category column, or change the selected category before uploading.`,
-        });
-      }
-    }
+    // Taxonomy (category / brand / sub-brand) for this row.
+    // Default mode: the explicit selection is authoritative — file category
+    // values must agree with it and file brand values are ignored with a
+    // warning. `taxonomyFromColumns` mode: the file's own category/brand/
+    // sub-brand columns are parsed as data and resolved per row against
+    // the existing taxonomy; the selections above only supply defaults
+    // for blanks, and unknown values are blocking row errors.
+    let rowCategory: { id: string; name: string } | null = selectedCategory
+      ? { id: selectedCategory.id, name: selectedCategory.name }
+      : null;
+    let rowBrand: { id: string; name: string } | null = selectedBrand
+      ? { id: selectedBrand.id, name: selectedBrand.name }
+      : null;
+    let rowSubBrand: { id: string; name: string } | null = selectedSubBrand
+      ? { id: selectedSubBrand.id, name: selectedSubBrand.name }
+      : null;
+    const rawSubBrand = readField(row.data, "subBrand");
 
-    // The selected brand is applied to every row. File brand values are
-    // informational only, so mismatches never block or override the choice.
-    if (!isSkip && rawBrand) {
-      const normalized = rawBrand.toLowerCase();
-      const matchesSelectedBrand =
-        selectedBrand !== null &&
-        (normalized === selectedBrand.name.toLowerCase() ||
-          normalized === selectedBrand.slug.toLowerCase() ||
-          normalized === selectedBrand.id.toLowerCase());
-      if (!matchesSelectedBrand) {
-        warnings.push(
-          selectedBrand
-            ? `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored; the selected brand "${selectedBrand.name}" will be used.`
-            : `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored because no brand was selected.`,
-        );
+    if (!isSkip) {
+      if (taxonomyFromColumns) {
+        if (rawCat) {
+          const resolvedCategory = catLookup.get(rawCat.toLowerCase());
+          if (resolvedCategory) {
+            rowCategory = resolvedCategory;
+          } else {
+            issues.push({
+              field: "category",
+              code: "IMPORT_CATEGORY_UNKNOWN",
+              problem: `Category "${rawCat}" in the file does not exist in the catalog taxonomy.`,
+              suggestedFix: "Create the category first (Admin → Catalogue), fix the spelling, or select a default category and leave the column blank for this row.",
+            });
+          }
+        } else if (!rowCategory) {
+          issues.push({
+            field: "category",
+            code: "IMPORT_CATEGORY_REQUIRED",
+            problem: "No category in the file and no default category was selected.",
+            suggestedFix: "Add a category column with existing category names, or select a default category before uploading.",
+          });
+        }
+        if (rawBrand) {
+          const resolvedBrand = brandLookup.get(rawBrand.toLowerCase());
+          if (resolvedBrand) {
+            rowBrand = resolvedBrand;
+          } else {
+            issues.push({
+              field: "brand",
+              code: "IMPORT_BRAND_UNKNOWN",
+              problem: `Brand "${rawBrand}" in the file does not exist in the catalog taxonomy.`,
+              suggestedFix: "Create the brand first (Admin → Catalogue), fix the spelling, or leave the brand blank on this row.",
+            });
+          }
+        }
+        if (rawSubBrand) {
+          if (!rowBrand) {
+            issues.push({
+              field: "subBrand",
+              code: "IMPORT_SUBBRAND_REQUIRES_BRAND",
+              problem: `Sub-brand "${rawSubBrand}" needs a brand on the same row.`,
+              suggestedFix: "Add an existing brand name on this row, or clear the sub-brand value.",
+            });
+          } else {
+            const resolvedSubBrand = subBrandLookup.get(`${rowBrand.id}:${rawSubBrand.toLowerCase()}`);
+            if (resolvedSubBrand) {
+              rowSubBrand = resolvedSubBrand;
+            } else {
+              issues.push({
+                field: "subBrand",
+                code: "IMPORT_SUBBRAND_UNKNOWN",
+                problem: `Sub-brand "${rawSubBrand}" does not exist under brand "${rowBrand.name}".`,
+                suggestedFix: "Use an existing sub-brand of this brand (see Admin → Catalogue) or leave the sub-brand blank.",
+              });
+            }
+          }
+        } else if (rowBrand?.id !== selectedBrand?.id) {
+          rowSubBrand = null;
+        }
+      } else {
+        // The selected category is authoritative for every imported product.
+        if (rawCat) {
+          const normalized = rawCat.toLowerCase();
+          const category = selectedCategory!;
+          const matchesSelected =
+            normalized === category.name.toLowerCase() ||
+            normalized === category.slug.toLowerCase() ||
+            normalized === category.id.toLowerCase();
+          if (!matchesSelected) {
+            const fileCategory = catLookup.get(normalized);
+            issues.push({
+              field: "category",
+              code: "IMPORT_CATEGORY_MISMATCH",
+              problem: fileCategory
+                ? `Category "${fileCategory.name}" in the file does not match the selected category "${category.name}".`
+                : `Category "${rawCat}" in the file does not match the selected category "${category.name}".`,
+              suggestedFix: `Use "${category.name}" in the file's category column, remove the category column, or change the selected category before uploading.`,
+            });
+          }
+        }
+        // The selected brand is applied to every row. File brand values are
+        // informational only, so mismatches never block or override the choice.
+        if (rawBrand) {
+          const normalized = rawBrand.toLowerCase();
+          const matchesSelectedBrand =
+            selectedBrand !== null &&
+            (normalized === selectedBrand.name.toLowerCase() ||
+              normalized === selectedBrand.slug.toLowerCase() ||
+              normalized === selectedBrand.id.toLowerCase());
+          if (!matchesSelectedBrand) {
+            warnings.push(
+              selectedBrand
+                ? `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored; the selected brand "${selectedBrand.name}" will be used.`
+                : `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored because no brand was selected.`,
+            );
+          }
+        }
       }
     }
 
@@ -482,13 +609,21 @@ export async function previewProductImport(opts: PreviewImportOptions) {
           suggestedFix: "Provide a positive retail price in Naira (e.g. 18500).",
         });
       } else if (rawRetail) {
-        const parsedPrice = parseMoney(rawRetail);
-        if (parsedPrice === null || parsedPrice <= 0 || parsedPrice > MAX_ORDER_TOTAL) {
+        const parsedPrice = parseMappedPrice(rawRetail, "retailPrice");
+        const foreignRetail = foreignCurrencyLabel(rawRetail);
+        if (foreignRetail) {
+          issues.push({
+            field: "retailPrice",
+            code: "IMPORT_PRICE_NOT_NAIRA",
+            problem: `Retail price "${rawRetail}" looks like ${foreignRetail}, but prices must be in Naira (NGN) only.`,
+            suggestedFix: "Enter the amount in Naira (e.g. ₦18,500 or 18500) — foreign-currency values are not accepted.",
+          });
+        } else if (parsedPrice === null || parsedPrice <= 0 || parsedPrice > MAX_ORDER_TOTAL) {
           issues.push({
             field: "retailPrice",
             code: "IMPORT_PRICE_INVALID",
-            problem: `Retail price "${rawRetail}" is not a valid positive Naira amount.`,
-            suggestedFix: "Enter a positive number without currency text errors (e.g. 18500 or 18500.00).",
+            problem: `Retail price "${rawRetail}" is not a valid positive amount.`,
+            suggestedFix: "Enter a positive number in Naira (e.g. 18500 or 18500.00); a column headed *_minor is read as kobo and taken as-is.",
           });
         } else {
           retailPrice = parsedPrice;
@@ -498,8 +633,16 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
     let compareAtPrice: number | null = isUpdate ? (existingVariant?.compareAtPrice ?? null) : null;
     if (!isSkip && rawCompare) {
-      const parsedCompare = parseMoney(rawCompare);
-      if (parsedCompare === null || parsedCompare <= 0) {
+      const parsedCompare = parseMappedPrice(rawCompare, "compareAtPrice");
+      const foreignCompare = foreignCurrencyLabel(rawCompare);
+      if (foreignCompare) {
+        issues.push({
+          field: "compareAtPrice",
+          code: "IMPORT_PRICE_NOT_NAIRA",
+          problem: `Compare-at price "${rawCompare}" looks like ${foreignCompare}, but prices must be in Naira (NGN) only.`,
+          suggestedFix: "Enter the amount in Naira (e.g. ₦18,500 or 18500), or leave the column blank.",
+        });
+      } else if (parsedCompare === null || parsedCompare <= 0) {
         issues.push({
           field: "compareAtPrice",
           code: "IMPORT_COMPARE_PRICE_INVALID",
@@ -520,8 +663,16 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
     let wholesalePrice: number | null = isUpdate ? (existingVariant?.wholesalePrice ?? null) : null;
     if (!isSkip && rawWholesale) {
-      const parsedWholesale = parseMoney(rawWholesale);
-      if (parsedWholesale === null || parsedWholesale <= 0 || parsedWholesale > MAX_ORDER_TOTAL) {
+      const parsedWholesale = parseMappedPrice(rawWholesale, "wholesalePrice");
+      const foreignWholesale = foreignCurrencyLabel(rawWholesale);
+      if (foreignWholesale) {
+        issues.push({
+          field: "wholesalePrice",
+          code: "IMPORT_PRICE_NOT_NAIRA",
+          problem: `Wholesale price "${rawWholesale}" looks like ${foreignWholesale}, but prices must be in Naira (NGN) only.`,
+          suggestedFix: "Enter the trade amount in Naira (e.g. ₦16,000 or 16000), or leave the column blank.",
+        });
+      } else if (parsedWholesale === null || parsedWholesale <= 0 || parsedWholesale > MAX_ORDER_TOTAL) {
         issues.push({
           field: "wholesalePrice",
           code: "IMPORT_WHOLESALE_PRICE_INVALID",
@@ -652,7 +803,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     }
 
     const normalizedName = normalizeProductName(finalName || rawName);
-    const nameCollision = normalizedName ? variantRows.find((candidate) => candidate.categoryId === selectedCategory.id && candidate.brandId === (selectedBrand?.id ?? null) && candidate.subBrandId === (selectedSubBrand?.id ?? null) && normalizeProductName(candidate.productName) === normalizedName && candidate.productId !== existingVariant?.productId && !candidate.deletedAt && !candidate.productDeletedAt) : undefined;
+    const nameCollision = normalizedName ? variantRows.find((candidate) => candidate.categoryId === rowCategory?.id && candidate.brandId === (rowBrand?.id ?? null) && candidate.subBrandId === (rowSubBrand?.id ?? null) && normalizeProductName(candidate.productName) === normalizedName && candidate.productId !== existingVariant?.productId && !candidate.deletedAt && !candidate.productDeletedAt) : undefined;
     if (nameCollision && !isSkip) {
       issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists in this category, brand and sub-brand (${nameCollision.productName}).`, suggestedFix: "Use a different product name, or choose Update Existing for the matching SKU." });
     }
@@ -690,13 +841,13 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             sku: rawSku,
             skuAutoGenerated,
             barcode: cleanBarcode,
-            categoryId: selectedCategory.id,
-            categoryName: selectedCategory.name,
-            category: selectedCategory.name,
-            brandId: selectedBrand?.id ?? null,
-            brand: selectedBrand?.name ?? null,
-            subBrandId: selectedSubBrand?.id ?? null,
-            subBrand: selectedSubBrand?.name ?? null,
+            categoryId: rowCategory?.id ?? "",
+            categoryName: rowCategory?.name ?? "",
+            category: rowCategory?.name ?? "",
+            brandId: rowBrand?.id ?? null,
+            brand: rowBrand?.name ?? null,
+            subBrandId: rowSubBrand?.id ?? null,
+            subBrand: rowSubBrand?.name ?? null,
             retailPrice,
             compareAtPrice,
             wholesalePrice,
@@ -730,7 +881,10 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         executionMode,
         autoCreateCategories,
         autoCreateBrands,
-        categoryId: selectedCategory.id,
+        // Default-mode batches carry the selected category; column-mode
+        // batches carry it only when a default was selected (each row
+        // keeps its own resolved category in normalizedData).
+        categoryId: selectedCategory?.id ?? null,
         brandId: selectedBrand?.id ?? null,
         subBrandId: selectedSubBrand?.id ?? null,
         columnMapping: mapping,
@@ -776,8 +930,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     columnMapping: mapping,
     duplicateMode,
     executionMode,
-    categoryId: selectedCategory.id,
-    categoryName: selectedCategory.name,
+    categoryId: selectedCategory?.id ?? batch.categoryId ?? null,
+    categoryName: selectedCategory?.name ?? null,
     brandId: selectedBrand?.id ?? null,
     brandName: selectedBrand?.name ?? null,
     subBrandId: selectedSubBrand?.id ?? null,
@@ -821,16 +975,19 @@ async function applyImportRowTx(
   }
 
   if (row.action === "CREATE") {
-    const categoryId = batch.categoryId;
+    // Column-mode batches stamp each row with its resolved taxonomy;
+    // default-mode rows carry the batch selection, so preferring the
+    // row values is behaviour-identical there.
+    const categoryId = data.categoryId || batch.categoryId;
     if (!categoryId) {
       throw new ImportValidationError(
-        "This import batch has no category selected. Start a new import and select a category.",
+        "This import row has no category. Start a new import with a category column or a selected default category.",
         "IMPORT_CATEGORY_REQUIRED",
         400,
       );
     }
-    const brandId = batch.brandId ?? null;
-    const subBrandId = batch.subBrandId ?? null;
+    const brandId = data.brandId ?? batch.brandId ?? null;
+    const subBrandId = data.subBrandId ?? batch.subBrandId ?? null;
     const [categoryRow] = await tx.select().from(categories).where(eq(categories.id, categoryId));
     if (!categoryRow) {
       throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
@@ -1002,19 +1159,14 @@ async function applyImportRowTx(
     })
     .where(eq(productVariants.id, existing.variant.id));
 
-  if (!batch.categoryId) {
-    throw new ImportValidationError(
-      "This import batch has no category selected. Start a new import and select a category.",
-      "IMPORT_CATEGORY_REQUIRED",
-      400,
-    );
-  }
-  const [targetCategory] = await tx
-    .select({ id: categories.id })
-    .from(categories)
-    .where(eq(categories.id, batch.categoryId));
-  if (!targetCategory) {
-    throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
+  if (batch.categoryId) {
+    const [targetCategory] = await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.id, batch.categoryId));
+    if (!targetCategory) {
+      throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
+    }
   }
   if (batch.brandId) {
     const [targetBrand] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.id, batch.brandId));
@@ -1120,16 +1272,11 @@ export async function executeProductImport(batchId: string, actorId: string) {
 
   // The category chosen at preview time is re-validated at execution so a
   // deleted/invalid category can never leave products half-imported.
-  if (!batch.categoryId) {
-    throw new ImportValidationError(
-      "This import batch has no category selected. Start a new import and select a category.",
-      "IMPORT_CATEGORY_REQUIRED",
-      400,
-    );
-  }
-  const [batchCategory] = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, batch.categoryId));
-  if (!batchCategory) {
-    throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
+  if (batch.categoryId) {
+    const [batchCategory] = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, batch.categoryId));
+    if (!batchCategory) {
+      throw new ImportValidationError("The selected category no longer exists.", "INVALID_CATEGORY", 400);
+    }
   }
   if (batch.brandId) {
     const [batchBrand] = await db.select({ id: brands.id }).from(brands).where(eq(brands.id, batch.brandId));

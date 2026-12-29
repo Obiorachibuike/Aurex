@@ -1,0 +1,9 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+HE321,2900,Nokia 5,,,https://www.batterymart.com/p-cs-nkt104sl-nokia-cell-phone-battery.html,"BatteryMart cross-reference (HE321/HE336 group) + Cameron Sino listing (Nokia 5)"
+HE336,2900,Nokia 3.1; Nokia 5.1,,,https://www.polartech.com.au/collections/nokia-battery,"Polar Tech listing. CONFLICT: marketplace listings group HE321/HE336 across 3.1/5/5.1/6.1 Plus/7.1/X6 loosely - confirm cell code printed on cell"
+HE322,3120,Nokia 3,,,https://thebattery.cc/cheap-nokia/cell-phone-batteries/11010.html,Cameron Sino via thebattery.cc (Nokia 3)
+HE341,4000,Nokia 2.1; Nokia 2.1 Plus,,,https://www.polartech.com.au/collections/nokia-battery,"Polar Tech (Nokia 2.1) + Cameron Sino (2.1/2.1 Plus)"
+HE342,3000,Nokia 5.1 Plus; Nokia 6.1 Plus; Nokia 7.1,,,https://battery.qingsm.tech/product/he342-for-nokia-x6-replacement-battery/,"QingSM (X6 6.1 Plus/X5 5.1 Plus) + Polar Tech grouping incl. 7.1; Cameron lists HE342 3060mAh. Nokia 7 (2017) uses HE340 - not in master, seller-grouped with HE342"
+HE344,3000,Nokia 5.1; Nokia 6.1,,,https://www.polartech.com.au/collections/nokia-battery,"Polar Tech: HE344 or HE345 for Nokia 6.1 (6 2018) & 5.1 (5 2018) - listed under HE344. CONFLICT: 5.1 also under HE336 - confirm cell code"
+HE363,3500,Nokia 3.1 Plus; Nokia 7.1 Plus; Nokia 8.1; Nokia X7,,,https://www.polartech.com.au/collections/nokia-battery,"Polar Tech groups HE362/HE363/HE376/HE377 for 7.1 Plus/X7/8.1/3.1 Plus - listed under HE363 (HE376 sold specifically for 3.1 Plus at 3500mAh). Confirm suffix on handset"
+WT240,3920,Nokia 5.3,,,https://thebattery.cc/cheap-nokia/cell-phone-batteries/11010.html,Cameron Sino via thebattery.cc (Nokia 5.3 WT240)

@@ -1,0 +1,109 @@
+Xiaomi batteries programme coverage (Dec 2026)
+Battery products: 2 (priced: 0)
+Master models covered: 2/99
+
+Covered models:
+Poco M2 Pro
+Xiaomi 11T
+
+Uncovered models (no battery code found in listings checked):
+Poco C31
+Poco C50
+Poco C51
+Poco C55
+Poco C61
+Poco C65
+POCO C71
+Poco C75
+Poco F2 Pro
+Poco F3
+Poco F3 GT
+Poco F3 Pro
+Poco F4
+POCO F6 Pro
+POCO F8 Pro
+Poco M2
+Poco M3
+Poco M3 Pro 5G
+Poco M4 5G
+Poco M4 Pro 5G
+Poco M6
+Poco M7 4G
+Poco X3 GT
+Poco X3 NFC
+Poco X5 Pro 5G
+PocoPhone C3
+PocoPhone F1
+Xiaomi Poco X3
+Xiaomi 11 Lite 5G NE
+Xiaomi 11T 5G
+Xiaomi 11T Pro
+Xiaomi 12 Lite
+Xiaomi 12T
+Xiaomi 12X
+Xiaomi 13
+Xiaomi 13 Pro
+Xiaomi 13 Ultra
+Xiaomi 15
+Xiaomi 15 Pro
+Xiaomi 15 Ultra
+Xiaomi Civi
+Xiaomi Mi 10 5G
+Xiaomi Mi 10S
+Xiaomi Mi 10T Pro 5G
+Xiaomi Mi 11
+Xiaomi Mi 11 Pro
+Xiaomi Mi 11 Ultra
+Xiaomi Mi 11i
+Xiaomi Mi 11i 5G
+Xiaomi Mi 11X
+Xiaomi Mi 3
+Xiaomi Mi 4
+Xiaomi Mi 4C
+Xiaomi Mi 4i
+Xiaomi Mi 4S
+Xiaomi Mi 5
+Xiaomi Mi 5s
+Xiaomi Mi 5S plus
+Xiaomi Mi 5X
+Xiaomi Mi 6
+Xiaomi Mi 6X
+Xiaomi Mi 8
+Xiaomi Mi 8 EE (Explorer)
+Xiaomi Mi 8 Lite
+Xiaomi Mi 8 Pro
+Xiaomi Mi 8 SE
+Xiaomi Mi 9
+Xiaomi Mi 9 Explorer
+Xiaomi Mi 9 Lite
+Xiaomi Mi 9T Pro
+Xiaomi Mi A1
+Xiaomi Mi A2
+Xiaomi Mi A2 Lite
+Xiaomi Mi A3
+Xiaomi Mi CC9
+Xiaomi Mi CC9 Meitu Edition
+Xiaomi Mi CC9e
+Xiaomi Mi Max
+Xiaomi Mi Max 2
+Xiaomi Mi Max 3
+Xiaomi Mi Max Pro
+Xiaomi Mi Max Pro (Prime)
+Xiaomi Mi Mix
+Xiaomi Mi Mix 2
+Xiaomi Mi Mix 2s
+Xiaomi Mi Mix 3
+Xiaomi Mi Mix Fold
+Xiaomi Mi Note
+Xiaomi Mi Note 2
+Xiaomi Mi Note 3
+Xiaomi Mi Note Pro
+Xiaomi Mix Flip 2
+Xiaomi Mix Fold 3
+Xiaomi Mi Pad 4
+Xiaomi Pad 6
+Xiaomi Pad 6S Pro 12.4
+Xiaomi Pad 8 Pro
+
+Seller-listed compatible names not in master:
+  BN80: Mi Pad 4 Plus

@@ -1,0 +1,76 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+OPPO X658B power,AUR-PWR-000721,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO X658B power | Brand: OPPO
+OPPO X6817(HOT12) power,AUR-PWR-000773,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,"X6816, X6817",Source: OPPO X6817(HOT12) power | Brand: OPPO
+OPPO X6528 power,AUR-PWR-000766,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO X6528 power | Brand: OPPO
+OPPO X693(NOTE10) power,AUR-PWR-000743,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO X693(NOTE10) power | Brand: OPPO
+OPPO X670 power,AUR-PWR-000765,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO X670 power | Brand: OPPO
+OPPO X671-5G power,AUR-PWR-000785,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO X671-5G power | Brand: OPPO
+OPPO X676 power,AUR-PWR-000764,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO X676 power | Brand: OPPO
+OPPO X678B power,AUR-PWR-000800,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO X678B power | Brand: OPPO
+OPPO X6716 power,AUR-PWR-000729,,Power & Volume Flex,OPPO,,240,0,5,DRAFT,,Source: OPPO X6716 power | Brand: OPPO
+OPPO X6855(NOTE50P) power,AUR-PWR-000794,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO X6855(NOTE50P) power | Brand: OPPO
+OPPO X6870 power,AUR-PWR-000801,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO X6870 power | Brand: OPPO
+OPPO X6516 power,AUR-PWR-000723,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO X6516 power | Brand: OPPO
+OPPO X6731 power,AUR-PWR-000728,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO X6731 power | Brand: OPPO
+OPPO X6810 power,AUR-PWR-000772,,Power & Volume Flex,OPPO,,230,0,5,DRAFT,,Source: OPPO X6810 power | Brand: OPPO
+OPPO ITEL A49 power,AUR-PWR-000722,,Power & Volume Flex,OPPO,,210,0,5,DRAFT,,Source: OPPO ITEL A49 power | Brand: OPPO
+OPPO ITEL P65 power,AUR-PWR-000771,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO ITEL P65 power | Brand: OPPO
+OPPO OP A11X power,AUR-PWR-000663,,Power & Volume Flex,OPPO,,140,0,5,DRAFT,,Source: OPPO OP A11X power | Brand: OPPO
+OPPO OP A15 power,AUR-PWR-000652,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO OP A15 power | Brand: OPPO
+OPPO OP A16 power,AUR-PWR-000844,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A16 power | Brand: OPPO
+OPPO OP A17 power,AUR-PWR-000845,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO OP A17 power | Brand: OPPO
+OPPO OP A1K power,AUR-PWR-000650,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A1K power | Brand: OPPO
+OPPO OP A31 power,AUR-PWR-000882,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A31 power | Brand: OPPO
+OPPO OP A32 power,AUR-PWR-000892,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A32 power | Brand: OPPO
+OPPO OP A33 power,AUR-PWR-000653,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A33 power | Brand: OPPO
+OPPO OP A37 power,AUR-PWR-000654,,Power & Volume Flex,OPPO,,170,0,5,DRAFT,,Source: OPPO OP A37 power | Brand: OPPO
+OPPO OP A38 power,AUR-PWR-000848,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP A38 power | Brand: OPPO
+OPPO OP A3S power,AUR-PWR-000651,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A3S power | Brand: OPPO
+OPPO OP A57 OLD power,AUR-PWR-000655,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A57 OLD power | Brand: OPPO
+OPPO OP A57 5G power,AUR-PWR-000656,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO OP A57 5G power | Brand: OPPO
+OPPO OP A58 4G power,AUR-PWR-000849,,Power & Volume Flex,OPPO,,240,0,5,DRAFT,,Source: OPPO OP A58 4G power | Brand: OPPO
+OPPO OP A59 power,AUR-PWR-000657,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A59 power | Brand: OPPO
+OPPO OP A5S power,AUR-PWR-000662,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A5S power | Brand: OPPO
+OPPO OP A60 4G power,AUR-PWR-000850,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO OP A60 4G power | Brand: OPPO
+OPPO OP A72(5G) power,AUR-PWR-000658,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A72(5G) power | Brand: OPPO
+OPPO OP A74 power,AUR-PWR-000843,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP A74 power | Brand: OPPO
+OPPO OP A76 power,AUR-PWR-000847,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP A76 power | Brand: OPPO
+OPPO OP A77 4G power,AUR-PWR-000846,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP A77 4G power | Brand: OPPO
+OPPO OP A7X power,AUR-PWR-000666,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A7X power | Brand: OPPO
+OPPO OP A83 power,AUR-PWR-000659,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A83 power | Brand: OPPO
+OPPO OP A9 power,AUR-PWR-000667,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A9 power | Brand: OPPO
+OPPO OP A92 power,AUR-PWR-000660,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP A92 power | Brand: OPPO
+OPPO OP A93 4G power,AUR-PWR-000872,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP A93 4G power | Brand: OPPO
+OPPO OP A93 5G power,AUR-PWR-000661,,Power & Volume Flex,OPPO,,160,0,5,DRAFT,,Source: OPPO OP A93 5G power | Brand: OPPO
+OPPO AC8 power,AUR-PWR-000741,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO AC8 power | Brand: OPPO
+OPPO B1F power,AUR-PWR-000749,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO B1F power | Brand: OPPO
+OPPO CD6 power,AUR-PWR-000799,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO CD6 power | Brand: OPPO
+OPPO OP F5 power,AUR-PWR-000664,,Power & Volume Flex,OPPO,,140,0,5,DRAFT,,Source: OPPO OP F5 power | Brand: OPPO
+OPPO OP F7 power,AUR-PWR-000665,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP F7 power | Brand: OPPO
+OPPO OP GT-5G power,AUR-PWR-000853,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP GT-5G power | Brand: OPPO
+OPPO OP K9 5G power,AUR-PWR-000596,,Power & Volume Flex,OPPO,,150,0,5,DRAFT,,Source: OPPO OP K9 5G power | Brand: OPPO
+OPPO RMI NOTE11TP 5G power,AUR-PWR-000835,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO RMI NOTE11TP 5G power | Brand: OPPO
+OPPO OP R11 power,AUR-PWR-000858,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP R11 power | Brand: OPPO
+OPPO OP R17 power,AUR-PWR-000857,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP R17 power | Brand: OPPO
+OPPO OP R9S power,AUR-PWR-000859,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP R9S power | Brand: OPPO
+OPPO OP RENO 2F power,AUR-PWR-000840,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP RENO 2F power | Brand: OPPO
+OPPO OP RENO 3-4G power,AUR-PWR-000842,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP RENO 3-4G power | Brand: OPPO
+OPPO OP RENO 4-4G power,AUR-PWR-000860,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP RENO 4-4G power | Brand: OPPO
+OPPO OP RENO 5 4G power,AUR-PWR-000841,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO OP RENO 5 4G power | Brand: OPPO
+OPPO X6820-5G power,AUR-PWR-000745,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO X6820-5G power | Brand: OPPO
+OPPO CAMON19P-5G(CI7N) power,AUR-PWR-000750,,Power & Volume Flex,OPPO,,260,0,5,DRAFT,,Source: OPPO CAMON19P-5G(CI7N) power | Brand: OPPO
+OPPO CL7 power,AUR-PWR-000791,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO CL7 power | Brand: OPPO
+OPPO CM6 power,AUR-PWR-000796,,Power & Volume Flex,OPPO,,240,0,5,DRAFT,,Source: OPPO CM6 power | Brand: OPPO
+OPPO POP4L(BC1S) power,AUR-PWR-000748,,Power & Volume Flex,OPPO,,170,0,5,DRAFT,,Source: OPPO POP4L(BC1S) power | Brand: OPPO
+OPPO POP6P(BE8) power,AUR-PWR-000746,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO POP6P(BE8) power | Brand: OPPO
+OPPO BF6(POP7) power,AUR-PWR-000727,,Power & Volume Flex,OPPO,,170,0,5,DRAFT,,Source: OPPO BF6(POP7) power | Brand: OPPO
+OPPO LE8 power,AUR-PWR-000724,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO LE8 power | Brand: OPPO
+OPPO LG6N power,AUR-PWR-000725,,Power & Volume Flex,OPPO,,240,0,5,DRAFT,,Source: OPPO LG6N power | Brand: OPPO
+OPPO LE6 power,AUR-PWR-000763,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO LE6 power | Brand: OPPO
+OPPO LE6J power,AUR-PWR-000726,,Power & Volume Flex,OPPO,,220,0,5,DRAFT,,Source: OPPO LE6J power | Brand: OPPO
+OPPO KI5LITE(SPARK10) power,AUR-PWR-000774,,Power & Volume Flex,OPPO,,200,0,5,DRAFT,,Source: OPPO KI5LITE(SPARK10) power | Brand: OPPO
+OPPO SPARK20(5) power,AUR-PWR-000742,,Power & Volume Flex,OPPO,,270,0,5,DRAFT,,Source: OPPO SPARK20(5) power | Brand: OPPO
+OPPO SPARK20C(BG7) power,AUR-PWR-000747,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO SPARK20C(BG7) power | Brand: OPPO
+OPPO KG8 power,AUR-PWR-000740,,Power & Volume Flex,OPPO,,240,0,5,DRAFT,,Source: OPPO KG8 power | Brand: OPPO
+OPPO KH7N power,AUR-PWR-000744,,Power & Volume Flex,OPPO,,250,0,5,DRAFT,,Source: OPPO KH7N power | Brand: OPPO
+OPPO BG6 power,AUR-PWR-000767,,Power & Volume Flex,OPPO,,180,0,5,DRAFT,,Source: OPPO BG6 power | Brand: OPPO

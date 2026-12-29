@@ -1,0 +1,5 @@
+name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
+Nokia NK 2.2 board,AUR-BRD-000484,,Charging Ports & Flex,Nokia,,450,0,5,DRAFT,,Source: Nokia NK 2.2 board | Brand: Nokia
+Nokia NK 2.4 board,AUR-BRD-000481,,Charging Ports & Flex,Nokia,,500,0,5,DRAFT,,Source: Nokia NK 2.4 board | Brand: Nokia
+Nokia NK 5.1 PLUS board,AUR-BRD-000483,,Charging Ports & Flex,Nokia,,600,0,5,DRAFT,,Source: Nokia NK 5.1 PLUS board | Brand: Nokia
+Nokia NK 5.3 board,AUR-BRD-000482,,Charging Ports & Flex,Nokia,,600,0,5,DRAFT,,Source: Nokia NK 5.3 board | Brand: Nokia

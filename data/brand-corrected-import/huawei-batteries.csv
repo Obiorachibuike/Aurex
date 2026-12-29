@@ -1,0 +1,11 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+HB366481ECW,3000,P9; P9 Lite; P10 Lite; P20 Lite; P Smart; Honor 8; Honor 8 Lite; Honor 9 Lite; Honor 5C; Y6 2018; Y6 Prime 2018; Y7 2018; Y7 Prime 2018,,,https://www.fixshop.eu/spare-parts-huawei-y-series/,"FixShop + MSEE enumeration. CONFLICT: MobileSentrix also lists Y7 Prime (2019) + Honor 7X/9N here, but MSEE/FixShop put Y7 Prime 2019 under HB406689ECW - confirm cell code"
+HB396481EBC,3000,G8; GR5; Y6 II; Honor 5X,,,http://msee-gz.com/19,"MSEE table (3000mAh); FixShop lists same fit at 3100mAh - confirm capacity/code"
+HB396285ECW,3320,P20; Honor 10,,,http://msee-gz.com/19,MSEE table + ReplaceBase genuine listing
+HB396286ECW,3400,Honor 10 Lite; P Smart 2019; Y9 2019,,,https://www.fixshop.eu/spare-parts-huawei-y-series/,"FixShop enumeration. CONFLICT: Y9 (2019) also under HB406689ECW (MSEE/ReplaceBase) - confirm cell code"
+HB406689ECW,4000,Mate 9; Mate 9 Pro; Y7; Y7 2017; Y7 2019; Y7 Prime 2019; Y7 Pro 2018; Y7 Pro 2019; Y9 2018; Y9 2019; Honor 8C,,,http://msee-gz.com/19,"MSEE + ReplaceBase. CONFLICTS: Y9 2019 also HB396286ECW (FixShop); a second MSEE line lists HB406689ECW (Enjoy 8 Plus/Y7 Prime/Y7P 2020/Honor 8C) at 3900mAh - confirm capacity/code"
+HB436380ECW,3650,P30,,,https://www.replacebase.co.uk/phone--battery--huawei/,ReplaceBase genuine service-pack listing + MSEE (3650mAh)
+HB436486ECW,3900,Mate 10; Mate 10 Pro; P20 Pro; Mate 20; Honor 20 Pro; Honor View 20,,,http://msee-gz.com/19,"MSEE table (seller lists 'V20' = View 20). ReplaceBase lists P20 Pro cell at 4000mAh - confirm capacity"
+HB446486ECW,4000,P Smart Z; Y9 Prime 2019; Y9s; Nova 5i; 9X; 9X Pro,,,http://msee-gz.com/19,MSEE table ('9X'/'9X Pro' read as Huawei 9X/9X Pro)
+HB486486ECW,4100,Mate 20 Pro; P30 Pro,,,http://msee-gz.com/19,"MSEE table (4100mAh). CONFLICT: ReplaceBase genuine P30 Pro service pack rated 4200mAh - confirm capacity"
+HB526489EEW,5000,Y6P; Y7a; P Smart 2021; Y8P; Nova Y60,,,http://msee-gz.com/19,"MSEE groups HB526489EEW/HB526488EEW (5000mAh) - listed under HB526489EEW; confirm suffix on handset"

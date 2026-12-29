@@ -1,0 +1,180 @@
+Infinix batteries programme coverage (Dec 2026)
+Battery products: 15 (priced: 2)
+Master models covered: 45/171
+
+Covered models:
+Hot 10
+Hot 10 Lite
+Hot 11
+Hot 11s
+Hot 12 Pro
+Hot 30
+Hot 30i
+Hot 4
+Hot 40
+Hot 40 Pro
+Hot 40i
+Hot 50 Pro
+Hot 8
+Hot 9
+Hot Note
+Note 10
+Note 10 Pro
+Note 11
+Note 11 Pro
+Note 11i
+Note 11s
+Note 12
+Note 12i
+Note 30
+Note 30 5G
+Note 7
+Note 7 Lite
+Note 8
+Note 8i
+S5
+S5 Lite
+Smart 2 Pro
+Smart 4
+Smart 5
+Smart 6
+Smart 7
+Smart 7 HD
+Smart 8
+Smart 8 Pro
+Smart 9
+Zero 5
+Zero 5 Pro
+Zero 5G
+Zero 8
+Zero X Neo
+
+Uncovered models (no battery code found in listings checked):
+GT 10 Pro
+GT 20 Pro
+GT 30 5G
+GT 30 Pro
+GT 50 Pro
+Hot 10 Play
+Hot 10i
+Hot 10s
+Hot 10s NFC
+Hot 10T
+Hot 11 2022
+Hot 11 Play
+Hot 12
+Hot 12 Play
+Hot 12i
+Hot 2
+Hot 20
+Hot 20 5G
+Hot 20 Play
+Hot 20i
+Hot 20s
+Hot 3
+Hot 30 5G
+Hot 30 Play
+Hot 30i NFC
+Hot 4 Pro
+Hot 5
+Hot 5 Lite
+Hot 50
+Hot 50 5G
+Hot 50 Pro+
+Hot 50i
+Hot 6
+Hot 6 Pro
+Hot 60
+Hot 60 5G+
+Hot 60 Pro
+Hot 60 Pro+
+Hot 60i
+Hot 6X
+Hot 7
+Hot 7 Pro
+Hot 70
+Hot 70 Pro
+Hot 9 Play
+Hot 9 Pro
+Hot S
+Hot S3
+Note 11 Pro NFC
+Note 12 2023
+Note 12 5G
+Note 12 G96
+Note 12 Pro
+Note 12 Pro 5G
+Note 12 VIP
+Note 12i 2022
+Note 2
+Note 3
+Note 3 Pro
+Note 30 Pro
+Note 30 VIP
+Note 30i
+Note 4
+Note 4 Pro
+Note 40
+Note 40 5G
+Note 40 Pro
+Note 40 Pro 5G
+Note 40 Pro+ 5G
+Note 40 Series Racing Edition
+Note 40S
+Note 40X 5G
+Note 5
+Note 5 Stylus
+Note 50
+Note 50 Pro
+Note 50 Pro+ 5G
+Note 50S 5G+
+Note 50X 5G+
+Note 6
+Note 60
+Note 60 Pro
+Note 60 Ultra
+Note 9
+Note Edge
+S2
+S3X
+S4
+S5 Pro
+Smart
+Smart 10
+Smart 10 HD
+Smart 10 Plus
+Smart 10 Pro
+Smart 2
+Smart 2 HD
+Smart 20
+Smart 20e
+Smart 3
+Smart 3 Plus
+Smart 4c
+Smart 6 HD
+Smart 6 Plus
+Smart 7 Plus
+Smart 8 HD
+Smart 8 Plus
+Smart 9 HD
+Zero
+Zero 2
+Zero 20
+Zero 3
+Zero 30
+Zero 30 5G
+Zero 4
+Zero 4 Plus
+Zero 40
+Zero 40 5G
+Zero 5G 2023
+Zero 6
+Zero 6 Pro
+Zero 8i
+Zero 9
+Zero Flip
+Zero Ultra
+Zero X
+Zero X Pro
+
+Seller-listed compatible names not in master:

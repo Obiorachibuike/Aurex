@@ -43,7 +43,7 @@ export default async function ProductImportPage() {
     <>
       <AdminHeader
         title="Bulk Product Import"
-        description="Choose a category, optionally choose a brand, then upload spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, atomic/partial execution, and one-click batch rollback."
+        description="Choose a category and brand — or switch on “parse from file columns” to file each CSV row under the category/brand named in the file itself — then upload CSV, spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, Naira-only prices, atomic/partial execution, and one-click batch rollback."
         actions={
           <Link href="/admin/products" className="btn btn-outline btn-sm">
             Back to products

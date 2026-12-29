@@ -1,0 +1,16 @@
+batteryCode,capacityMah,compatibleModels,priceNGN,priceBasis,sourceUrl,notes
+BN3A,2910,Mi Play; Redmi Go,10500,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: BN3A 2910mAh for Xiaomi Mi Play / Redmi Go ₦10,500"
+BN34,3010,Redmi 5A,11400,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet: BN34 3010mAh for Xiaomi Redmi 5A ₦11,400"
+BN4A,3900,Redmi Note 7; Redmi Note 7 Pro,11800,PhoneXperts NG listing,https://phonexperts.ng/product/bn4a-3900mah-li-polymer-battery-for-xiaomi-redmi-note-7-note-7-pro/,PhoneXperts title
+BN46,3900,Redmi 7; Redmi Note 6 Pro; Redmi Note 8; Redmi Note 8T,11100,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts snippet titled BN46 for Redmi 7 / Redmi Note 6 / Redmi Note 8 / Redmi Note 8T ₦11,100; 'Note 6' read as Note 6 Pro - confirm (Note 6 Pro also under BN48)"
+BN48,3900,Redmi Note 6 Pro,11100,PhoneXperts NG listing,https://phonexperts.ng/product/bn48-3900mah-for-xiaomi-redmi-note-6-pro-li-polymer-battery/,PhoneXperts title. CONFLICT: Note 6 Pro also under BN46 - confirm cell code
+BN53,5020,Redmi Note 9 Pro; Redmi Note 9S; Redmi Note 9 Pro Max; Redmi Note 10 Lite; Redmi Note 10 Pro; Redmi Note 10 Pro Max; POCO M2 Pro,,,https://getpartify.app/blog/batteries/xiaomi-bn53-bn54-battery-compatibility-matrix,"Partify matrix + MOBILEX enumeration"
+BN54,5020,Redmi 9; Redmi 9 Prime; Redmi Note 9; POCO M2,,,https://www.ifixit.com/en-eu/products/xiaomi-redmi-9-and-note-9-battery,"Partify (Redmi 9/9 Prime/POCO M2) + iFixit (Redmi 9/Note 9). CONFLICT sources on Note 9 (Merlin) cell - confirm"
+BN56,5000,Redmi 9A; Redmi 9C; Redmi 9C NFC; Redmi 9AT; Redmi 10A,,,https://www.amazon.es/-/en/MOBILEX%C2%AE-BN53-Battery-Xiaomi-5020mAh/dp/B0DJ15KCT9,MOBILEX related listing
+BN59,5000,Redmi Note 10; Redmi Note 10S,12500,PhoneXperts NG listing,https://phonexperts.ng/,"PhoneXperts: BN59 5000mAh for Redmi Note 10 / Note 10S / Note 10 5G ₦14,600 list / ₦12,500 shown out of stock. CONFLICT: Note 10 5G also listed under BN5A (MOBILEX) - exclude pending confirmation"
+BN62,6000,Redmi Note 9 4G; Redmi 9T; Redmi 9 Power; POCO M3,12500,PhoneXperts NG listing,https://phonexperts.ng/product/bn62-6000-mah-li-polymer-battery-replacement-for-xiaomi-redmi-note-9-4g-redmi-9t-redmi-9-power-poco-m3/,PhoneXperts title (out of stock as listed)
+BN5P,5000,Redmi Note 13 4G; Redmi Note 13 5G,20000,Technocrat Nigeria listing,https://technocratng.com/shop/parts/xiaomi-redmi-note-13-4g-5g-battery-bn5p-PRT-FD898A5E,Technocrat NG listing (capacity not stated - 5000mAh is Note 13 cell rating; confirm)
+BM5A,5000,Redmi Note 11 Pro,20000,Technocrat Nigeria listing,https://technocratng.com/,"Technocrat NG snippet: Redmi Note 11 Pro BM5A ₦20,000 (capacity not stated)"
+BM5R,5000,Redmi 12,20000,Technocrat Nigeria listing,https://technocratng.com/,"Technocrat NG snippet: Redmi 12 BM5R ₦20,000 (capacity not stated)"
+BN5K,5000,Redmi 12C,24000,Technocrat Nigeria listing,https://technocratng.com/,"Technocrat NG snippet: Xiaomi Redmi 12C Original Battery BN5K ₦24,000 (capacity not stated). CONFLICT: 'Redmi 12C BN5X' seen in Jiji ads - confirm code"
+BN5Q,5000,Redmi 13C 5G,22000,Technocrat Nigeria listing,https://technocratng.com/,"Technocrat NG snippet: Redmi 13C 5G Battery BN5Q ₦22,000 (capacity not stated)"

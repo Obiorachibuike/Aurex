@@ -1,0 +1,243 @@
+Vivo batteries programme coverage (Dec 2026)
+Battery products: 17 (priced: 3)
+Master models covered: 43/225
+
+Covered models:
+Vivo S1
+Vivo S1 Pro
+Vivo U10
+Vivo U20
+Vivo U3
+Vivo U3x
+Vivo V11
+Vivo V11 Pro
+Vivo V11i
+Vivo V15
+Vivo V15 Pro
+Vivo V17
+Vivo V17 Neo
+Vivo V19
+Vivo V5s
+Vivo Y01
+Vivo Y02
+Vivo Y02s
+Vivo Y11
+Vivo Y12
+Vivo Y15A
+Vivo Y15s
+Vivo Y16
+Vivo Y17
+Vivo Y17s
+Vivo Y19
+Vivo Y1s
+Vivo Y21
+Vivo Y56 5G
+Vivo Y66
+Vivo Y67
+Vivo Y69
+Vivo Y90
+Vivo Y91
+Vivo Y91C
+Vivo Y91i
+Vivo Y93
+Vivo Y93s
+Vivo Y95
+Vivo Y97
+Vivo Z1 Pro
+Vivo Z1x
+Vivo Z5
+
+Uncovered models (no battery code found in listings checked):
+Vivo X5 Max
+Vivo X7
+Vivo X7 Plus
+Vivo X9
+Vivo X9i
+Vivo X9s Plus
+Vivo X20
+Vivo X20 Plus
+Vivo X21
+Vivo X21 UD
+Vivo X21s
+Vivo X21i
+Vivo X23
+Vivo X27
+Vivo X27 Pro
+Vivo X50
+Vivo X50 Lite
+Vivo X50 Pro
+Vivo X50 Pro Plus
+Vivo X51
+Vivo X60
+Vivo X60 Pro
+Vivo X60t
+Vivo X70
+Vivo X70 Pro
+Vivo X70T Pro 5G
+Vivo X80
+Vivo X80 Pro
+Vivo X90
+Vivo X90 Pro
+Vivo X100
+Vivo X100 Pro
+Vivo XPlay6
+Vivo V1
+Vivo V3
+Vivo V3 Max
+Vivo V5
+Vivo V5 Plus
+Vivo V7
+Vivo V7 Plus
+Vivo V9
+Vivo V9 Pro
+Vivo V9 Youth
+Vivo V17 Pro
+Vivo V19 Neo
+Vivo V20
+Vivo V20 SE
+Vivo V20 Pro
+Vivo V20 2021
+Vivo V21 5G
+Vivo V21e 5G
+Vivo V23 5G
+Vivo V23 Pro
+Vivo V23 Pro 5G
+Vivo V23e
+Vivo V25 5G
+Vivo V25 Pro 5G
+Vivo V25e
+Vivo V27e
+Vivo V27 5G
+Vivo V29 5G
+Vivo V30 5G
+Vivo S1 Prime
+Vivo S5
+Vivo S7e
+Vivo S7e 5G
+Vivo S9
+Vivo S9e 5G
+Vivo S10
+Vivo S10 Pro
+Vivo S10e
+Vivo S12 Pro
+Vivo Y02A
+Vivo Y02T
+Vivo Y03
+Vivo Y10
+Vivo Y11s
+Vivo Y12s
+Vivo Y15
+Vivo Y15C
+Vivo Y18
+Vivo Y20
+Vivo Y20i
+Vivo Y20s
+Vivo Y20 2021
+Vivo Y20A
+Vivo Y20G
+Vivo Y20T (2021)
+Vivo Y21A
+Vivo Y21s
+Vivo Y22
+Vivo Y27
+Vivo Y28 5G
+Vivo Y28 4G
+Vivo Y29 4G
+Vivo Y29 5G
+Vivo Y300i
+Vivo Y30
+Vivo Y30G
+Vivo Y30i
+Vivo Y31 (2021)
+Vivo Y31s 5G
+Vivo Y31s Standard Edition
+Vivo Y33s
+Vivo Y35
+Vivo Y36 5G
+Vivo Y37
+Vivo Y50
+Vivo Y50T
+Vivo Y51 (2015)
+Vivo Y51 (2020)
+Vivo Y51A
+Vivo Y52 5G
+Vivo Y52s 5G
+Vivo Y52s T1
+Vivo Y53
+Vivo Y53s
+Vivo Y53s 5G
+Vivo Y54s
+Vivo Y55
+Vivo Y55 5G
+Vivo Y55s 5G
+Vivo Y55S
+Vivo Y65
+Vivo Y70
+Vivo Y71
+Vivo Y71T 5G
+Vivo Y72 5G
+Vivo Y73
+Vivo Y73s 5G
+Vivo Y74s 5G
+Vivo Y75
+Vivo Y75 5G
+Vivo Y76s 5G
+Vivo Y77 5G
+Vivo Y78 5G
+Vivo Y79
+Vivo Y81
+Vivo Y81i
+Vivo Y81s
+Vivo Y83
+Vivo Y83 Pro
+Vivo Y85
+Vivo Y89
+Vivo Y9S
+Vivo Y3
+Vivo Y3s
+Vivo Y100i
+Vivo Y200 5G
+Vivo Z1i
+Vivo Z3
+Vivo Z3i
+Vivo Z3x
+Vivo Z5x
+Vivo Z6 5G
+Vivo U1
+Vivo U1X
+Vivo T1
+Vivo T1x 5G
+Vivo T2 5G
+Vivo T2X
+Vivo Nex A
+Vivo Nex S
+Vivo NEX 2
+Vivo NEX 3
+Vivo Nex 3S 5G
+iQOO
+iQOO 3 5G
+iQOO 5
+iQOO 5 Pro
+iQOO Neo
+iQOO Neo 3 5G
+iQOO Pro
+iQOO U1
+iQOO U1X
+iQOO U3x
+iQOO Z1
+iQOO Z1x
+iQOO Z3
+iQOO Z5x
+iQOO Z9
+iQOO Z9x
+
+Seller-listed compatible names not in master:
+  B-F3: Y90i
+  B-G2: V5 Lite, Y66i, Y67i
+  B-G7: Y15 (2019)
+  B-H9: Y5s, Z5i
+  BH0: Y7s
+  B-K3: Y95s
+  B-W1: Y35 5G, T2X 5G
+  BE8: Y97A
+  BA61: Y19s
