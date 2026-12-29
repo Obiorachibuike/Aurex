@@ -8328,17 +8328,19 @@
   "category": "Charging Boards",
   "file": "RMI-12-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 12 (23053RN02A)",
+  "sourceUrls": [
+   "https://www.amazon.es/Repuesto-compatible-23053RN02A-23053RN02LA-micr%C3%B3fono/dp/B0D4MMTMPG"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Amazon listing explicitly for Redmi 12 4G 23053RN02A / 12 5G 23053RN02LA. Markings WCHM12, SK14, CTK2 309C, 4-6. Straightened from diagonal.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:50:49Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/compare.php3?idPhone1=12328&idPhone2=13291"
  },
  {
   "ref": "BRD-0294",
@@ -8416,17 +8418,19 @@
   "category": "Charging Boards",
   "file": "RMI-14C-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 14C",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA006280027/For-Xiaomi-Redmi-14C-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Sunsky EDA006280027 straight photo, USB-C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:50:51Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/compare.php3?idPhone1=12328&idPhone2=13291"
  },
  {
   "ref": "BRD-0297",
@@ -8444,17 +8448,19 @@
   "category": "Charging Boards",
   "file": "RMI-4X-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 4X",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/view/1497213.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Sunsky SPS0667 original board, green PCB, B1 marking.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:50:53Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_4_(4x)-8608.php"
  },
  {
   "ref": "BRD-0298",
@@ -8500,17 +8506,19 @@
   "category": "Charging Boards",
   "file": "RMI-6PRO-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 6 Pro",
+  "sourceUrls": [
+   "https://www.flipkart.com/trasco-redmi6pro-charging-connector-board-redmi-6-pro-pcb-complete-flex/p/itma96f51d066979"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Front+rear pair photo. Marking AX180611-CT1812C. Also sold as Mi A2 Lite.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:51:09Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/xiaomi_mi_a2_lite_(redmi_6_pro)-9247.php"
  },
  {
   "ref": "BRD-0300",
@@ -8528,17 +8536,19 @@
   "category": "Charging Boards",
   "file": "RMI-7-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi 7",
+  "sourceUrls": [
+   "https://www.parts4repair.com/redmi-7-charging-port-pcb-board/"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Front+rear pair photo, markings HCT1906C / AX190304; board includes attached mic sub-flex.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:51:13Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_7-9498.php"
  },
  {
   "ref": "BRD-0301",
@@ -8676,17 +8686,19 @@
   "category": "Charging Boards",
   "file": "RMI-A1-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi A1 (220733SG)",
+  "sourceUrls": [
+   "https://4phones.eu/products/xiaomi-redmi-a1-220733si-a1-plus-220733sfg-system-charging-board-oem"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "4phones OEM board photo; micro-USB + jack + red pull tab; markings LLC25L, XM52CC3 SFP1100. Covers A1/A1+.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:51:15Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://m.gsmarena.com/compare.php3?idPhone1=11848&amp;idPhone2=11909"
  },
  {
   "ref": "BRD-0306",
@@ -8704,17 +8716,19 @@
   "category": "Charging Boards",
   "file": "RMI-A3-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi A3",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA006280013/For-Xiaomi-Redmi-A3-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Sunsky EDA006280013 pair photo; front side used (other side has QC ink marks on connector); markings WCHMA3 / CT2406H LTPB336C1-3 on reverse.",
+  "attempts": 1,
+  "updatedAt": "2026-12-29T12:51:17Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_redmi_a3-12822.php"
  },
  {
   "ref": "BRD-0307",
