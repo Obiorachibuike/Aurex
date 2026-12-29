@@ -22,7 +22,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter
 
 phase = sys.argv[1] if len(sys.argv) > 1 else "backcovers"
-assert phase in ("backcovers", "screens"), "phase must be backcovers or screens"
+assert phase in ("backcovers", "screens", "charging", "power"), "phase must be backcovers or screens"
 
 XL = "data/brand-corrected-import/Brand-Corrected-Price-List.xlsx"
 BASE = "data/brand-corrected-import"
@@ -138,6 +138,89 @@ if phase == "screens":
         for line in sreport: f.write(line + "\n")
         f.write(f"\nTotal screen images assigned (this phase): {stot}.\n")
     print(f"Saved screens. Total screen images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col O on All, col M on Screens_<Brand> sheets.")
+    sys.exit(0)
+
+
+if phase in ("charging", "power"):
+    SPLIT = "Charging_boards" if phase == "charging" else "Power_volume_flex"
+    CATS = "Charging Ports & Flex" if phase == "charging" else "Power & Volume Flex"
+    suffix = "charging" if phase == "charging" else "power"
+    splitws2 = wb[SPLIT]
+    ensure_header(splitws2, 15, "Image URL", 14)
+    splitws2.auto_filter.ref = f"A1:O{splitws2.max_row}"
+    split_sku2 = sku_map(splitws2, 2)
+    # model -> (sku,row) on split sheet (Phone Model col 5, SKU col 2)
+    LEAD = ('for','samsung','galaxy','vivo','oppo','realme','xiaomi','redmi','huawei','honor','tecno','infinix','itel','nokia','poco','oneplus','apple')
+    TRAIL = ('tft','oled','amoled','cog','oem','original','global','china','eu','us','version','edition')
+    def gnorm(s):
+        q = (s or '').strip().lower().replace('-',' ').replace('/',' ').replace('(',' ').replace(')',' ')
+        q = re.sub(r'\b(sm|rmx|cph|ta|pd|pe|pg|ph|pj|pk|pl|pm|pn|pa|pb|pc|pf|pi|rm|cm|ch)[a-z]?\d{3,5}[a-z]?\b',' ',q)
+        toks = [x for x in re.sub(r'\s+',' ',q).strip().split(' ') if x]
+        while toks and toks[0] in LEAD: toks = toks[1:]
+        while toks and toks[-1] in TRAIL: toks = toks[:-1]
+        q = re.sub(r'\s*\+\s*','+',' '.join(toks))
+        return re.sub(r'\s+',' ',q).strip()
+    def bgroup(s):
+        q = ' ' + (s or '').lower() + ' '
+        for tok, grp in (('samsung','samsung'),('galaxy','samsung'),('itel','itel'),('infinix','infinix'),('tecno','tecno'),('realme','realme'),('oppo','oppo'),('vivo','vivo'),('huawei','huawei'),('honor','huawei'),('nokia','nokia'),('iphone','iphone'),('apple','iphone'),('xiaomi','xiaomi'),('redmi','xiaomi'),('poco','xiaomi')):
+            if f' {tok} ' in q or f' {tok}' in q[:q.find(' ')+len(tok)+1]:
+                return grp
+        return ''
+    BGROUP = {'redmi':'xiaomi'}
+    split_by_model = {}; split_ambig = set(); split_gnorm_all = {}
+    for row in splitws2.iter_rows(min_row=2, max_col=5):
+        if row[4].value and row[2].value == CATS:
+            k = (bgroup(row[4].value), gnorm(row[4].value))
+            if k in split_by_model and split_by_model[k][0] != row[1].value:
+                split_ambig.add(k)
+            split_by_model.setdefault(k, (row[1].value, row[4].row))
+            split_gnorm_all.setdefault(gnorm(row[4].value), set()).add((row[1].value, row[4].row))
+    for k in split_ambig: split_by_model.pop(k, None)
+    sreport = []; stot = 0
+    for brandkey, cfg in CFG_SCREENS.items():
+        BRAND = cfg["BRAND"]; norm = make_norm(cfg)
+        import os
+        csvpath = f"{BASE}/{brandkey}-{suffix}-images.csv"
+        if not os.path.exists(csvpath):
+            continue
+        masters = list(csv.DictReader(open(f"{BASE}/{brandkey}-models.csv", encoding="utf-8")))
+        master_by_norm = {norm(r["phoneModel"]): r["phoneModel"] for r in masters}
+        entries = list(csv.DictReader(open(csvpath, encoding="utf-8")))
+        assigned, skipped, dupes = [], [], []
+        seen_models = set()
+        for e in entries:
+            model = master_by_norm.get(norm(e["phoneModel"]))
+            if not model:
+                skipped.append(e["phoneModel"]); continue
+            if model in seen_models:
+                dupes.append(f"{model} (extra entry: {e['imageUrl']})"); continue
+            seen_models.add(model)
+            url = (e["imageUrl"] or "").strip()
+            if not url: continue
+            hit = split_by_model.get((BGROUP.get(brandkey, brandkey), gnorm(model)))
+            if not hit:
+                cands = split_gnorm_all.get(gnorm(model), set())
+                hit = next(iter(cands)) if len(cands) == 1 else None
+            if hit:
+                sku, srow = hit
+                splitws2.cell(row=srow, column=15, value=url)
+                if sku in all_sku:
+                    allws.cell(row=all_sku[sku], column=15, value=url)
+                assigned.append(model)
+            else:
+                skipped.append(model + ' (no workbook row)')
+        stot += len(assigned)
+        sreport.append(f"{BRAND}: {suffix} images assigned {len(assigned)}/{len(masters)} models"
+                      + (f"; SKIP (not in master): {', '.join(skipped)}" if skipped else "; SKIP: none")
+                      + (f"; duplicates ignored: {'; '.join(dupes)}" if dupes else ""))
+        print(sreport[-1])
+    wb.save(XL)
+    with open(f"{BASE}/{suffix}-images-report.txt", "w", encoding="utf-8") as f:
+        f.write(f"{CATS} image harvest — phased (updated Dec 2026)\n")
+        f.write("Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).\n\n")
+        for line in sreport: f.write(line + "\n")
+        f.write(f"\nTotal {suffix} images assigned (this phase): {stot}.\n")
+    print(f"Saved {suffix}. Total {suffix} images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col O on All + {SPLIT} split.")
     sys.exit(0)
 
 report = []
