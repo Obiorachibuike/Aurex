@@ -176,6 +176,15 @@ if phase in ("charging", "power"):
             split_by_model.setdefault(k, (row[1].value, row[4].row))
             split_gnorm_all.setdefault(gnorm(row[4].value), set()).add((row[1].value, row[4].row))
     for k in split_ambig: split_by_model.pop(k, None)
+    def fullnorm(s):
+        q = (s or '').strip().lower().replace('-',' ').replace('/',' ').replace('(',' ').replace(')',' ')
+        q = re.sub(r'\s+',' ',q).strip()
+        q = re.sub(r'^for\s+','',q)
+        return re.sub(r'\s*\+\s*','+',q)
+    split_full = {}
+    for row in splitws2.iter_rows(min_row=2, max_col=5):
+        if row[4].value and row[2].value == CATS:
+            split_full.setdefault(fullnorm(row[4].value), (row[1].value, row[4].row))
     sreport = []; stot = 0
     for brandkey, cfg in CFG_SCREENS.items():
         BRAND = cfg["BRAND"]; norm = make_norm(cfg)
@@ -197,7 +206,9 @@ if phase in ("charging", "power"):
             seen_models.add(model)
             url = (e["imageUrl"] or "").strip()
             if not url: continue
-            hit = split_by_model.get((BGROUP.get(brandkey, brandkey), gnorm(model)))
+            hit = split_full.get(fullnorm(model))
+            if not hit:
+                hit = split_by_model.get((BGROUP.get(brandkey, brandkey), gnorm(model)))
             if not hit:
                 cands = split_gnorm_all.get(gnorm(model), set())
                 hit = next(iter(cands)) if len(cands) == 1 else None
