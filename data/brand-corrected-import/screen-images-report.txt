@@ -2,16 +2,16 @@ Screens image harvest — phased (updated Dec 2026)
 Source: PhoneXperts LCD Screen category pages via wp/v2/product + wp/v2/media (actual part photos).
 
 Samsung: screen images assigned 240/339 models; SKIP: none
-Tecno: screen images assigned 124/211 models; SKIP: none
-Infinix: screen images assigned 113/171 models; SKIP: none
+Tecno: screen images assigned 133/211 models; SKIP: none
+Infinix: screen images assigned 118/171 models; SKIP: none
 Itel: screen images assigned 54/147 models; SKIP: none
-Redmi: screen images assigned 122/176 models; SKIP: none
-Xiaomi: screen images assigned 72/99 models; SKIP: none
+Redmi: screen images assigned 128/176 models; SKIP: none
+Xiaomi: screen images assigned 75/99 models; SKIP: none
 OPPO: screen images assigned 182/261 models; SKIP: none
-Realme: screen images assigned 80/173 models; SKIP: none
-Huawei: screen images assigned 143/199 models; SKIP: none
+Realme: screen images assigned 99/173 models; SKIP: none
+Huawei: screen images assigned 162/199 models; SKIP: none
 Vivo: screen images assigned 123/225 models; SKIP: none
-Nokia: screen images assigned 40/77 models; SKIP: none
+Nokia: screen images assigned 41/77 models; SKIP: none
 iPhone: screen images assigned 36/36 models; SKIP: none
 
-Total screen images assigned (this phase): 1329.
+Total screen images assigned (this phase): 1391.
