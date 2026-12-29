@@ -40,6 +40,7 @@ CFG_SCREENS = dict(CFG)
 CFG_SCREENS["realme"] = dict(BRAND="Realme", strip=["realme "], ALIAS={})
 CFG_SCREENS["huawei"] = dict(BRAND="Huawei", strip=["huawei ", "honor "], ALIAS={})
 CFG_SCREENS["vivo"] = dict(BRAND="Vivo", strip=["vivo "], ALIAS={})
+CFG_SCREENS["nokia"] = dict(BRAND="Nokia", strip=["nokia "], ALIAS={})
 
 def make_norm(cfg):
     def norm(pm):
