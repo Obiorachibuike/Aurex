@@ -12,5 +12,6 @@ Realme: screen images assigned 80/173 models; SKIP: none
 Huawei: screen images assigned 143/199 models; SKIP: none
 Vivo: screen images assigned 109/225 models; SKIP: none
 Nokia: screen images assigned 40/77 models; SKIP: none
+iPhone: screen images assigned 36/36 models; SKIP: none
 
-Total screen images assigned (this phase): 1053.
+Total screen images assigned (this phase): 1089.
