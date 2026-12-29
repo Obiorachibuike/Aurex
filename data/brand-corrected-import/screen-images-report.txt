@@ -5,9 +5,9 @@ Samsung: screen images assigned 187/339 models; SKIP: none
 Tecno: screen images assigned 59/211 models; SKIP: none
 Infinix: screen images assigned 56/171 models; SKIP: none
 Itel: screen images assigned 20/147 models; SKIP: none
-Redmi: no screen-images CSV / sheet — skipped
-Xiaomi: no screen-images CSV / sheet — skipped
+Redmi: screen images assigned 122/176 models; SKIP: none
+Xiaomi: screen images assigned 72/99 models; SKIP: none
 OPPO: screen images assigned 165/261 models; SKIP: none
 Realme: screen images assigned 80/173 models; SKIP: none
 
-Total screen images assigned (this phase): 567.
+Total screen images assigned (this phase): 761.
