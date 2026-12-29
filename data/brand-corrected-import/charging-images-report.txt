@@ -7,11 +7,11 @@ Infinix: charging images assigned 53/171 models; SKIP (not in master): Smart 9 H
 Itel: charging images assigned 5/147 models; SKIP: none
 Redmi: charging images assigned 67/176 models; SKIP (not in master): Redmi Note 13 5G (no workbook row)
 Xiaomi: charging images assigned 31/99 models; SKIP (not in master): Xiaomi 13 Pro (no workbook row)
-OPPO: charging images assigned 47/261 models; SKIP: none
-Realme: charging images assigned 36/173 models; SKIP: none
+OPPO: charging images assigned 49/261 models; SKIP: none
+Realme: charging images assigned 37/173 models; SKIP: none
 Huawei: charging images assigned 49/199 models; SKIP: none
 Vivo: charging images assigned 64/225 models; SKIP: none
 Nokia: charging images assigned 6/77 models; SKIP: none
 iPhone: charging images assigned 36/36 models; SKIP: none
 
-Total charging images assigned (this phase): 583.
+Total charging images assigned (this phase): 586.
