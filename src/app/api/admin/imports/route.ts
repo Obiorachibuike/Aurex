@@ -104,13 +104,16 @@ export async function POST(req: Request) {
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
 
-      // Category is the mandatory first step of the bulk upload workflow.
+      // Category selection is the mandatory first step of the bulk upload
+      // workflow — unless the file's own category/brand columns are parsed
+      // as data (`taxonomyFromColumns`), where the selection is a default.
+      const taxonomyFromColumns = fd.get("taxonomyFromColumns") === "true";
       const rawCategoryId = fd.get("categoryId");
       const categoryId = typeof rawCategoryId === "string" ? rawCategoryId.trim() : "";
-      if (!categoryId) {
+      if (!categoryId && !taxonomyFromColumns) {
         throw new ImportValidationError(IMPORT_CATEGORY_REQUIRED_MESSAGE, "IMPORT_CATEGORY_REQUIRED", 400);
       }
-      if (!z.string().uuid().safeParse(categoryId).success) {
+      if (categoryId && !z.string().uuid().safeParse(categoryId).success) {
         throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
       }
       const rawBrandId = fd.get("brandId");
@@ -152,7 +155,8 @@ export async function POST(req: Request) {
         fileName: file.name,
         buffer,
         actorId: actor.id,
-        categoryId,
+        categoryId: categoryId || null,
+        taxonomyFromColumns,
         brandId,
         subBrandId,
         duplicateMode,
