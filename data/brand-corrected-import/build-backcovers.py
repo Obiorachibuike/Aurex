@@ -47,6 +47,14 @@ CFG = {
                  strip=["xiaomi ", "redmi ", "pocophone ", "poco "], ALIAS={}, PREFIX=""),
  "oppo":    dict(BRAND="OPPO",    MODELS=f"{BASE}/oppo-models.csv",    BCV=f"{BASE}/oppo-backcovers.csv",
                  strip=["oppo "], ALIAS={}, PREFIX=""),
+ "huawei":  dict(BRAND="Huawei",  MODELS=f"{BASE}/huawei-models.csv",  BCV=None,
+                 strip=["huawei ", "honor "], ALIAS={}, PREFIX=""),
+ "vivo":    dict(BRAND="Vivo",    MODELS=f"{BASE}/vivo-models.csv",    BCV=None,
+                 strip=["vivo "], ALIAS={}, PREFIX=""),
+ "nokia":   dict(BRAND="Nokia",   MODELS=f"{BASE}/nokia-models.csv",   BCV=None,
+                 strip=["nokia "], ALIAS={}, PREFIX=""),
+ "realme":  dict(BRAND="Realme",  MODELS=f"{BASE}/realme-models.csv",  BCV=None,
+                 strip=["realme "], ALIAS={}, PREFIX=""),
 }
 cfg = CFG[brandkey]; BRAND = cfg["BRAND"]
 IMGS = f"{BASE}/{brandkey}-backcover-images.csv"
