@@ -22,7 +22,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter
 
 phase = sys.argv[1] if len(sys.argv) > 1 else "backcovers"
-assert phase == "backcovers", "only the backcovers phase is implemented so far"
+assert phase in ("backcovers", "screens"), "phase must be backcovers or screens"
 
 XL = "data/brand-corrected-import/Brand-Corrected-Price-List.xlsx"
 BASE = "data/brand-corrected-import"
@@ -36,6 +36,8 @@ CFG = {
  "xiaomi":  dict(BRAND="Xiaomi",  strip=["xiaomi ", "redmi ", "pocophone ", "poco "], ALIAS={}),
  "oppo":    dict(BRAND="OPPO",    strip=["oppo "], ALIAS={}),
 }
+CFG_SCREENS = dict(CFG)
+CFG_SCREENS["realme"] = dict(BRAND="Realme", strip=["realme "], ALIAS={})
 
 def make_norm(cfg):
     def norm(pm):
@@ -79,6 +81,61 @@ def sku_map(ws, sku_col):
 
 all_sku = sku_map(allws, 2)
 split_sku = sku_map(splitws, 2)
+
+
+if phase == "screens":
+    sreport = []
+    stot = 0
+    for brandkey, cfg in CFG_SCREENS.items():
+        BRAND = cfg["BRAND"]; norm = make_norm(cfg)
+        import os
+        csvpath = f"{BASE}/{brandkey}-screen-images.csv"
+        sheetname = f"Screens_{BRAND}"
+        if not os.path.exists(csvpath) or sheetname not in wb.sheetnames:
+            sreport.append(f"{BRAND}: no screen-images CSV / sheet — skipped")
+            print(sreport[-1]); continue
+        masters = list(csv.DictReader(open(f"{BASE}/{brandkey}-models.csv", encoding="utf-8")))
+        master_by_norm = {norm(r["phoneModel"]): r["phoneModel"] for r in masters}
+        ws = wb[sheetname]
+        ensure_header(ws, 13, "Image URL", 12)
+        ws.auto_filter.ref = f"A1:M{ws.max_row}"
+        sku_by_model = {}
+        row_by_model = {}
+        for row in ws.iter_rows(min_row=2, max_col=5):
+            if row[1].value:
+                sku_by_model[row[1].value] = row[4].value
+                row_by_model[row[1].value] = row[1].row
+        entries = list(csv.DictReader(open(csvpath, encoding="utf-8")))
+        assigned, skipped, dupes = [], [], []
+        seen_models = set()
+        for e in entries:
+            model = master_by_norm.get(norm(e["phoneModel"]))
+            if not model:
+                skipped.append(e["phoneModel"]); continue
+            if model in seen_models:
+                dupes.append(f"{model} (extra entry: {e['imageUrl']})"); continue
+            seen_models.add(model)
+            url = (e["imageUrl"] or "").strip()
+            if not url: continue
+            sku = sku_by_model.get(model)
+            if model in row_by_model:
+                ws.cell(row=row_by_model[model], column=13, value=url)
+            if sku and sku in all_sku:
+                allws.cell(row=all_sku[sku], column=15, value=url)
+            assigned.append(model)
+        stot += len(assigned)
+        sreport.append(f"{BRAND}: screen images assigned {len(assigned)}/{len(masters)} models"
+                      + (f"; SKIP (not in master): {', '.join(skipped)}" if skipped else "; SKIP: none")
+                      + (f"; duplicates ignored: {'; '.join(dupes)}" if dupes else ""))
+        print(sreport[-1])
+    wb.save(XL)
+    with open(f"{BASE}/screen-images-report.txt", "w", encoding="utf-8") as f:
+        f.write("Screens image harvest — phased (updated Dec 2026)\n")
+        f.write("Source: PhoneXperts LCD Screen category pages via wp/v2/product + wp/v2/media (actual part photos).\n\n")
+        for line in sreport: f.write(line + "\n")
+        f.write(f"\nTotal screen images assigned (this phase): {stot}.\n")
+    print(f"Saved screens. Total screen images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col O on All, col M on Screens_<Brand> sheets.")
+    sys.exit(0)
 
 report = []
 tot_assigned = 0
