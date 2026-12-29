@@ -2,6 +2,7 @@ Power & Volume Flex image harvest — phased (updated Dec 2026)
 Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).
 
 Samsung: power images assigned 30/339 models; SKIP: none
+Tecno: power images assigned 31/211 models; SKIP (not in master): Camon 18 (no workbook row), Spark 9 (no workbook row), Spark 8C (no workbook row), Camon 16 Premier (no workbook row), Spark 5 (no workbook row), Spark 5 Air (no workbook row), Pova Neo (no workbook row), Pouvoir 4 Pro (no workbook row), Spark Power 2 (no workbook row), Camon 16 Pro (no workbook row), Camon 12 Pro (no workbook row), Pova 2 (no workbook row), Spark Go 2021 (no workbook row), Pop 5 (no workbook row), Spark 8T (no workbook row)
 Infinix: power images assigned 22/171 models; SKIP (not in master): Note 12 G96 (no workbook row), Hot 11s (no workbook row), Smart 4c (no workbook row), Note 10 Pro (no workbook row), Hot 10T (no workbook row), S5 Pro (no workbook row), Hot 7 (no workbook row)
 
-Total power images assigned (this phase): 52.
+Total power images assigned (this phase): 83.

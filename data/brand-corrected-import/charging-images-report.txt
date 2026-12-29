@@ -7,5 +7,6 @@ Xiaomi: charging images assigned 31/99 models; SKIP (not in master): Xiaomi 13 P
 OPPO: charging images assigned 18/261 models; SKIP: none
 Realme: charging images assigned 8/173 models; SKIP: none
 Vivo: charging images assigned 25/225 models; SKIP: none
+Nokia: charging images assigned 6/77 models; SKIP: none
 
-Total charging images assigned (this phase): 221.
+Total charging images assigned (this phase): 227.
