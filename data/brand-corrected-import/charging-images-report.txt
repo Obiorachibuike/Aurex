@@ -2,5 +2,6 @@ Charging Ports & Flex image harvest — phased (updated Dec 2026)
 Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).
 
 Samsung: charging images assigned 72/339 models; SKIP: none
+Vivo: charging images assigned 25/225 models; SKIP: none
 
-Total charging images assigned (this phase): 72.
+Total charging images assigned (this phase): 97.
