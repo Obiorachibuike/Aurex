@@ -703,3 +703,18 @@ complete), Redmi 21/176, Xiaomi 10/99, Itel 1/147, Infinix 0/171.
 **8,115 products still without images.** Queue: Samsung p4c1 + pp5-61,
 Xiaomi p4c1 + pp5-52, OPPO p4c1 + pp5-35, Infinix/Itel brand-tag pages;
 then Screens/Charging/Power/Batteries/Backglass phases.
+
+## Image harvest batch 6 (Dec 2026): +18 (130 -> 148)
+
+Samsung p4c1+p5c0/c1 (+5: A11, M51, A71, S9+, S20 FE; S20 Ultra/A51
+already imaged), Xiaomi p4c1+p5c0 (+3 Mi 9T Pro, Pocophone F1, Xiaomi
+13; +4 Redmi: Note 8, K20, K20 Pro, Note 12 Pro 4G), OPPO p4c1+p5c0
+(+6: A53s, Reno4 Pro 5G, Reno, Reno2 Z, Reno6 Pro+ 5G, Reno6 Pro 5G).
+SKIPs (not in masters): Galaxy S21 5G, Galaxy A32 4G, Mi 9T, Redmi Note
+11 (China), Redmi Note 13 Pro+ 5G, Redmi Note 12 Pro+ 5G, Redmi 12 4G,
+Oppo A53 4G, Oppo A32 4G, Oppo A33; Realme 6 Pro is wave-2 brand.
+Totals: 148 images — Samsung 43/339, OPPO 42/261, Redmi 25/176, Tecno
+24/211 (complete), Xiaomi 13/99, Itel 1/147, Infinix 0/171.
+**8,097 products still without images.** Queue: Samsung pp6-61, Xiaomi
+p5c1 + pp6-52, OPPO p5c1 + pp6-35, Infinix/Itel tag pages; then the
+Screens/Charging/Power/Batteries/Backglass phases.

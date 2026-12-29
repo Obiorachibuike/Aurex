@@ -1,13 +1,13 @@
 Back Covers image harvest — phased (updated Dec 2026)
 Source: PhoneXperts Back Cover category pages (actual part photos). Models with no listing on fetched pages stay blank (reported, never invented).
 
-Samsung: images assigned 38/339 models; SKIP (not in master): Galaxy J3 Emerge
+Samsung: images assigned 43/339 models; SKIP (not in master): Galaxy J3 Emerge
 Tecno: images assigned 24/211 models; SKIP: none
 Infinix: images assigned 0/171 models; SKIP: none
 Itel: images assigned 1/147 models; SKIP: none
-Redmi: images assigned 21/176 models; SKIP (not in master): Redmi Note 11 Pro+ 5G, Redmi Note 9 Pro 5G
-Xiaomi: images assigned 10/99 models; SKIP (not in master): Xiaomi 13T, Poco M4 Pro 4G, Mi 10T Lite
-OPPO: images assigned 36/261 models; SKIP (not in master): Oppo A54 5G, Oppo F21s Pro
+Redmi: images assigned 25/176 models; SKIP (not in master): Redmi Note 11 Pro+ 5G, Redmi Note 9 Pro 5G
+Xiaomi: images assigned 13/99 models; SKIP (not in master): Xiaomi 13T, Poco M4 Pro 4G, Mi 10T Lite
+OPPO: images assigned 42/261 models; SKIP (not in master): Oppo A54 5G, Oppo F21s Pro
 
-Total images assigned (cumulative): 130.
+Total images assigned (cumulative): 148.
 Harvest method: PhoneXperts Back Cover category pages via fetch_page; path pagination /page/N/ works, ?product-page=N is IGNORED by the fetcher (returns p1). Each page = 2 chunks (~10 + ~2 listings). Categories: Tecno tecno-spare-parts/back-cover-tecno-spare-parts (72 listings, 6pp); Xiaomi/Redmi xiaomi-spare-parts/back-cover-xiaomi-spare-parts (623, 52pp); OPPO oppo-parts/back-cover-oppo-parts (416, 35pp); Samsung galaxy-spare-parts/back-cover-galaxy-spare-parts (723, 61pp, found batch2); Infinix: NO Back Cover subcat under infinix-spare-parts (subcats: camera-parts/card-tray/flex-cable/lcd-screen/outer-glass/small-board) - covers sit elsewhere, slug TBD; Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.

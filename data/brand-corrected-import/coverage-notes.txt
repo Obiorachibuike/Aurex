@@ -13,3 +13,6 @@ Xiaomi p2c1/p3c0 + OPPO p2c1/p3c0 + Samsung p2c1: +16 images (85->101). OPPO 29,
 ## Image batch 5 (Dec 2026)
 
 Samsung p3/p4c0 +17, OPPO p3c1/p4c0 +7, Redmi +4, Xiaomi +1 (Mi 11i 5G). Total 101->130 (Samsung 38, OPPO 36, Tecno 24, Redmi 21, Xiaomi 10, Itel 1). SKIPs: Galaxy A34, M31 Prime, Poco F4 GT, Poco X2, Mi 11 Lite 4G, Mi Note 10 Lite, Note 9 Pro India, Reno10 Pro, Reno8 Lite 5G, Find X3 Lite; Realme 7/7 Pro wave-2. Queue: Samsung/Xiaomi/OPPO p4c1 + pp5+; Infinix/Itel tag pages; then other categories (8,115 to go).
+## Image batch 6 (Dec 2026)
+
+Samsung p4c1/p5 +5, Xiaomi p4c1/p5c0 +3 (+4 Redmi), OPPO p4c1/p5c0 +6. Total 130->148 (Samsung 43, OPPO 42, Redmi 25, Tecno 24, Xiaomi 13, Itel 1). SKIPs: S21 5G, A32 4G, Mi 9T, Note 11 (China), Note 13 Pro+ 5G, Note 12 Pro+ 5G, Redmi 12 4G, A53 4G, A32 4G, A33; Realme 6 Pro wave-2. Queue: Samsung pp6-61, Xiaomi p5c1+pp6-52, OPPO p5c1+pp6-35, Infinix/Itel tags; then other categories (8,097 to go).
