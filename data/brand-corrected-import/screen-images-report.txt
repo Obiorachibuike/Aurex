@@ -10,5 +10,6 @@ Xiaomi: screen images assigned 72/99 models; SKIP: none
 OPPO: screen images assigned 165/261 models; SKIP: none
 Realme: screen images assigned 80/173 models; SKIP: none
 Huawei: screen images assigned 143/199 models; SKIP: none
+Vivo: screen images assigned 109/225 models; SKIP: none
 
-Total screen images assigned (this phase): 904.
+Total screen images assigned (this phase): 1013.
