@@ -1,12 +1,17 @@
 Charging Ports & Flex image harvest — phased (updated Dec 2026)
 Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).
 
-Samsung: charging images assigned 72/339 models; SKIP: none
+Samsung: charging images assigned 144/339 models; SKIP (not in master): Galaxy A14 5G (no workbook row)
+Tecno: charging images assigned 45/211 models; SKIP (not in master): Spark 10 (no workbook row), Spark Go 2024 (no workbook row), Spark Go 2023 (no workbook row), Spark 9 (no workbook row), Camon 18T (no workbook row), Spark 5 (no workbook row), Spark 3 (no workbook row), Camon 12 Pro (no workbook row), Pop 6 (no workbook row), Camon 16 Pro (no workbook row), Spark Go 2021 (no workbook row), Spark 5 Air (no workbook row), Camon 11 (no workbook row), Pouvoir 2 (no workbook row), Pouvoir 2 Pro (no workbook row), Spark 8T (no workbook row), Pop 5 LTE (no workbook row), Spark 7 (no workbook row)
+Infinix: charging images assigned 53/171 models; SKIP (not in master): Smart 9 HD (no workbook row), Smart 9 (no workbook row), Zero X (no workbook row), Hot 7 (no workbook row), Hot 7 Pro (no workbook row), Note 12 G96 (no workbook row), Smart 8 HD (no workbook row), Smart 6 Plus (no workbook row), Zero 30 (no workbook row), Zero 20 (no workbook row), Note 12 2023 (no workbook row), Zero 5G (no workbook row), Hot 40i (no workbook row), Hot 12 (no workbook row), Hot 11 (no workbook row), Hot 10T (no workbook row), Hot 10s (no workbook row), Smart 4c (no workbook row), S5 Pro (no workbook row), Hot 9 Play (no workbook row), Smart 4 (no workbook row), Hot 10 Lite (no workbook row), S5 (no workbook row), S5 Lite (no workbook row), Note 8i (no workbook row)
+Itel: charging images assigned 5/147 models; SKIP: none
 Redmi: charging images assigned 67/176 models; SKIP (not in master): Redmi Note 13 5G (no workbook row)
 Xiaomi: charging images assigned 31/99 models; SKIP (not in master): Xiaomi 13 Pro (no workbook row)
-OPPO: charging images assigned 18/261 models; SKIP: none
-Realme: charging images assigned 8/173 models; SKIP: none
-Vivo: charging images assigned 25/225 models; SKIP: none
+OPPO: charging images assigned 47/261 models; SKIP: none
+Realme: charging images assigned 36/173 models; SKIP: none
+Huawei: charging images assigned 49/199 models; SKIP: none
+Vivo: charging images assigned 64/225 models; SKIP: none
 Nokia: charging images assigned 6/77 models; SKIP: none
+iPhone: charging images assigned 36/36 models; SKIP: none
 
-Total charging images assigned (this phase): 227.
+Total charging images assigned (this phase): 583.

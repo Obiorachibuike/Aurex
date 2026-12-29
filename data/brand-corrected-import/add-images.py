@@ -41,6 +41,7 @@ CFG_SCREENS["realme"] = dict(BRAND="Realme", strip=["realme "], ALIAS={})
 CFG_SCREENS["huawei"] = dict(BRAND="Huawei", strip=["huawei ", "honor "], ALIAS={})
 CFG_SCREENS["vivo"] = dict(BRAND="Vivo", strip=["vivo "], ALIAS={})
 CFG_SCREENS["nokia"] = dict(BRAND="Nokia", strip=["nokia "], ALIAS={})
+CFG_SCREENS["iphone"] = dict(BRAND="iPhone", strip=["iphone ", "apple "], ALIAS={})
 
 def make_norm(cfg):
     def norm(pm):
@@ -184,7 +185,7 @@ if phase in ("charging", "power"):
     split_full = {}
     for row in splitws2.iter_rows(min_row=2, max_col=5):
         if row[4].value and row[2].value == CATS:
-            split_full.setdefault(fullnorm(row[4].value), (row[1].value, row[4].row))
+            split_full.setdefault(fullnorm(row[4].value), []).append((row[1].value, row[4].row))
     sreport = []; stot = 0
     for brandkey, cfg in CFG_SCREENS.items():
         BRAND = cfg["BRAND"]; norm = make_norm(cfg)
@@ -206,17 +207,18 @@ if phase in ("charging", "power"):
             seen_models.add(model)
             url = (e["imageUrl"] or "").strip()
             if not url: continue
-            hit = split_full.get(fullnorm(model))
-            if not hit:
-                hit = split_by_model.get((BGROUP.get(brandkey, brandkey), gnorm(model)))
-            if not hit:
+            hits = split_full.get(fullnorm(model))
+            if not hits:
+                h = split_by_model.get((BGROUP.get(brandkey, brandkey), gnorm(model)))
+                hits = [h] if h else None
+            if not hits:
                 cands = split_gnorm_all.get(gnorm(model), set())
-                hit = next(iter(cands)) if len(cands) == 1 else None
-            if hit:
-                sku, srow = hit
-                splitws2.cell(row=srow, column=15, value=url)
-                if sku in all_sku:
-                    allws.cell(row=all_sku[sku], column=15, value=url)
+                hits = list(cands) if len(cands) == 1 else None
+            if hits:
+                for sku, srow in hits:
+                    splitws2.cell(row=srow, column=15, value=url)
+                    if sku in all_sku:
+                        allws.cell(row=all_sku[sku], column=15, value=url)
                 assigned.append(model)
             else:
                 skipped.append(model + ' (no workbook row)')
