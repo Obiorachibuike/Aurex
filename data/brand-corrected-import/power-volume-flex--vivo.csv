@@ -1,7 +1,4 @@
 name,sku,barcode,category,brand,subBrand,retailPrice,stock,lowStockThreshold,status,compatibleDevices,description
-Vivo X6812B power,AUR-PWR-000777,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo X6812B power | Brand: Vivo
-Vivo X6831(HOT30) power,AUR-PWR-000775,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo X6831(HOT30) power | Brand: Vivo
-Vivo X6710 power,AUR-PWR-000778,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo X6710 power | Brand: Vivo
 Vivo ITEL RS4 power,AUR-PWR-000757,,Power & Volume Flex,Vivo,,240,0,5,DRAFT,,Source: Vivo ITEL RS4 power | Brand: Vivo
 Vivo ITEL S24 power,AUR-PWR-000754,,Power & Volume Flex,Vivo,,200,0,5,DRAFT,,Source: Vivo ITEL S24 power | Brand: Vivo
 Vivo CL6 power,AUR-PWR-000758,,Power & Volume Flex,Vivo,,220,0,5,DRAFT,,Source: Vivo CL6 power | Brand: Vivo

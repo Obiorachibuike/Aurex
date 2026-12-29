@@ -601,3 +601,33 @@ Harvest continued from PhoneXperts Back Cover category pages. **Pagination disco
 ### Product renaming — product name = phone model (Dec 2026)
 
 Owner instruction: **for all categories, for all brands EXCEPT Tecno and Infinix, the Product name is exactly the Phone Model.** Applied workbook-wide with `rename-products.py` (dry-run verified, repeated section-header rows in `Added_Itel`/`Added_Tecno` guarded): All (6,731 rows), all splits, `Screens_*`, `Batteries_*` (first compatible model), `Back_Covers_*`, `Backglass_iPhone`, `Added_*` and `Needs_price` — 19,586 cells. Tecno/Infinix rows (1,434 in All) keep their full names (e.g. `Tecno Spark Screen Display (K7)`, `Infinix ... board`). Examples: `Samsung Galaxy S10 Screen Display (SM-G973F)` → `Galaxy S10`; `Samsung EB-BA505ABN Battery 4000mAh` → `Galaxy A20`; `iPhone 8 Backglass (Half) - Silver` → `iPhone 8`; `Redmi Note 10 Back Cover` → `Redmi Note 10`. **Consequence (expected):** names repeat across variants/categories — 2,438 distinct names over the 6,731 renamed All rows (max 17 rows sharing one name, e.g. a model with screens+boards+power+battery+back-cover rows); SKUs remain unique and Descriptions still carry part detail/code/colour. Parameterized builders patched (`build-batteries.py`, `build-backglass.py`, `build-backcovers.py`) so future appends follow the rule; legacy per-brand screens builders still emit old-style names if re-run — re-run `rename-products.py` after any such build. Meta sheets (README/Manifest/Summary/Coverage_Check) untouched; prices/images/stock unchanged.
+
+## iPhone 14-18 completion + Vivo/Infinix brand fix (Dec 2026)
+
+**Vivo brand fix (`fix-vivo-infinix.py`).** 5 supplier rows are Infinix
+parts (X695/X697 boards = Note 10 Pro, X6812B = Hot 11S, X6831 = Hot 30,
+X6710 = Note 30 VIP) but sat under Brand=Vivo with "Vivo X..." names; after
+the renaming rule they appeared as Infinix products under Vivo. Rebranded
+to **Infinix** with code-named products (`Infinix X695 board` etc.) in the
+workbook (All + splits), `data/brand-corrected-with-prices.csv`, and the
+`charging-ports--vivo/infinix.csv` + `power-volume-flex--vivo/infinix.csv`
+import splits (Manifest recomputed: charging vivo 24 / infinix 84; power
+vivo 25 / infinix 63). Verified: **0 Vivo rows contain an Infinix product
+name; 0 Infinix rows have Product == Phone Model.**
+
+**iPhone 14-18 for all categories (`complete-iphone-14-18.py`).** Screens
+was the known gap: **+20** new rows (iPhone 14 series through 18 Pro Max,
+SKUs `AUR-SCR-2095...2114`; NG prices found for iPhone 14 = NGN61,000
+incell LCD and iPhone 14 Pro Max = NGN61,300 JK Hard OLED on PhoneXperts;
+the other 18 blank - price needed). **+20 charging boards**
+(`AUR-BRD-2254...2273`) and **+20 power/volume flex** (`AUR-PWR-2675...2694`)
+gap-filled (blank prices) - 14-18 now covered in every category and also
+gains a new **Back Covers** family (+20 `AUR-BCV-1405...1424`, new
+`Back_Covers_iPhone` sheet + split + Summary row). A-numbers written into
+`iphone-models.csv` from Apple Support "Identify your iPhone model"
+(representative value + other-region variants in codeStatus). Workbook
+8,165 -> 8,245 rows (+80), 0 duplicate SKUs. Summary iPhone: Charging 43,
+Power 36, Screens 36, Back Covers 20 (Batteries 34 + Backglass 304
+unchanged - they already covered 14-18). iPhone Duo (2026, A3447) seen on
+the Apple page but deliberately not added (not in the master series list);
+say the word if it should be included.

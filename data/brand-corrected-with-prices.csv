@@ -730,8 +730,8 @@ Vivo VIVO Y93 board,AUR-BRD-000288,,Charging Ports & Flex,Vivo,Vivo Y93,,"Vivo Y
 Vivo VIVO Y93S board,AUR-BRD-000572,,Charging Ports & Flex,Vivo,Vivo Y93S,,,Source: Vivo VIVO Y93S board | Brand: Vivo,"65,000",65000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,650.0,matched
 Vivo VIVO Y97 board,AUR-BRD-000573,,Charging Ports & Flex,Vivo,Vivo Y97,,,Source: Vivo VIVO Y97 board | Brand: Vivo,"65,000",65000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,650.0,matched
 Vivo VIVO Y9S board,AUR-BRD-000523,,Charging Ports & Flex,Vivo,Vivo Y9S,,,Source: Vivo VIVO Y9S board | Brand: Vivo,"60,000",60000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,600.0,matched
-Vivo X695 board,AUR-BRD-000247,,Charging Ports & Flex,Vivo,Infinix Note 10 Pro,,,Source: Vivo X695 board | Brand: Vivo,"50,000",50000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,500.0,matched
-Vivo X697 board,AUR-BRD-000248,,Charging Ports & Flex,Vivo,Infinix Note 10 Pro,,,Source: Vivo X697 board | Brand: Vivo,"50,000",50000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,500.0,matched
+Infinix X695 board,AUR-BRD-000247,,Charging Ports & Flex,Infinix,Infinix Note 10 Pro,,,Source: Vivo X695 board | Brand: Vivo,"50,000",50000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,500.0,matched
+Infinix X697 board,AUR-BRD-000248,,Charging Ports & Flex,Infinix,Infinix Note 10 Pro,,,Source: Vivo X697 board | Brand: Vivo,"50,000",50000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,500.0,matched
 Vivo CL6 power,AUR-PWR-000758,,Power & Volume Flex,Vivo,Tecno Camon 30,,,Source: Vivo CL6 power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
 Vivo CL9 power,AUR-PWR-000755,,Power & Volume Flex,Vivo,Tecno Camon 30 Premier 5G,,,Source: Vivo CL9 power | Brand: Vivo,"16,000",16000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,160.0,matched
 Vivo ITEL RS4 power,AUR-PWR-000757,,Power & Volume Flex,Vivo,Itel RS4,,,Source: Vivo ITEL RS4 power | Brand: Vivo,"24,000",24000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,240.0,matched
@@ -754,9 +754,9 @@ Vivo VIVO Y95 power,AUR-PWR-000916,,Power & Volume Flex,Vivo,Vivo Y95,,,Source: 
 Vivo VIVO Y9S power,AUR-PWR-000895,,Power & Volume Flex,Vivo,Vivo Y9S,,,Source: Vivo VIVO Y9S power | Brand: Vivo,"25,000",25000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,250.0,matched
 Vivo X21(X21UD) power,AUR-PWR-000864,,Power & Volume Flex,Vivo,Vivo X21,,,Source: Vivo X21(X21UD) power | Brand: Vivo,"23,000",23000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,230.0,matched
 Vivo X6532 power,AUR-PWR-000782,,Power & Volume Flex,Vivo,Vivo X6532,,,Source: Vivo X6532 power | Brand: Vivo,"25,000",25000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,250.0,matched
-Vivo X6710 power,AUR-PWR-000778,,Power & Volume Flex,Vivo,Infinix Note 30 VIP,,,Source: Vivo X6710 power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
-Vivo X6812B power,AUR-PWR-000777,,Power & Volume Flex,Vivo,Infinix Hot 11S,,,Source: Vivo X6812B power | Brand: Vivo,"20,000",20000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,200.0,matched
-Vivo X6831(HOT30) power,AUR-PWR-000775,,Power & Volume Flex,Vivo,Infinix Hot 30,,,Source: Vivo X6831(HOT30) power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
+Infinix X6710 power,AUR-PWR-000778,,Power & Volume Flex,Infinix,Infinix Note 30 VIP,,,Source: Vivo X6710 power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
+Infinix X6812B power,AUR-PWR-000777,,Power & Volume Flex,Infinix,Infinix Hot 11S,,,Source: Vivo X6812B power | Brand: Vivo,"20,000",20000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,200.0,matched
+Infinix X6831(HOT30) power,AUR-PWR-000775,,Power & Volume Flex,Infinix,Infinix Hot 30,,,Source: Vivo X6831(HOT30) power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
 Vivo Y51 power,AUR-PWR-000861,,Power & Volume Flex,Vivo,Vivo Y51,,,Source: Vivo Y51 power | Brand: Vivo,"22,000",22000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,220.0,matched
 Vivo Y52S 5G power,AUR-PWR-000862,,Power & Volume Flex,Vivo,Vivo Y52S 5G,,,Source: Vivo Y52S 5G power | Brand: Vivo,"20,000",20000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,200.0,matched
 Vivo Y53S 5G power,AUR-PWR-000863,,Power & Volume Flex,Vivo,Vivo Y53S 5G,,,Source: Vivo Y53S 5G power | Brand: Vivo,"20,000",20000.0,0,0,5,DRAFT,2026-12-26T00:00:00Z,2026-12-26T00:00:00Z,200.0,matched
