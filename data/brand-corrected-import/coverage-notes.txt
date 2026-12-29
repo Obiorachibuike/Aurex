@@ -10,3 +10,6 @@ Tecno Back Covers complete (72 listings harvested, 24 assigned). Samsung p1c1+p2
 ## Image batch 4 (Dec 2026)
 
 Xiaomi p2c1/p3c0 + OPPO p2c1/p3c0 + Samsung p2c1: +16 images (85->101). OPPO 29, Samsung 21, Redmi 17, Xiaomi 9, Tecno 24, Itel 1. SKIPs: Mi 10T/10T Pro, Mi Note 10/10 Pro, Poco X4 GT, Note 11 Pro+ 5G India, A56 5G, Reno10 Pro+, S21 FE 5G (not in masters); Realme X2 Pro/C75 4G = wave-2 brand. Remaining 8,144 products: Back Covers Samsung pp3-61, Xiaomi pp3c1-52, OPPO pp3c1-35, Infinix/Itel tag pages; then Screens/Charging/Power/Batteries/Backglass phases.
+## Image batch 5 (Dec 2026)
+
+Samsung p3/p4c0 +17, OPPO p3c1/p4c0 +7, Redmi +4, Xiaomi +1 (Mi 11i 5G). Total 101->130 (Samsung 38, OPPO 36, Tecno 24, Redmi 21, Xiaomi 10, Itel 1). SKIPs: Galaxy A34, M31 Prime, Poco F4 GT, Poco X2, Mi 11 Lite 4G, Mi Note 10 Lite, Note 9 Pro India, Reno10 Pro, Reno8 Lite 5G, Find X3 Lite; Realme 7/7 Pro wave-2. Queue: Samsung/Xiaomi/OPPO p4c1 + pp5+; Infinix/Itel tag pages; then other categories (8,115 to go).

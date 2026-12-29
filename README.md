@@ -687,3 +687,19 @@ pp3-61, Xiaomi/Redmi pp3c1-52, OPPO pp3c1-35, Infinix/Itel via brand-tag
 the 1,169-result `product-tag/back-cover/` page; then Screens (2,114),
 Charging (2,113), Power (2,115), Batteries (175) and Backglass (304)
 phases (PhoneXperts brand subcategories, e.g. `lcd-screen-*`).
+
+## Image harvest batch 5 (Dec 2026): +29 (101 -> 130)
+
+Samsung pp3c0/c1 + p4c0 (+17: Note 8, A70, S20+, S20, S10e, S10, A20s,
+A20, A10, A14, A52, A02s, M20, M31, A8 (2018), A8+ (2018), A21s), Xiaomi
+pp3c1+p4c0 (+1 Mi 11i 5G; Redmi Note 7/7 Pro already had images), OPPO
+pp3c1+p4c0 (+7: Find X6 Pro, A57, A58, Reno8 Pro+, Reno8 Lite, Reno5 5G,
+Reno Z). SKIPs (not in masters): Galaxy A34, Galaxy M31 Prime, Poco F4
+GT, Poco X2, Mi 11 Lite 4G, Mi Note 10 Lite, Redmi Note 9 Pro India,
+Oppo Reno10 Pro, Oppo Reno8 Lite 5G, Oppo Find X3 Lite; Realme 7 Pro /
+7 5G are wave-2 brand.
+Totals: 130 images — Samsung 38/339, OPPO 36/261, Tecno 24/211 (category
+complete), Redmi 21/176, Xiaomi 10/99, Itel 1/147, Infinix 0/171.
+**8,115 products still without images.** Queue: Samsung p4c1 + pp5-61,
+Xiaomi p4c1 + pp5-52, OPPO p4c1 + pp5-35, Infinix/Itel brand-tag pages;
+then Screens/Charging/Power/Batteries/Backglass phases.
