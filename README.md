@@ -667,3 +667,23 @@ Totals: 85 images (Tecno 24, Samsung 20, OPPO 20, Redmi 15, Xiaomi 5,
 Itel 1, Infinix 0). Queue: Samsung pp2c1-61, Xiaomi/Redmi pp2c1-52,
 OPPO pp2c1-35, Infinix/Itel via tag pages; then Screens/Charging/Power/
 Batteries/Backglass phases (8,160 products still without images).
+
+## Image harvest batch 4 (Dec 2026): +16 (85 -> 101)
+
+Xiaomi pp2c1+p3c0, OPPO pp2c1+p3c0, Samsung p2c1. Appended: OPPO +9
+(R17 Pro, Reno2, A8, F7, A3, A83, A52, A92, Find X5), Xiaomi +4 (Poco F3,
+Mi CC9, Mi 9 Lite, Mi Note 2), Redmi +2 (Note 8 Pro, Note 11T Pro),
+Samsung +1 (S20 Ultra). Already had: Redmi Note 10 Pro, Galaxy A73 5G.
+SKIPs (listing names not in masters, not appended): Mi 10T, Mi 10T Pro,
+Mi Note 10, Mi Note 10 Pro, Poco X4 GT, Redmi Note 11 Pro+ 5G India,
+Oppo A56 5G, Oppo Reno10 Pro+ (title/slug mismatch flagged), Galaxy
+S21 FE 5G. Realme X2 Pro / Realme C75 4G seen in OPPO category are
+Realme-brand (wave 2) — no sheet yet.
+Totals: 101 images — Tecno 24/211 (category complete), Samsung 21/339,
+OPPO 29/261, Redmi 17/176, Xiaomi 9/99, Itel 1/147, Infinix 0/171.
+**8,144 products still have no image.** Queue: Back Covers — Samsung
+pp3-61, Xiaomi/Redmi pp3c1-52, OPPO pp3c1-35, Infinix/Itel via brand-tag
+(`product-tag/itel-spare-parts`, `product-tag/infinix-spare-parts`) and
+the 1,169-result `product-tag/back-cover/` page; then Screens (2,114),
+Charging (2,113), Power (2,115), Batteries (175) and Backglass (304)
+phases (PhoneXperts brand subcategories, e.g. `lcd-screen-*`).

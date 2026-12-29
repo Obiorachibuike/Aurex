@@ -7,3 +7,6 @@ All 304 Backglass products renamed to "{Phone Model} - {Color}" (owner chose col
 ## Image batch 3 (Dec 2026)
 
 Tecno Back Covers complete (72 listings harvested, 24 assigned). Samsung p1c1+p2c0+tag finds (12 appended). Itel P55 first image via product page. Tag page product-tag/back-cover = 1,169 results (Infinix/Itel/wave-2 reservoir). Total images 59->85. SKIPs: Pova 6 Neo 4G, Pova 5 4G, Pova 6 Pro, Galaxy A9 Star, S21 Ultra 5G, Note9, M31s 5G, Z Fold2 5G, Reno5 Pro+ 5G (title variants not in masters). Queue: Samsung pp2c1-61, Xiaomi pp2c1-52, OPPO pp2c1-35, Infinix/Itel tag pages; then other categories (8,160 to go).
+## Image batch 4 (Dec 2026)
+
+Xiaomi p2c1/p3c0 + OPPO p2c1/p3c0 + Samsung p2c1: +16 images (85->101). OPPO 29, Samsung 21, Redmi 17, Xiaomi 9, Tecno 24, Itel 1. SKIPs: Mi 10T/10T Pro, Mi Note 10/10 Pro, Poco X4 GT, Note 11 Pro+ 5G India, A56 5G, Reno10 Pro+, S21 FE 5G (not in masters); Realme X2 Pro/C75 4G = wave-2 brand. Remaining 8,144 products: Back Covers Samsung pp3-61, Xiaomi pp3c1-52, OPPO pp3c1-35, Infinix/Itel tag pages; then Screens/Charging/Power/Batteries/Backglass phases.
