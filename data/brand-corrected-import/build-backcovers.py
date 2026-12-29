@@ -131,7 +131,7 @@ for i, m in enumerate(masters):
         en = (e["notes"] or "").strip()
         notes = (en + " " if en else "") + DEFAULT_NOTES
     sku = f"{PFX}-{maxBCV + 1 + i:04d}"
-    product = f"{cfg['PREFIX']}{model} Back Cover"
+    product = f"{cfg['PREFIX']}{model} Back Cover" if BRAND in ("Tecno", "Infinix") else model
     rows.append(dict(model=model, sku=sku, product=product, price=price, basis=basis, url=url, notes=notes, img=img_by_norm.get(norm(model), "")))
 
 for i, r in enumerate(rows):

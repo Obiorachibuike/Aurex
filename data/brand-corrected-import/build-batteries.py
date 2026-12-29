@@ -121,7 +121,7 @@ def maxsku(pfx, ws):
 maxBAT = maxsku("AUR-BAT", allws)
 for i, r in enumerate(rows):
     r["sku"] = f"AUR-BAT-{maxBAT + 1 + i:04d}"
-    r["product"] = f"{BRAND} {r['code']} Battery {r['cap']}mAh" if r["cap"] else f"{BRAND} {r['code']} Battery"
+    r["product"] = (f"{BRAND} {r['code']} Battery {r['cap']}mAh" if r["cap"] else f"{BRAND} {r['code']} Battery") if BRAND in ("Tecno", "Infinix") else r["models"][0]
     r["compat"] = ", ".join(r["models"])
 
 hdr_src = allws[1]
