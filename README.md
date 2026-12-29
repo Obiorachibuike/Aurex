@@ -648,3 +648,22 @@ distinct names; colours cross-checked against `iphone-backglass.csv`,
 `rename-products.py` patched to skip Category="Backglass" rows
 (verified: dry-run now renames 0 workbook-wide). Back Covers product
 names unchanged (model only, per rename rule).
+
+## Image harvest batch 3 (Dec 2026): +26 (59 -> 85)
+
+Tecno Back Cover category **fully harvested** (all 72 listings, pp1-6):
+Tecno 11 -> 24 images. Samsung advanced (p1c1 + p2c0 + tag-page finds):
+8 -> 20. **Itel first image**: P55 found via PhoneXperts search redirect
+(product page, brand tag "itel Spare Parts" — Itel back covers exist as
+product pages even though no category page). Infinix back-cover product
+pages also exist (tagged "Back Cover, Infinix Spare Parts") although the
+site search returned none; harvest route = brand-tag / back-cover-tag
+pages. **Tag page `product-tag/back-cover/` = 1,169 results** — reservoir
+for Infinix/Itel and wave-2 brands (Huawei Y5 2019/Nova 5T/Nova 6 5G,
+Nokia C32 seen on p1). Title variants NOT in master (SKIP, not appended):
+Tecno Pova 6 Neo 4G / Pova 5 4G / Pova 6 Pro; Samsung Galaxy A9 Star /
+S21 Ultra 5G / Note9 / M31s 5G / Z Fold2 5G; OPPO Reno5 Pro+ 5G.
+Totals: 85 images (Tecno 24, Samsung 20, OPPO 20, Redmi 15, Xiaomi 5,
+Itel 1, Infinix 0). Queue: Samsung pp2c1-61, Xiaomi/Redmi pp2c1-52,
+OPPO pp2c1-35, Infinix/Itel via tag pages; then Screens/Charging/Power/
+Batteries/Backglass phases (8,160 products still without images).
