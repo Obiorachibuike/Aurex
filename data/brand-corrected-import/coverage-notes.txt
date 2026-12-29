@@ -1,3 +1,6 @@
 ## 14–18 completion + Vivo/Infinix fix (Dec 2026)
 
 iPhone 14 series through 18 Pro Max in all six categories (Screens/Charging/Power gaps filled from Added_iPhone pattern; Back Covers new family; Batteries/Backglass unchanged - already covered). 5 Vivo rows rebranded Infinix with code names (Infinix X695/X697 board, X6812B/X6831(HOT30)/X6710 power) in workbook + source CSV + import splits + Manifest; 0 Infinix products equal their phone model. A-numbers in iphone-models.csv (Apple Support). Workbook 8,245 rows, 57 sheets, 0 duplicate SKUs; two new NG screen prices (14: NGN61,000; 14 PM: NGN61,300).
+## Backglass colour names (Dec 2026)
+
+All 304 Backglass products renamed to "{Phone Model} - {Color}" (owner chose colour-only format; Half/Complete remains in Description/Type). Sheets: All_763_importable, Backglass, Backglass_iPhone. 152 distinct names (Half/Complete pairs share a name); SKUs/prices/images unchanged; workbook still 8,245 rows, 0 duplicate SKUs. Script backglass-product-names.py; builders build-backglass.py + rename-products.py patched.

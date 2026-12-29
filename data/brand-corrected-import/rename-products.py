@@ -11,6 +11,9 @@ sheets (no Phone Model column) the first compatible model is used.
 SKUs, categories, prices, descriptions and images are untouched - note
 many products will now share a name (variants of one model); the SKU
 remains unique and the Description still carries the part detail.
+Exception (owner, Dec 2026): Backglass-category rows keep colour names
+("{Phone Model} - {Color}"); Half/Complete stays in the Description.
+See backglass-product-names.py.
 Usage: python3 rename-products.py [--dry-run]
 """
 import sys
@@ -29,7 +32,7 @@ for sn in wb.sheetnames:
     if sn in SKIP_SHEETS:
         continue
     ws = wb[sn]
-    hdr_row = pcol = bcol = mcol = None
+    hdr_row = pcol = bcol = mcol = ccol = None
     for r in range(1, 9):
         vals = [c.value for c in ws[r]]
         if "Product" in vals and "Brand" in vals and ("Phone Model" in vals or "Compatible models" in vals):
@@ -37,19 +40,23 @@ for sn in wb.sheetnames:
             pcol = vals.index("Product") + 1
             bcol = vals.index("Brand") + 1
             mcol = (vals.index("Phone Model") if "Phone Model" in vals else vals.index("Compatible models")) + 1
+            ccol = (vals.index("Category") + 1) if "Category" in vals else None
             break
     if hdr_row is None:
         print(f"{sn}: no product header found - skipped")
         continue
     changed = 0
-    for row in ws.iter_rows(min_row=hdr_row + 1, min_col=min(pcol, bcol, mcol),
-                             max_col=max(pcol, bcol, mcol)):
-        brand = row[bcol - min(pcol, bcol, mcol)].value
+    cols = [pcol, bcol, mcol] + ([ccol] if ccol else [])
+    lcol, rcol = min(cols), max(cols)
+    for row in ws.iter_rows(min_row=hdr_row + 1, min_col=lcol, max_col=rcol):
+        brand = row[bcol - lcol].value
         if brand:
             brands_seen.add(str(brand))
         if not brand or str(brand) in EXEMPT or str(brand) == "Brand":
             continue  # blank, exempt brand, or a repeated section header row
-        model = row[mcol - min(pcol, bcol, mcol)].value
+        if ccol and str(row[ccol - lcol].value or "") == "Backglass":
+            continue  # Backglass names carry the colour (owner rule, Dec 2026)
+        model = row[mcol - lcol].value
         if not model:
             continue
         target = str(model).split(",")[0].strip()

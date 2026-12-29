@@ -124,7 +124,7 @@ else:
 maxBGL = maxsku(PFX, allws)
 for i, r in enumerate(rows):
     r["sku"] = f"{PFX}-{maxBGL + 1 + i:04d}"
-    r["product"] = r["model"]  # owner rule Dec 2026: product = phone model (iPhone not exempt)
+    r["product"] = f"{r['model']} - {r['color']}"  # owner rule Dec 2026: Backglass names carry colour; Half/Complete stays in Description/Type
 write_brand_rows(ws, rows, start_row)
 
 def all_vals(r):

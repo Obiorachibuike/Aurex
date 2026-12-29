@@ -631,3 +631,20 @@ Power 36, Screens 36, Back Covers 20 (Batteries 34 + Backglass 304
 unchanged - they already covered 14-18). iPhone Duo (2026, A3447) seen on
 the Apple page but deliberately not added (not in the master series list);
 say the word if it should be included.
+
+## Backglass product names carry colour (Dec 2026)
+
+Owner instruction: for the Backglass category, the product name includes
+the colour. **Format chosen by owner via ask_user: colour only** —
+`Product = "{Phone Model} - {Color}"` (e.g. "iPhone 8 - Silver",
+"iPhone 14 Pro Max - Deep Purple"). Half/Complete is NOT in the name
+(owner's choice); it stays in the Description on All/split sheets and in
+the Type column on Backglass_iPhone, so Half and Complete rows for a
+colour share a name and are told apart by SKU + Description/Type.
+Applied by `backglass-product-names.py` to all 304 Backglass rows on
+All_763_importable, the Backglass split and Backglass_iPhone (152
+distinct names; colours cross-checked against `iphone-backglass.csv`,
+304/304). `build-backglass.py` patched to emit colour names;
+`rename-products.py` patched to skip Category="Backglass" rows
+(verified: dry-run now renames 0 workbook-wide). Back Covers product
+names unchanged (model only, per rename rule).
