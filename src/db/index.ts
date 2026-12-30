@@ -63,12 +63,20 @@ export function buildPoolConfig(rawUrl: string | undefined = process.env.DATABAS
     max,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
     ssl,
   };
 }
 
 function createPool(): Pool {
-  return new Pool(buildPoolConfig());
+  const pool = new Pool(buildPoolConfig());
+  // An idle pooled client can be reset by the database/pooler while a
+  // serverless instance is warm but inactive. `pg` emits those failures as
+  // pool "error" events; without a listener they can crash the invocation
+  // instead of simply discarding the dead client and opening a fresh one.
+  pool.on("error", () => undefined);
+  return pool;
 }
 
 export function getPool(): Pool {

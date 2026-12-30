@@ -778,3 +778,34 @@ describe("bulk product import: existing SKU/Product Name matches are flagged and
     expect(after?.retailPrice).toBe(1_000_000);
   });
 });
+
+describe("bulk product import: large preview persistence", () => {
+  it("saves a 9,094-row preview without exceeding PostgreSQL's bound-parameter ceiling", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("bulk9094").toUpperCase();
+    const csv = [
+      "name,sku,retailPrice,stock",
+      ...Array.from({ length: 9_094 }, (_, i) => `"Bulk ${prefix} Item ${i + 1}",${prefix}-${i + 1},10000,1`),
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "large-9094.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+
+    expect(preview.totalRows).toBe(9_094);
+    expect(preview.validRows).toBe(9_094);
+    expect(preview.errorCount).toBe(0);
+
+    const persisted = await db
+      .select({ id: productImportRows.id })
+      .from(productImportRows)
+      .where(eq(productImportRows.batchId, preview.batchId));
+    expect(persisted).toHaveLength(9_094);
+  });
+});

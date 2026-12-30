@@ -170,6 +170,14 @@ export const IMPORT_PRICE_PLACEHOLDER_MINOR = 100;
 export const IMPORT_FALLBACK_CATEGORY_NAME = "Uncategorised";
 export const IMPORT_FALLBACK_CATEGORY_SLUG = "uncategorised";
 
+/**
+ * Rows per INSERT when persisting an import preview. PostgreSQL accepts at
+ * most 65,535 bound parameters per statement; product_import_rows binds 10
+ * columns per row, so one unchunked 9,094-row INSERT would exceed that
+ * ceiling and fail before the preview could be saved.
+ */
+const IMPORT_ROW_INSERT_CHUNK_SIZE = 500;
+
 function parseBool(val: string): boolean {
   return ["true", "1", "yes", "y", "universal"].includes(val.trim().toLowerCase());
 }
@@ -969,9 +977,10 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       })
       .returning();
 
-    if (evaluatedRows.length > 0) {
+    for (let offset = 0; offset < evaluatedRows.length; offset += IMPORT_ROW_INSERT_CHUNK_SIZE) {
+      const chunk = evaluatedRows.slice(offset, offset + IMPORT_ROW_INSERT_CHUNK_SIZE);
       await tx.insert(productImportRows).values(
-        evaluatedRows.map((r) => ({
+        chunk.map((r) => ({
           batchId: createdBatch!.id,
           rowNumber: r.rowNumber,
           status: r.status,
