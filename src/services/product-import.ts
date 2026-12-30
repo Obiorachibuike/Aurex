@@ -81,7 +81,7 @@ const FIELD_ALIASES: Record<ImportTargetField, string[]> = {
   subBrand: ["subbrand", "sub_brand", "subbrandname", "sub_brand_name", "series", "subline"],
   // `*_minor` columns (e.g. retail_price_minor) hold kobo already; preview
   // detects the documented header suffix and does NOT multiply by 100 again.
-  retailPrice: ["retailprice", "retail_price", "retail_price_minor", "retailpriceminor", "price_minor", "priceminor", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount", "nigeriapricengn", "nigeriaprice", "amountngn", "ngnamount", "priceinngn", "ngn"],
+  retailPrice: ["retailprice", "retail_price", "retail_price_minor", "retailpriceminor", "price_minor", "priceminor", "price", "sellingprice", "selling_price", "unitprice", "unit_price", "pricengn", "price_ngn", "amount", "nigeriapricengn", "nigeriaprice", "amountngn", "ngnamount", "retailngn", "priceinngn", "ngn"],
   compareAtPrice: ["compareatprice", "compare_at_price", "compare_at_price_minor", "compareatpriceminor", "wasprice", "was_price", "listprice", "list_price", "msrp"],
   wholesalePrice: ["wholesaleprice", "wholesale_price", "wholesale_price_minor", "wholesalepriceminor", "tradeprice", "trade_price", "bulkprice", "bulk_price", "dealerprice"],
   minWholesaleQty: ["minwholesaleqty", "min_wholesale_qty", "moq", "minqty", "min_qty", "wholesale_moq"],
