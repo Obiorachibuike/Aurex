@@ -1,6 +1,6 @@
 import { deflateRawSync, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { parseImportBuffer, sanitizeCellText } from "@/services/product-import-parsers";
+import { MAX_IMPORT_ROWS, parseImportBuffer, sanitizeCellText } from "@/services/product-import-parsers";
 
 /** Builds a minimal valid PKZIP buffer from filename -> uncompressed Buffer entries. */
 function makeZip(files: Record<string, string | Buffer>): Buffer {
@@ -79,6 +79,29 @@ describe("multi-format bulk import parsers", () => {
     const semi = "name;sku;retailPrice\nGalaxy A15 Battery;AUR-BAT-A15;14000\n";
     const res2 = parseImportBuffer("eu.csv", Buffer.from(semi, "utf8"));
     expect(res2.rows[0]!.data.sku).toBe("AUR-BAT-A15");
+  });
+
+  it("accepts a 9,094-row import file and enforces the raised row limit at its boundary", () => {
+    const makeCsv = (count: number) =>
+      [
+        "name,sku,retailPrice",
+        ...Array.from({ length: count }, (_, i) => `Item ${i + 1},AUR-${i + 1},1000`),
+      ].join("\n");
+
+    expect(MAX_IMPORT_ROWS).toBeGreaterThanOrEqual(9_094);
+    const accepted = parseImportBuffer("catalog-9094.csv", Buffer.from(makeCsv(9_094), "utf8"));
+    expect(accepted.rows).toHaveLength(9_094);
+    expect(accepted.rows[9_093]!.data).toMatchObject({ name: "Item 9094", sku: "AUR-9094" });
+
+    let caught: unknown;
+    try {
+      parseImportBuffer("catalog-too-large.csv", Buffer.from(makeCsv(MAX_IMPORT_ROWS + 1), "utf8"));
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toMatchObject({ code: "IMPORT_TOO_MANY_ROWS" });
+    expect((caught as Error).message).toContain(`${(MAX_IMPORT_ROWS + 1).toLocaleString()} rows`);
+    expect((caught as Error).message).toContain(`${MAX_IMPORT_ROWS.toLocaleString()}-row`);
   });
 
   it("parses binary OpenXML .xlsx workbooks with sharedStrings, sparse cells, and blocks XXE", () => {

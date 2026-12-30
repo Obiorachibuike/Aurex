@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { ErrorAlert, extractApiError, type StructuredUiError } from "@/components/ui/error-alert";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn, formatDate } from "@/lib/utils";
-import { IMPORT_TARGET_FIELDS, type DuplicateMode, type ExecutionMode, type ImportTargetField } from "@/lib/import-fields";
+import { IMPORT_TARGET_FIELDS, MAX_IMPORT_ROWS, type DuplicateMode, type ExecutionMode, type ImportTargetField } from "@/lib/import-fields";
 
 type ImportIssueItem = {
   field: string;
@@ -512,7 +512,7 @@ export function ImportWorkspace({
               <Upload className="size-5 text-gold-bright" aria-hidden /> 2. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Upload a product list (CSV works great) — only Product Name is compulsory. SKU, barcode, stock and price are optional; missing SKUs are generated automatically and rows without a price import as Draft. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns — no selection needed." : "Every row lands under the category you selected in step 1."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
+              Upload a product list (CSV works great) — only Product Name is compulsory. SKU, barcode, stock and price are optional; missing SKUs are generated automatically and rows without a price import as Draft. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns — no selection needed." : "Every row lands under the category you selected in step 1."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / {MAX_IMPORT_ROWS.toLocaleString()} rows).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

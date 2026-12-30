@@ -1,9 +1,10 @@
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { ImportValidationError } from "@/lib/errors";
+import { MAX_IMPORT_ROWS } from "@/lib/import-fields";
 
+export { MAX_IMPORT_ROWS };
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_UNCOMPRESSED_BYTES = 25 * 1024 * 1024; // 25 MB zip-bomb ceiling
-export const MAX_IMPORT_ROWS = 5_000;
 
 export type SupportedImportFormat = "csv" | "xlsx" | "xls" | "json" | "txt" | "docx" | "doc" | "pdf";
 
@@ -73,7 +74,7 @@ export function parseImportBuffer(fileName: string, buffer: Buffer): ParsedImpor
       413,
       undefined,
       {
-        action: "Split large catalogs into batches under 10 MB (up to 5,000 rows per batch).",
+        action: `Split large catalogs into batches under 10 MB (up to ${MAX_IMPORT_ROWS.toLocaleString()} rows per batch).`,
       },
     );
   }
