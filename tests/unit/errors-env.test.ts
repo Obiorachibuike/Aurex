@@ -206,6 +206,8 @@ describe("environment & SSL pool configuration validation", () => {
     expect(cfg.connectionString).not.toContain("sslmode=");
     expect(cfg.connectionString).not.toContain("uselibpqcompat=");
     expect(cfg.ssl).toEqual({ rejectUnauthorized: true });
+    expect(cfg.keepAlive).toBe(true);
+    expect(cfg.keepAliveInitialDelayMillis).toBe(10_000);
   });
 
   it("reports missing or unsafe production environment variables specifically", () => {
