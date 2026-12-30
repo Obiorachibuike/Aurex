@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { brands, categories, inventoryMovements, priceHistory, productImportRows, productVariants, products } from "@/db/schema";
+import { brands, categories, inventoryMovements, priceHistory, productImportBatches, productImportRows, productVariants, products } from "@/db/schema";
 import {
+  IMPORT_EXECUTION_CHUNK_SIZE,
   executeProductImport,
   previewProductImport,
   rollbackImportBatch,
@@ -807,6 +808,81 @@ describe("bulk product import: large preview persistence", () => {
       .from(productImportRows)
       .where(eq(productImportRows.batchId, preview.batchId));
     expect(persisted).toHaveLength(9_094);
+  });
+});
+
+describe("bulk product import: chunked, resumable execution", () => {
+  const makePreview = async (count: number, executionMode: "ATOMIC" | "PARTIAL") => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("chunk").toUpperCase();
+    const csv = [
+      "name,sku,retailPrice,stock",
+      ...Array.from({ length: count }, (_, i) => `"Chunk ${prefix} Item ${i + 1}",${prefix}-${i + 1},10000,1`),
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: `chunk-${executionMode.toLowerCase()}.csv`,
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode,
+    });
+    expect(preview.errorCount).toBe(0);
+    return { admin, preview };
+  };
+
+  it("executes a PARTIAL batch over multiple resumable chunks", async () => {
+    const count = IMPORT_EXECUTION_CHUNK_SIZE + 1;
+    const { admin, preview } = await makePreview(count, "PARTIAL");
+
+    const first = await executeProductImport(preview.batchId, admin.id);
+    expect(first?.status).toBe("PREVIEW");
+    expect(first?.createdCount).toBe(IMPORT_EXECUTION_CHUNK_SIZE);
+
+    const second = await executeProductImport(preview.batchId, admin.id);
+    expect(second?.status).toBe("COMPLETED");
+    expect(second?.createdCount).toBe(count);
+  });
+
+  it("executes an ATOMIC batch over multiple resumable chunks", async () => {
+    const count = IMPORT_EXECUTION_CHUNK_SIZE + 1;
+    const { admin, preview } = await makePreview(count, "ATOMIC");
+
+    const first = await executeProductImport(preview.batchId, admin.id);
+    expect(first?.status).toBe("PREVIEW");
+    expect(first?.createdCount).toBe(IMPORT_EXECUTION_CHUNK_SIZE);
+
+    const second = await executeProductImport(preview.batchId, admin.id);
+    expect(second?.status).toBe("COMPLETED");
+    expect(second?.createdCount).toBe(count);
+  });
+
+  it("refuses a fresh PROCESSING batch but resumes a stale one", async () => {
+    const { admin, preview } = await makePreview(2, "PARTIAL");
+
+    await db.execute(
+      sql`update product_import_batches set status = 'PROCESSING', updated_at = now() where id = ${preview.batchId}`,
+    );
+    await expect(executeProductImport(preview.batchId, admin.id)).rejects.toMatchObject({
+      code: "IMPORT_BATCH_PROCESSING",
+    });
+
+    await db.execute(
+      sql`update product_import_batches set updated_at = now() - interval '10 minutes' where id = ${preview.batchId}`,
+    );
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.createdCount).toBe(2);
+  });
+
+  it("resumes a FAILED batch instead of stranding it", async () => {
+    const { admin, preview } = await makePreview(2, "PARTIAL");
+    await db.update(productImportBatches).set({ status: "FAILED" }).where(eq(productImportBatches.id, preview.batchId));
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.createdCount).toBe(2);
   });
 });
 

@@ -97,10 +97,10 @@ export async function POST(req: Request) {
       throw new ForbiddenError("Cross-site import requests are not allowed.", "CSRF_REJECTED", { referenceId });
     }
     const actor = await requirePermission("products.manage");
-    await enforceRateLimit(`import:${actor.id}`, 30, 600);
 
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
+      await enforceRateLimit(`import:${actor.id}`, 30, 600);
       const fd = await req.formData();
 
       // Category selection is optional (a default for blank rows); with
@@ -176,6 +176,9 @@ export async function POST(req: Request) {
       );
     }
 
+    // Execute/resume calls arrive in chunks for large batches, so this
+    // action gets a higher allowance than file-upload previews.
+    await enforceRateLimit(`import-execute:${actor.id}`, 180, 600);
     const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string };
     const batchId = z.string().uuid().parse(body.batchId);
     if (body.action === "execute") {

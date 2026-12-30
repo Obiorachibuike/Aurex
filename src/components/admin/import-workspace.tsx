@@ -221,32 +221,83 @@ export function ImportWorkspace({
     void runPreview(mappingOverrides, "UPDATE");
   }
 
+  // Large batches execute in server-side chunks (one bounded request per
+  // chunk). The server returns the batch in PREVIEW while more chunks
+  // remain; keep calling execute — it resumes from the first unfinished
+  // row — until the batch reports COMPLETED.
+  async function executeBatchToCompletion(batchId: string): Promise<{
+    fileName: string;
+    status: string;
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    errorCount: number;
+  } | null> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const res = await fetch("/api/admin/imports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "execute", batchId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.batch) {
+        setError(extractApiError(data, "Import execution failed."));
+        return null;
+      }
+      if (data.batch.status === "COMPLETED") return data.batch;
+      if (data.batch.status === "PREVIEW" || data.batch.status === "PROCESSING") continue;
+      setError({ message: `Import stopped with status ${data.batch.status}. Check Import History to resume or roll back.` });
+      return null;
+    }
+    setError({ message: "Import is still running in chunks. Check Import History to resume." });
+    return null;
+  }
+
+  function summarizeCompletedBatch(batch: { fileName: string; createdCount: number; updatedCount: number; skippedCount: number; errorCount: number }) {
+    setCompletedSummary({
+      fileName: batch.fileName,
+      createdCount: batch.createdCount,
+      updatedCount: batch.updatedCount,
+      skippedCount: batch.skippedCount,
+      errorCount: batch.errorCount,
+    });
+    toast.success(`Import completed: ${batch.createdCount} created, ${batch.updatedCount} updated.`);
+  }
+
   async function runExecute() {
     if (!preview) return;
     setBusy("execute");
     setError(null);
     try {
-      const res = await fetch("/api/admin/imports", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "execute", batchId: preview.batchId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.batch) {
-        setError(extractApiError(data, "Import execution failed."));
-        return;
-      }
-      setCompletedSummary({
-        fileName: data.batch.fileName,
-        createdCount: data.batch.createdCount,
-        updatedCount: data.batch.updatedCount,
-        skippedCount: data.batch.skippedCount,
-        errorCount: data.batch.errorCount,
-      });
+      const batch = await executeBatchToCompletion(preview.batchId);
+      if (!batch) return;
+      summarizeCompletedBatch(batch);
       setPreview(null);
       setSelectedFile(null);
       if (fileRef.current) fileRef.current.value = "";
-      toast.success(`Import completed: ${data.batch.createdCount} created, ${data.batch.updatedCount} updated.`);
+      router.refresh();
+    } catch {
+      setError({ message: "Network error during import execution. Check Import History below before retrying." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resumeBatch(batchId: string) {
+    setBusy("execute");
+    setError(null);
+    try {
+      const batch = await executeBatchToCompletion(batchId);
+      if (!batch) {
+        router.refresh();
+        return;
+      }
+      summarizeCompletedBatch(batch);
+      if (preview?.batchId === batchId) {
+        setPreview(null);
+        setSelectedFile(null);
+        if (fileRef.current) fileRef.current.value = "";
+      }
       router.refresh();
     } catch {
       setError({ message: "Network error during import execution. Check Import History below before retrying." });
@@ -897,7 +948,7 @@ export function ImportWorkspace({
                       className={cn(
                         "badge",
                         b.status === "COMPLETED" && "badge-green",
-                        b.status === "PREVIEW" && "badge-amber",
+                        (b.status === "PREVIEW" || b.status === "PROCESSING") && "badge-amber",
                         b.status === "FAILED" && "badge-red",
                       )}
                     >
@@ -909,8 +960,18 @@ export function ImportWorkspace({
                   <td className="text-right tabular-nums text-muted">{b.skippedCount}</td>
                   <td className={cn("text-right tabular-nums", b.errorCount > 0 ? "text-danger" : "text-muted")}>{b.errorCount}</td>
                   <td className="text-xs text-muted">{b.actorName ?? "Staff"}</td>
-                  <td className="text-right">
-                    {b.status === "COMPLETED" && (b.createdCount > 0 || b.updatedCount > 0) ? (
+                  <td className="text-right whitespace-nowrap">
+                    {b.status === "PREVIEW" || b.status === "PROCESSING" || b.status === "FAILED" ? (
+                      <button
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => void resumeBatch(b.id)}
+                        className="btn btn-outline btn-sm"
+                      >
+                        <Play className="size-3.5" aria-hidden /> Resume
+                      </button>
+                    ) : null}
+                    {(b.status === "COMPLETED" || b.status === "FAILED") && (b.createdCount > 0 || b.updatedCount > 0) ? (
                       <button
                         type="button"
                         disabled={busy !== null}
