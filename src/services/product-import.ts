@@ -288,6 +288,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         productId: productVariants.productId,
         sku: productVariants.sku,
         barcode: productVariants.barcode,
+        isDefault: productVariants.isDefault,
         retailPrice: productVariants.retailPrice,
         compareAtPrice: productVariants.compareAtPrice,
         wholesalePrice: productVariants.wholesalePrice,
@@ -333,10 +334,17 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
   const existingBySku = new Map<string, (typeof variantRows)[number]>();
   const activeByBarcode = new Map<string, (typeof variantRows)[number]>();
+  const existingByName = new Map<string, (typeof variantRows)[number][]>();
   for (const v of variantRows) {
     existingBySku.set(v.sku.toUpperCase(), v);
     if (v.barcode && !v.deletedAt) {
       activeByBarcode.set(v.barcode.toLowerCase(), v);
+    }
+    if (!v.deletedAt && !v.productDeletedAt) {
+      const key = normalizeProductName(v.productName);
+      const list = existingByName.get(key) ?? [];
+      list.push(v);
+      existingByName.set(key, list);
     }
   }
 
@@ -353,6 +361,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     rawData: Record<string, string>;
     normalizedData: NormalizedImportRow | null;
     issues: ImportIssue[];
+    existingMatch: { by: "sku" | "name" | "sku+name"; sku: string; productName: string } | null;
   }[] = [];
 
   const readField = (raw: Record<string, string>, field: ImportTargetField): string => {
@@ -460,8 +469,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       }
     }
 
-    const isUpdate = Boolean(existingVariant && !existingVariant.deletedAt && duplicateMode === "UPDATE");
-    const isSkip = Boolean(existingVariant && !existingVariant.deletedAt && duplicateMode === "SKIP");
+    let isUpdate = Boolean(existingVariant && !existingVariant.deletedAt && duplicateMode === "UPDATE");
+    let isSkip = Boolean(existingVariant && !existingVariant.deletedAt && duplicateMode === "SKIP");
 
     // Barcode validation & uniqueness
     const cleanBarcode = rawBarcode || null;
@@ -611,6 +620,41 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         }
       }
     }
+
+    // Existing-item match by Product Name (the SKU match was resolved
+    // above). Name matching is global — a name that exists anywhere in
+    // the catalog is flagged, even when this row resolves to a different
+    // (or fallback) category — preferring a same-taxonomy default
+    // variant when several candidates exist. In UPDATE/SKIP duplicate
+    // modes a name-only match becomes the row's update/skip target (its
+    // real SKU is stamped into normalizedData below, so execution
+    // updates that variant); in FAIL mode it is flagged as an error
+    // further down. Every row carries the match so the preview UI can
+    // flag existing items red regardless of mode.
+    const skuMatch = existingVariant && !existingVariant.deletedAt ? existingVariant : undefined;
+    const nameCandidates = normalizeProductName(rawName)
+      ? (existingByName.get(normalizeProductName(rawName)) ?? []).filter((c) => c.productId !== skuMatch?.productId)
+      : [];
+    const nameMatch =
+      nameCandidates.find((c) => c.categoryId === rowCategory?.id && c.brandId === (rowBrand?.id ?? null) && c.subBrandId === (rowSubBrand?.id ?? null) && c.isDefault) ??
+      nameCandidates.find((c) => c.categoryId === rowCategory?.id && c.brandId === (rowBrand?.id ?? null) && c.subBrandId === (rowSubBrand?.id ?? null)) ??
+      nameCandidates.find((c) => c.isDefault) ??
+      nameCandidates[0];
+    const matchedByNameOnly = Boolean(!skuMatch && nameMatch);
+    if (matchedByNameOnly && duplicateMode === "UPDATE") {
+      existingVariant = nameMatch;
+      isUpdate = true;
+    } else if (matchedByNameOnly && duplicateMode === "SKIP") {
+      existingVariant = nameMatch;
+      isSkip = true;
+    }
+    const existingMatch = skuMatch || nameMatch
+      ? {
+          by: (skuMatch && nameMatch ? "sku+name" : skuMatch ? "sku" : "name") as "sku" | "name" | "sku+name",
+          sku: (skuMatch ?? nameMatch)!.sku,
+          productName: (skuMatch ?? nameMatch)!.productName,
+        }
+      : null;
 
     // Price validation (Naira -> kobo). Price is optional: a missing price
     // imports as a draft at a ₦1.00 placeholder (see status handling
@@ -818,10 +862,14 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       }
     }
 
-    const normalizedName = normalizeProductName(finalName || rawName);
-    const nameCollision = normalizedName ? variantRows.find((candidate) => candidate.categoryId === rowCategory?.id && candidate.brandId === (rowBrand?.id ?? null) && candidate.subBrandId === (rowSubBrand?.id ?? null) && normalizeProductName(candidate.productName) === normalizedName && candidate.productId !== existingVariant?.productId && !candidate.deletedAt && !candidate.productDeletedAt) : undefined;
-    if (nameCollision && !isSkip) {
-      issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists in this category, brand and sub-brand (${nameCollision.productName}).`, suggestedFix: "Use a different product name, or choose Update Existing for the matching SKU." });
+    // FAIL mode: a name that already exists (and is not this row's SKU
+    // match) errors with guidance to switch Duplicate Handling. A SKU
+    // pointing at one item while the name points at a different item is
+    // always a conflict, whatever the mode.
+    if (!isSkip && nameMatch && duplicateMode === "FAIL" && !skuMatch) {
+      issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists in the database (SKU ${nameMatch.sku}).`, suggestedFix: "Switch Duplicate Handling above to 'Update existing items' to update it or 'Skip existing items' to leave it untouched, or rename this row." });
+    } else if (!isSkip && skuMatch && nameMatch) {
+      issues.push({ field: "name", code: "IMPORT_DUPLICATE_PRODUCT_NAME", problem: `Product name “${finalName || rawName}” already exists as a different item (SKU ${nameMatch.sku}), but this row's SKU matches “${skuMatch.productName}” (${skuMatch.sku}).`, suggestedFix: "Make the SKU and Product Name point to the same item, or rename this row." });
     }
 
     const hasErrors = issues.length > 0;
@@ -846,7 +894,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       rowNumber: row.rowNumber,
       status: hasErrors ? "ERROR" : "VALID",
       action,
-      sku: rawSku || null,
+      sku: (matchedByNameOnly ? (existingVariant?.sku ?? nameMatch?.sku) : rawSku) || null,
       barcode: cleanBarcode,
       productName: finalName || null,
       rawData: row.data,
@@ -854,8 +902,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         ? null
           : {
             name: finalName,
-            sku: rawSku,
-            skuAutoGenerated,
+            sku: matchedByNameOnly && isUpdate ? (existingVariant?.sku ?? rawSku) : rawSku,
+            skuAutoGenerated: matchedByNameOnly && isUpdate ? false : skuAutoGenerated,
             barcode: cleanBarcode,
             categoryId: rowCategory?.id ?? "",
             categoryName: rowCategory?.name ?? IMPORT_FALLBACK_CATEGORY_NAME,
@@ -882,6 +930,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             imageUrls: imageUrls.slice(0, 12),
           },
       issues,
+      existingMatch,
     });
   }
 
@@ -1214,10 +1263,11 @@ async function applyImportRowTx(
     // Category moves only when the batch selection names one; batches
     // without a selection leave each product's category untouched.
     ...(batch.categoryId ? { categoryId: batch.categoryId } : {}),
-    // No brand selection means an explicit null brand, never a random default.
-    brandId: batch.brandId ?? null,
-    // Same rule for the sub-brand: batch selection is authoritative.
-    subBrandId: batch.subBrandId ?? null,
+    // Batch selection wins; otherwise the row's own resolved brand is
+    // kept (columns mode). No brand anywhere means an explicit null,
+    // never a random default.
+    brandId: batch.brandId ?? data.brandId ?? null,
+    subBrandId: batch.subBrandId ?? data.subBrandId ?? null,
   };
   if (data.description) productPatch.description = data.description;
   if (data.qualityGrade) productPatch.qualityGrade = data.qualityGrade;

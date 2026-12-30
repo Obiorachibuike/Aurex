@@ -34,6 +34,7 @@ type PreviewRow = {
   barcode: string | null;
   productName: string | null;
   issues: ImportIssueItem[];
+  existingMatch?: { by: "sku" | "name" | "sku+name"; sku: string; productName: string } | null;
 };
 
 type PreviewResult = {
@@ -151,7 +152,7 @@ export function ImportWorkspace({
   const [mappingOverrides, setMappingOverrides] = useState<Record<string, string>>({});
 
   const [preview, setPreview] = useState<PreviewResult | null>(null);
-  const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP">("ALL");
+  const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP" | "EXISTS">("ALL");
   const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | null>(null);
   const [error, setError] = useState<StructuredUiError | null>(null);
   const [completedSummary, setCompletedSummary] = useState<{
@@ -167,7 +168,7 @@ export function ImportWorkspace({
   // category selection is needed at all; in "selected" mode a category
   // must be picked first because it applies to every row.
 
-  async function runPreview(customMapping?: Record<string, string>) {
+  async function runPreview(customMapping?: Record<string, string>, overrideDuplicateMode?: DuplicateMode) {
     if (!categoryId && !taxonomyFromColumns) {
       setError({ message: "Select a category first — or switch to “Just upload my file” above and upload without selecting one.", code: "IMPORT_CATEGORY_REQUIRED" });
       return;
@@ -187,7 +188,9 @@ export function ImportWorkspace({
       fd.set("categoryMode", categoryMode);
       if (brandId) fd.set("brandId", brandId);
       if (brandId && subBrandId) fd.set("subBrandId", subBrandId);
-      fd.set("duplicateMode", duplicateMode);
+      const effectiveDuplicateMode = overrideDuplicateMode ?? duplicateMode;
+      if (overrideDuplicateMode) setDuplicateMode(overrideDuplicateMode);
+      fd.set("duplicateMode", effectiveDuplicateMode);
       fd.set("executionMode", executionMode);
       fd.set("autoGenerateSku", String(autoGenerateSku));
       if (customMapping && Object.keys(customMapping).length > 0) {
@@ -211,6 +214,11 @@ export function ImportWorkspace({
     } finally {
       setBusy(null);
     }
+  }
+
+  function switchToUpdateExisting() {
+    setDuplicateMode("UPDATE");
+    void runPreview(mappingOverrides, "UPDATE");
   }
 
   async function runExecute() {
@@ -298,8 +306,9 @@ export function ImportWorkspace({
     URL.revokeObjectURL(url);
   }
 
+  const existingMatchCount = preview ? preview.rows.filter((r) => r.existingMatch).length : 0;
   const filteredRows = preview
-    ? preview.rows.filter((r) => (rowFilter === "ALL" ? true : r.action === rowFilter))
+    ? preview.rows.filter((r) => (rowFilter === "ALL" ? true : rowFilter === "EXISTS" ? Boolean(r.existingMatch) : r.action === rowFilter))
     : [];
 
   return (
@@ -550,7 +559,7 @@ export function ImportWorkspace({
 
           <div>
             <label htmlFor="dup-mode" className="label">
-              Duplicate SKU handling
+              If an item already exists (SKU or Product Name)
             </label>
             <select
               id="dup-mode"
@@ -558,10 +567,11 @@ export function ImportWorkspace({
               onChange={(e) => setDuplicateMode(e.target.value as DuplicateMode)}
               className="input"
             >
-              <option value="SKIP">Skip existing SKUs (safe default)</option>
-              <option value="UPDATE">Update existing SKUs (prices, details & stock)</option>
-              <option value="FAIL">Fail on duplicate SKUs</option>
+              <option value="SKIP">Skip existing items (safe default)</option>
+              <option value="UPDATE">Update existing items (prices, details & stock)</option>
+              <option value="FAIL">Flag existing items as errors</option>
             </select>
+            <p className="hint">Every row is checked against the database by SKU and by Product Name. Matches are flagged red in the preview — switch to “Update existing items” there (or here and re-run) to update them.</p>
           </div>
 
           <div>
@@ -675,6 +685,27 @@ export function ImportWorkspace({
             </div>
           </div>
 
+          {existingMatchCount > 0 ? (
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm" role="alert">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                <p className="text-danger-ink">
+                  <strong>{existingMatchCount} row(s) already exist in the database</strong> (matched by SKU and/or Product Name) — flagged red below.{" "}
+                  {preview.duplicateMode === "UPDATE"
+                    ? "They will update the existing items when you confirm."
+                    : preview.duplicateMode === "FAIL"
+                      ? "Fix them, or switch Duplicate Handling (step 2) to Update/Skip and re-run the preview."
+                      : "They will be skipped — use the button to update them instead."}
+                </p>
+              </div>
+              {preview.duplicateMode !== "UPDATE" ? (
+                <button type="button" disabled={busy !== null} onClick={switchToUpdateExisting} className="btn btn-outline btn-sm">
+                  Update existing items instead
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {preview.executionMode === "ATOMIC" && preview.errorCount > 0 ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning-ink" role="alert">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
@@ -734,14 +765,14 @@ export function ImportWorkspace({
           </details>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(["ALL", "ERROR", "CREATE", "UPDATE", "SKIP"] as const).map((f) => (
+            {(["ALL", "EXISTS", "ERROR", "CREATE", "UPDATE", "SKIP"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setRowFilter(f)}
                 className={cn("btn btn-sm", rowFilter === f ? "btn-gold" : "btn-outline")}
               >
-                {f === "ALL" ? `All (${preview.rows.length})` : `${f} (${preview.rows.filter((r) => r.action === f).length})`}
+                {f === "ALL" ? `All (${preview.rows.length})` : f === "EXISTS" ? `Exists (${existingMatchCount})` : `${f} (${preview.rows.filter((r) => r.action === f).length})`}
               </button>
             ))}
           </div>
@@ -759,25 +790,43 @@ export function ImportWorkspace({
               </thead>
               <tbody>
                 {filteredRows.slice(0, 300).map((r) => (
-                  <tr key={r.rowNumber}>
+                  <tr key={r.rowNumber} className={r.existingMatch ? "bg-danger/10" : undefined}>
                     <td className="font-mono text-xs text-muted">#{r.rowNumber}</td>
                     <td>
                       <span
                         className={cn(
                           "badge",
                           r.action === "CREATE" && "badge-green",
-                          r.action === "UPDATE" && "badge-gold",
-                          r.action === "ERROR" && "badge-red",
+                          r.action === "UPDATE" && !r.existingMatch && "badge-gold",
+                          (r.action === "ERROR" || r.existingMatch) && "badge-red",
                         )}
                       >
                         {r.action}
                       </span>
                     </td>
                     <td className="font-mono text-xs">{r.sku ?? <span className="text-gold-bright">Auto-generated on import</span>}</td>
-                    <td className="max-w-xs truncate text-sm">{r.productName ?? "—"}</td>
+                    <td className="max-w-xs text-sm">
+                      <span className="block truncate">{r.productName ?? "—"}</span>
+                      {r.existingMatch ? (
+                        <span className="mt-1 block text-xs text-danger-ink">
+                          <span className="badge badge-red">Exists in database</span>{" "}
+                          {r.existingMatch.by === "name"
+                            ? `Matched by Product Name — existing SKU ${r.existingMatch.sku}`
+                            : r.existingMatch.by === "sku+name"
+                              ? `Matched by SKU & Product Name (${r.existingMatch.sku})`
+                              : `Matched by SKU ${r.existingMatch.sku} — “${r.existingMatch.productName}”`}
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="text-xs">
                       {r.issues.length === 0 ? (
-                        <span className="text-success">Ready</span>
+                        r.existingMatch ? (
+                          <span className="text-danger-ink">
+                            {preview.duplicateMode === "UPDATE" ? "Will update the existing item." : "Will be skipped — already in the database."}
+                          </span>
+                        ) : (
+                          <span className="text-success">Ready</span>
+                        )
                       ) : (
                         <ul className="space-y-1">
                           {r.issues.map((iss, idx) => (
@@ -788,6 +837,11 @@ export function ImportWorkspace({
                           ))}
                         </ul>
                       )}
+                      {r.existingMatch && preview.duplicateMode !== "UPDATE" ? (
+                        <button type="button" disabled={busy !== null} onClick={switchToUpdateExisting} className="btn btn-outline btn-sm mt-1.5">
+                          Update this existing item
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
