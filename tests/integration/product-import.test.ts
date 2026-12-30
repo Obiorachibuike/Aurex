@@ -449,9 +449,13 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     });
 
     expect(preview.totalRows).toBe(4);
-    expect(preview.validRows).toBe(2);
-    expect(preview.errorCount).toBe(2);
-    expect(preview.rows[2]!.issues[0]!.code).toBe("IMPORT_BRAND_UNKNOWN");
+    expect(preview.validRows).toBe(3);
+    expect(preview.errorCount).toBe(1);
+    // Brand is optional: an unknown brand name no longer blocks the row —
+    // it imports unassigned with a warning (the $ price still errors).
+    expect(preview.rows[2]!.issues).toEqual([]);
+    expect(preview.rows[2]!.normalizedData?.brandId).toBeNull();
+    expect(preview.warnings.some((w) => w.includes("NoSuchBrandXYZ"))).toBe(true);
     expect(preview.rows[3]!.issues[0]!.code).toBe("IMPORT_PRICE_NOT_NAIRA");
     expect(preview.rows[0]!.normalizedData?.categoryId).toBe(colCat!.id);
     expect(preview.rows[0]!.normalizedData?.brandId).toBe(colBrand!.id);
@@ -460,7 +464,7 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     expect(preview.rows[1]!.normalizedData?.brandId).toBeNull();
 
     const executed = await executeProductImport(preview.batchId, admin.id);
-    expect(executed!.createdCount).toBe(2);
+    expect(executed!.createdCount).toBe(3);
 
     const [variantA] = await db.select().from(productVariants).where(eq(productVariants.sku, skuA));
     const [productA] = await db.select().from(products).where(eq(products.id, variantA!.productId));
@@ -472,6 +476,11 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     const [productB] = await db.select().from(products).where(eq(products.id, variantB!.productId));
     expect(productB!.categoryId).toBe(screensCat.id);
     expect(productB!.brandId).toBeNull();
+
+    const [variantC] = await db.select().from(productVariants).where(eq(productVariants.sku, skuBadBrand));
+    const [productC] = await db.select().from(products).where(eq(products.id, variantC!.productId));
+    expect(productC!.categoryId).toBe(colCat!.id);
+    expect(productC!.brandId).toBeNull();
   });
 
   it("files blank-category rows under Uncategorised in columns mode", async () => {
@@ -501,7 +510,7 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     expect(product?.categoryId).toBe(fallback.id);
   });
 
-  it("still rejects a category name that does not exist in columns mode", async () => {
+  it("files rows with an unknown category under Uncategorised with a warning in columns mode", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const sku = `AUR-CSV-${uniq("u").toUpperCase()}`;
     const csv = ["name,sku,category,retailPrice", `"Unknown Category Row",${sku},"NoSuchCategoryXYZ",5000`].join("\n");
@@ -515,8 +524,19 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
       duplicateMode: "FAIL",
     });
 
-    expect(preview.errorCount).toBe(1);
-    expect(preview.rows[0]!.issues.map((i) => i.code)).toContain("IMPORT_CATEGORY_UNKNOWN");
+    // Category is optional: an unknown name falls back instead of blocking.
+    expect(preview.errorCount).toBe(0);
+    expect(preview.validRows).toBe(1);
+    expect(preview.rows[0]!.normalizedData?.categoryName).toBe("Uncategorised");
+    expect(preview.warnings.some((w) => w.includes("NoSuchCategoryXYZ"))).toBe(true);
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1 });
+
+    const fallback = await categoryBySlug("uncategorised");
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
+    const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
+    expect(product?.categoryId).toBe(fallback.id);
   });
 
   it("imports a sheet with no price column as Draft at the placeholder price", async () => {

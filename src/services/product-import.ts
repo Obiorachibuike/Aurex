@@ -129,8 +129,8 @@ export type PreviewImportOptions = {
   /**
    * When true, per-row category/brand/sub-brand columns in the file are
    * parsed as data: each value is resolved (by name, slug or id) against
-   * the existing taxonomy and stamped onto that row. Unknown values are
-   * row errors. The selected category/brand above act only as defaults
+   * the existing taxonomy and stamped onto that row. Unknown values are treated like blanks
+   * (selected default, then fallback) with a warning. The selected category/brand above act only as defaults
    * for rows where the column is blank; a blank category with no default
    * falls back to "Uncategorised".
    */
@@ -497,7 +497,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     // warning. `taxonomyFromColumns` mode: the file's own category/brand/
     // sub-brand columns are parsed as data and resolved per row against
     // the existing taxonomy; the selections above only supply defaults
-    // for blanks, and unknown values are blocking row errors.
+    // for blanks; unknown values fall back like blanks with a warning
+    // (every taxonomy column is optional — only Product Name is compulsory).
     let rowCategory: { id: string; name: string } | null = selectedCategory
       ? { id: selectedCategory.id, name: selectedCategory.name }
       : null;
@@ -520,12 +521,10 @@ export async function previewProductImport(opts: PreviewImportOptions) {
           if (resolvedCategory) {
             rowCategory = resolvedCategory;
           } else {
-            issues.push({
-              field: "category",
-              code: "IMPORT_CATEGORY_UNKNOWN",
-              problem: `Category "${rawCat}" in the file does not exist in the catalog taxonomy.`,
-              suggestedFix: "Create the category first (Admin → Catalogue), fix the spelling, or select a default category and leave the column blank for this row.",
-            });
+            // Category is optional: an unknown name never blocks the row.
+            // The selected default (if any) still applies; otherwise the
+            // row falls back to "Uncategorised" at execution time.
+            warnings.push(`Row ${row.rowNumber}: Category "${rawCat}" does not exist in the catalog taxonomy — filed under ${rowCategory ? `the selected category "${rowCategory.name}"` : "Uncategorised"}.`);
           }
         }
         if (!taxonomyFromColumns && rawBrand) {
@@ -540,33 +539,22 @@ export async function previewProductImport(opts: PreviewImportOptions) {
           if (resolvedBrand) {
             rowBrand = resolvedBrand;
           } else {
-            issues.push({
-              field: "brand",
-              code: "IMPORT_BRAND_UNKNOWN",
-              problem: `Brand "${rawBrand}" in the file does not exist in the catalog taxonomy.`,
-              suggestedFix: "Create the brand first (Admin → Catalogue), fix the spelling, or leave the brand blank on this row.",
-            });
+            // Brand is optional: unknown names fall back to the selected
+            // brand (if any) or leave the product unassigned.
+            warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" does not exist in the catalog taxonomy — ${rowBrand ? `using the selected brand "${rowBrand.name}"` : "left unassigned"}.`);
           }
         }
         if (taxonomyFromColumns && rawSubBrand) {
           if (!rowBrand) {
-            issues.push({
-              field: "subBrand",
-              code: "IMPORT_SUBBRAND_REQUIRES_BRAND",
-              problem: `Sub-brand "${rawSubBrand}" needs a brand on the same row.`,
-              suggestedFix: "Add an existing brand name on this row, or clear the sub-brand value.",
-            });
+            warnings.push(`Row ${row.rowNumber}: Sub-brand "${rawSubBrand}" was ignored because the row has no brand.`);
+            rowSubBrand = null;
           } else {
             const resolvedSubBrand = subBrandLookup.get(`${rowBrand.id}:${rawSubBrand.toLowerCase()}`);
             if (resolvedSubBrand) {
               rowSubBrand = resolvedSubBrand;
             } else {
-              issues.push({
-                field: "subBrand",
-                code: "IMPORT_SUBBRAND_UNKNOWN",
-                problem: `Sub-brand "${rawSubBrand}" does not exist under brand "${rowBrand.name}".`,
-                suggestedFix: "Use an existing sub-brand of this brand (see Admin → Catalogue) or leave the sub-brand blank.",
-              });
+              warnings.push(`Row ${row.rowNumber}: Sub-brand "${rawSubBrand}" does not exist under brand "${rowBrand.name}" — ${rowBrand.id === selectedBrand?.id && selectedSubBrand ? `using the selected sub-brand "${selectedSubBrand.name}"` : "left unassigned"}.`);
+              if (rowBrand.id !== selectedBrand?.id) rowSubBrand = null;
             }
           }
         } else if (rowBrand?.id !== selectedBrand?.id) {
