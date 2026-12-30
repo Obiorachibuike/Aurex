@@ -2,9 +2,9 @@
 """Image URL backfill (Dec 2026) — phased rollout, phase 1: Back Covers.
 
 Adds an "Image URL" column (owner-confirmed placement):
-- All_763_importable: column O (15), workbook-wide (other categories stay
+- All_763_importable: column L (12), workbook-wide (other categories stay
   blank until their phase),
-- Back_Covers split sheet: column O (15),
+- Back_Covers split sheet: column L (12),
 - Back_Covers_<Brand> sheets: column K (11).
 Populates from per-brand image CSVs (<brand>-backcover-images.csv:
 phoneModel, imageUrl, sourceUrl, notes) harvested from PhoneXperts Back
@@ -70,10 +70,10 @@ def ensure_header(ws, col, title, style_from_col):
     ws.column_dimensions[get_column_letter(col)].width = 50
     return c
 
-ensure_header(allws, 15, "Image URL", 14)
-ensure_header(splitws, 15, "Image URL", 14)
-allws.auto_filter.ref = f"A1:O{allws.max_row}"
-splitws.auto_filter.ref = f"A1:O{splitws.max_row}"
+ensure_header(allws, 12, "Image URL", 11)
+ensure_header(splitws, 12, "Image URL", 11)
+allws.auto_filter.ref = f"A1:L{allws.max_row}"
+splitws.auto_filter.ref = f"A1:L{splitws.max_row}"
 
 # SKU -> row index maps (rebuilt per brand additions)
 def sku_map(ws, sku_col):
@@ -125,7 +125,7 @@ if phase == "screens":
             if model in row_by_model:
                 ws.cell(row=row_by_model[model], column=13, value=url)
             if sku and sku in all_sku:
-                allws.cell(row=all_sku[sku], column=15, value=url)
+                allws.cell(row=all_sku[sku], column=12, value=url)
             assigned.append(model)
         stot += len(assigned)
         sreport.append(f"{BRAND}: screen images assigned {len(assigned)}/{len(masters)} models"
@@ -138,7 +138,7 @@ if phase == "screens":
         f.write("Source: PhoneXperts LCD Screen category pages via wp/v2/product + wp/v2/media (actual part photos).\n\n")
         for line in sreport: f.write(line + "\n")
         f.write(f"\nTotal screen images assigned (this phase): {stot}.\n")
-    print(f"Saved screens. Total screen images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col O on All, col M on Screens_<Brand> sheets.")
+    print(f"Saved screens. Total screen images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col L on All, col M on Screens_<Brand> sheets.")
     sys.exit(0)
 
 
@@ -147,8 +147,8 @@ if phase in ("charging", "power"):
     CATS = "Charging Ports & Flex" if phase == "charging" else "Power & Volume Flex"
     suffix = "charging" if phase == "charging" else "power"
     splitws2 = wb[SPLIT]
-    ensure_header(splitws2, 15, "Image URL", 14)
-    splitws2.auto_filter.ref = f"A1:O{splitws2.max_row}"
+    ensure_header(splitws2, 12, "Image URL", 11)
+    splitws2.auto_filter.ref = f"A1:L{splitws2.max_row}"
     split_sku2 = sku_map(splitws2, 2)
     # model -> (sku,row) on split sheet (Phone Model col 5, SKU col 2)
     LEAD = ('for','samsung','galaxy','vivo','oppo','realme','xiaomi','redmi','huawei','honor','tecno','infinix','itel','nokia','poco','oneplus','apple')
@@ -216,9 +216,9 @@ if phase in ("charging", "power"):
                 hits = list(cands) if len(cands) == 1 else None
             if hits:
                 for sku, srow in hits:
-                    splitws2.cell(row=srow, column=15, value=url)
+                    splitws2.cell(row=srow, column=12, value=url)
                     if sku in all_sku:
-                        allws.cell(row=all_sku[sku], column=15, value=url)
+                        allws.cell(row=all_sku[sku], column=12, value=url)
                 assigned.append(model)
             else:
                 skipped.append(model + ' (no workbook row)')
@@ -233,7 +233,7 @@ if phase in ("charging", "power"):
         f.write("Source: PhoneXperts part category pages via wp/v2/product + wp/v2/media (actual part photos).\n\n")
         for line in sreport: f.write(line + "\n")
         f.write(f"\nTotal {suffix} images assigned (this phase): {stot}.\n")
-    print(f"Saved {suffix}. Total {suffix} images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col O on All + {SPLIT} split.")
+    print(f"Saved {suffix}. Total {suffix} images assigned: {stot}; All rows: {allws.max_row - 1}; Image URL col L on All + {SPLIT} split.")
     sys.exit(0)
 
 report = []
@@ -269,9 +269,9 @@ for brandkey, cfg in CFG.items():
         if model in row_by_model:
             ws.cell(row=row_by_model[model], column=11, value=url)
         if sku and sku in all_sku:
-            allws.cell(row=all_sku[sku], column=15, value=url)
+            allws.cell(row=all_sku[sku], column=12, value=url)
         if sku and sku in split_sku:
-            splitws.cell(row=split_sku[sku], column=15, value=url)
+            splitws.cell(row=split_sku[sku], column=12, value=url)
         assigned.append(model)
     tot_assigned += len(assigned)
     report.append(f"{BRAND}: images assigned {len(assigned)}/{len(masters)} models"
@@ -293,4 +293,4 @@ with open(f"{BASE}/backcover-images-report.txt", "w", encoding="utf-8") as f:
             "OPPO oppo-parts/back-cover-oppo-parts (416, 35pp); Samsung galaxy-spare-parts/back-cover-galaxy-spare-parts (723, 61pp, found batch2); "
             "Infinix: NO Back Cover subcat under infinix-spare-parts (subcats: camera-parts/card-tray/flex-cable/lcd-screen/outer-glass/small-board) - covers sit elsewhere, slug TBD; "
             "Itel: no PhoneXperts back-cover category found. Then Screens/Batteries/Backglass phases.\n")
-print(f"Saved. Total images assigned: {tot_assigned}; All rows: {allws.max_row - 1}; Image URL col O on All + Back_Covers split, col K on brand sheets.")
+print(f"Saved. Total images assigned: {tot_assigned}; All rows: {allws.max_row - 1}; Image URL col L on All + Back_Covers split, col K on brand sheets.")

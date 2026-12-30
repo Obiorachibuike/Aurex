@@ -34,6 +34,7 @@ type PreviewRow = {
   barcode: string | null;
   productName: string | null;
   issues: ImportIssueItem[];
+  existingMatch?: { by: "sku" | "name" | "sku+name"; sku: string; productName: string } | null;
 };
 
 type PreviewResult = {
@@ -97,14 +98,16 @@ export type ImportSubBrandOption = {
   name: string;
 };
 
+type CategoryMode = "selected" | "fromFile";
+
 const FIELD_LABELS: Record<ImportTargetField, string> = {
   name: "Product Name *",
   sku: "SKU (optional — generated automatically)",
   barcode: "Barcode / EAN / UPC (optional)",
-  category: "Category in file (must match selected category, or parsed per row in columns mode)",
-  brand: "Brand in file (selected brand is used, or parsed per row in columns mode)",
-  subBrand: "Sub-brand in file (selected sub-brand is used, or parsed per row in columns mode)",
-  retailPrice: "Retail Price (₦) *",
+  category: "Category in file (optional — must match the selected category in select-first mode, or used per row in file mode)",
+  brand: "Brand in file (optional — selected brand wins in select-first mode, or used per row in file mode)",
+  subBrand: "Sub-brand in file (optional — selected sub-brand wins in select-first mode, or used per row in file mode)",
+  retailPrice: "Retail Price (₦) (optional — no price imports as Draft)",
   compareAtPrice: "Compare-At ('Was') Price (₦)",
   wholesalePrice: "Wholesale Price (₦)",
   minWholesaleQty: "Min Wholesale Qty",
@@ -137,7 +140,11 @@ export function ImportWorkspace({
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [subBrandId, setSubBrandId] = useState("");
-  const [taxonomyFromColumns, setTaxonomyFromColumns] = useState(false);
+  // How categories are chosen: "selected" = pick the category first and
+  // apply it to every row; "fromFile" = just upload a sheet that already
+  // contains Category/Brand columns and file each row from its own values.
+  const [categoryMode, setCategoryMode] = useState<CategoryMode>("selected");
+  const taxonomyFromColumns = categoryMode === "fromFile";
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("SKIP");
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("ATOMIC");
@@ -145,7 +152,7 @@ export function ImportWorkspace({
   const [mappingOverrides, setMappingOverrides] = useState<Record<string, string>>({});
 
   const [preview, setPreview] = useState<PreviewResult | null>(null);
-  const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP">("ALL");
+  const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP" | "EXISTS">("ALL");
   const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | null>(null);
   const [error, setError] = useState<StructuredUiError | null>(null);
   const [completedSummary, setCompletedSummary] = useState<{
@@ -157,11 +164,13 @@ export function ImportWorkspace({
   } | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<{ id: string; fileName: string } | null>(null);
 
-  const uploadEnabled = taxonomyFromColumns || Boolean(categoryId);
+  // Only Product Name is compulsory in the sheet. In "fromFile" mode no
+  // category selection is needed at all; in "selected" mode a category
+  // must be picked first because it applies to every row.
 
-  async function runPreview(customMapping?: Record<string, string>) {
+  async function runPreview(customMapping?: Record<string, string>, overrideDuplicateMode?: DuplicateMode) {
     if (!categoryId && !taxonomyFromColumns) {
-      setError({ message: "Please select a product category before uploading products.", code: "IMPORT_CATEGORY_REQUIRED" });
+      setError({ message: "Select a category first — or switch to “Just upload my file” above and upload without selecting one.", code: "IMPORT_CATEGORY_REQUIRED" });
       return;
     }
     if (!selectedFile) {
@@ -176,9 +185,12 @@ export function ImportWorkspace({
       fd.set("file", selectedFile);
       fd.set("categoryId", categoryId);
       fd.set("taxonomyFromColumns", String(taxonomyFromColumns));
+      fd.set("categoryMode", categoryMode);
       if (brandId) fd.set("brandId", brandId);
       if (brandId && subBrandId) fd.set("subBrandId", subBrandId);
-      fd.set("duplicateMode", duplicateMode);
+      const effectiveDuplicateMode = overrideDuplicateMode ?? duplicateMode;
+      if (overrideDuplicateMode) setDuplicateMode(overrideDuplicateMode);
+      fd.set("duplicateMode", effectiveDuplicateMode);
       fd.set("executionMode", executionMode);
       fd.set("autoGenerateSku", String(autoGenerateSku));
       if (customMapping && Object.keys(customMapping).length > 0) {
@@ -202,6 +214,11 @@ export function ImportWorkspace({
     } finally {
       setBusy(null);
     }
+  }
+
+  function switchToUpdateExisting() {
+    setDuplicateMode("UPDATE");
+    void runPreview(mappingOverrides, "UPDATE");
   }
 
   async function runExecute() {
@@ -289,8 +306,9 @@ export function ImportWorkspace({
     URL.revokeObjectURL(url);
   }
 
+  const existingMatchCount = preview ? preview.rows.filter((r) => r.existingMatch).length : 0;
   const filteredRows = preview
-    ? preview.rows.filter((r) => (rowFilter === "ALL" ? true : r.action === rowFilter))
+    ? preview.rows.filter((r) => (rowFilter === "ALL" ? true : rowFilter === "EXISTS" ? Boolean(r.existingMatch) : r.action === rowFilter))
     : [];
 
   return (
@@ -318,26 +336,77 @@ export function ImportWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="imp-category-h" className="flex items-center gap-2 text-lg font-semibold">
-              <FileSpreadsheet className="size-5 text-gold-bright" aria-hidden /> 1. Select category & brand
+              <FileSpreadsheet className="size-5 text-gold-bright" aria-hidden /> 1. Category: select it first, or use the file&apos;s categories
             </h2>
             <p className="mt-1 text-sm text-muted">
               {taxonomyFromColumns
-                ? "Each row will be filed under the category, brand and sub-brand named in the file itself. The selections below then only fill blanks."
-                : "Start by choosing where these products belong. Category is required; brand is optional."}
+                ? "Upload without selecting anything: each row is filed under the Category, Brand and Sub-brand named in the file itself. The dropdowns below are only optional defaults for blank cells."
+                : "Pick the Category, Brand and Sub-brand below and every row imports under that selection. Product Name is still the only compulsory column in your file — everything else stays optional."}
             </p>
           </div>
+        </div>
+
+        <div className="mt-5" role="radiogroup" aria-label="How categories are chosen">
+          <p className="label">How should categories be chosen?</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", categoryMode === "selected" ? "border-gold bg-gold/5" : "border-line bg-card/40 hover:border-gold/60")}>
+              <input
+                type="radio"
+                name="import-category-mode"
+                className="check mt-0.5"
+                checked={categoryMode === "selected"}
+                data-testid="import-category-mode-selected"
+                onChange={() => {
+                  setCategoryMode("selected");
+                  setPreview(null);
+                  setMappingOverrides({});
+                }}
+              />
+              <span>
+                <span className="block text-sm font-medium">Select categories first</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Pick the category (and optionally brand/sub-brand) below — it applies to every row. If your
+                  file has a Category column, its values must match the selected category.
+                </span>
+              </span>
+            </label>
+            <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", categoryMode === "fromFile" ? "border-gold bg-gold/5" : "border-line bg-card/40 hover:border-gold/60")}>
+              <input
+                type="radio"
+                name="import-category-mode"
+                className="check mt-0.5"
+                checked={categoryMode === "fromFile"}
+                data-testid="import-taxonomy-from-columns"
+                onChange={() => {
+                  setCategoryMode("fromFile");
+                  setPreview(null);
+                  setMappingOverrides({});
+                }}
+              />
+              <span>
+                <span className="block text-sm font-medium">Just upload my file — it already contains categories</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  No selection needed. Each row uses the Category / Brand / Sub-brand in its own columns. The
+                  dropdowns below only fill blanks; unknown names fall back to “Uncategorised” / unassigned with a warning.
+                </span>
+              </span>
+            </label>
+          </div>
+          {categoryMode === "selected" && !categoryId ? (
+            <p className="hint text-warning" role="status">
+              Choose a category below to continue in this mode — or pick “Just upload my file…” above.
+            </p>
+          ) : null}
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="import-category" className="label">
-              Category {!taxonomyFromColumns ? <span className="text-danger" aria-hidden>*</span> : <span className="text-faint">(default, optional)</span>}
-              {!taxonomyFromColumns ? <span className="sr-only">(required)</span> : null}
+              {taxonomyFromColumns ? "Default category" : "Category"}{" "}
+              <span className="text-faint">({taxonomyFromColumns ? "optional" : "required in this mode"})</span>
             </label>
             <select
               id="import-category"
-              required={!taxonomyFromColumns}
-              aria-required={!taxonomyFromColumns}
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -347,7 +416,7 @@ export function ImportWorkspace({
               className="input"
               data-testid="import-category-select"
             >
-              <option value="">Select a product category…</option>
+              <option value="">{taxonomyFromColumns ? "No default — blank rows go to “Uncategorised”" : "Select a product category…"}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -356,21 +425,23 @@ export function ImportWorkspace({
             </select>
             {!categories.length ? (
               <p className="hint text-warning" role="status">
-                No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products.
+                No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products
+                {taxonomyFromColumns ? " — until then, file rows land under “Uncategorised”." : "."}
               </p>
+            ) : taxonomyFromColumns ? (
+              <p className="hint">Optional default — used only for rows whose category column is blank (those then fall back to “Uncategorised”).</p>
             ) : (
-              <p className="hint">{taxonomyFromColumns ? "Optional default — used only for rows whose category column is blank." : "Required — every imported product will be assigned to this category."}</p>
+              <p className="hint">Required in this mode — applied to every imported row.</p>
             )}
           </div>
 
           <div>
             <label htmlFor="import-brand" className="label">
-              Brand <span className="text-faint">(optional)</span>
+              {taxonomyFromColumns ? "Default brand" : "Brand"} <span className="text-faint">(optional)</span>
             </label>
             <select
               id="import-brand"
               value={brandId}
-              disabled={!uploadEnabled}
               onChange={(e) => {
                 setBrandId(e.target.value);
                 setSubBrandId("");
@@ -395,13 +466,13 @@ export function ImportWorkspace({
                 ? "Optional default brand for rows with a blank brand column."
                 : categoryId
                   ? "Optional — brands are limited to the selected category."
-                  : "Select a category first, then optionally choose a brand."}
+                  : "Optional — select a category first to limit brands to that category."}
             </p>
           </div>
 
           <div>
             <label htmlFor="import-subbrand" className="label">
-              Sub-brand <span className="text-faint">(optional)</span>
+              {taxonomyFromColumns ? "Default sub-brand" : "Sub-brand"} <span className="text-faint">(optional)</span>
             </label>
             <select
               id="import-subbrand"
@@ -432,28 +503,6 @@ export function ImportWorkspace({
           </div>
         </div>
 
-        <label className="mt-5 flex items-start gap-3 rounded-xl border border-line bg-card/40 p-4">
-          <input
-            type="checkbox"
-            className="check mt-0.5"
-            checked={taxonomyFromColumns}
-            data-testid="import-taxonomy-from-columns"
-            onChange={(e) => {
-              setTaxonomyFromColumns(e.target.checked);
-              setPreview(null);
-              setMappingOverrides({});
-            }}
-          />
-          <span>
-            <span className="block text-sm font-medium">Parse category, brand &amp; sub-brand from the file columns</span>
-            <span className="mt-0.5 block text-xs text-muted">
-              Recommended for CSV price lists: each row is imported under the category and brand named in its own
-              columns (they must already exist in Admin → Catalogue). The selections above then only fill blanks.
-              Prices are <strong>Naira (NGN) only</strong> — ₦, NGN and plain numbers are accepted; $- or
-              foreign-currency values are rejected row-by-row in the preview.
-            </span>
-          </span>
-        </label>
       </section>
 
       <section className="panel p-5" aria-labelledby="imp-upload-h">
@@ -463,7 +512,7 @@ export function ImportWorkspace({
               <Upload className="size-5 text-gold-bright" aria-hidden /> 2. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Upload a product list (CSV works great) with a name and selling price. SKU, barcode, and stock are optional; missing SKUs are generated automatically. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns." : "If the file has a category column, every value must match the selected category."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
+              Upload a product list (CSV works great) — only Product Name is compulsory. SKU, barcode, stock and price are optional; missing SKUs are generated automatically and rows without a price import as Draft. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns — no selection needed." : "Every row lands under the category you selected in step 1."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -482,23 +531,20 @@ export function ImportWorkspace({
               htmlFor="import-file"
               className={cn(
                 "flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-card/40 px-6 py-7 text-center transition-colors",
-                uploadEnabled ? "cursor-pointer hover:border-gold" : "cursor-not-allowed opacity-60",
+                "cursor-pointer hover:border-gold",
               )}
             >
               <Upload className="size-7 text-gold-bright" aria-hidden />
               <span className="mt-2 text-sm font-medium">
-                {!uploadEnabled
-                  ? "Select a category above — or enable “parse from file columns” — to enable file upload"
-                  : selectedFile
-                    ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
-                    : "Click to choose a catalog file"}
+                {selectedFile
+                  ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
+                  : "Click to choose a catalog file"}
               </span>
               <span className="mt-1 text-xs text-faint">.csv, .xlsx, .xls, .json, .txt, .docx, .doc, .pdf</span>
               <input
                 ref={fileRef}
                 id="import-file"
                 type="file"
-                disabled={!uploadEnabled}
                 accept=".csv,.xlsx,.xls,.json,.txt,.tsv,.docx,.doc,.pdf"
                 className="sr-only"
                 onChange={(e) => {
@@ -513,7 +559,7 @@ export function ImportWorkspace({
 
           <div>
             <label htmlFor="dup-mode" className="label">
-              Duplicate SKU handling
+              If an item already exists (SKU or Product Name)
             </label>
             <select
               id="dup-mode"
@@ -521,10 +567,11 @@ export function ImportWorkspace({
               onChange={(e) => setDuplicateMode(e.target.value as DuplicateMode)}
               className="input"
             >
-              <option value="SKIP">Skip existing SKUs (safe default)</option>
-              <option value="UPDATE">Update existing SKUs (prices, details & stock)</option>
-              <option value="FAIL">Fail on duplicate SKUs</option>
+              <option value="SKIP">Skip existing items (safe default)</option>
+              <option value="UPDATE">Update existing items (prices, details & stock)</option>
+              <option value="FAIL">Flag existing items as errors</option>
             </select>
+            <p className="hint">Every row is checked against the database by SKU and by Product Name. Matches are flagged red in the preview — switch to “Update existing items” there (or here and re-run) to update them.</p>
           </div>
 
           <div>
@@ -554,21 +601,16 @@ export function ImportWorkspace({
             </label>
             <p className="text-xs text-faint">
               {taxonomyFromColumns
-                ? "Category, brand and sub-brand are parsed from the file columns (existing taxonomy only — nothing is created). Prices must be Naira (NGN)."
-                : "Category, brand and sub-brand come from step 1 — file values never create or override them. Prices must be Naira (NGN)."}
+                ? "Categories come from your file in this mode; the step 1 dropdowns only fill blanks, then “Uncategorised” (unknown names warn and fall back — nothing is created). Product Name is compulsory; price and other fields are optional (no price → Draft). Prices must be Naira (NGN)."
+                : "Every row imports under the category selected in step 1. Product Name is the only compulsory column in the file; price, image and the rest are optional (no price → Draft at a ₦1.00 placeholder). Prices must be Naira (NGN)."}
             </p>
           </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          {!uploadEnabled ? (
-            <p className="text-sm text-warning" role="status" data-testid="category-required-hint">
-              Please select a product category — or enable “parse from file columns” — before uploading products.
-            </p>
-          ) : null}
           <button
             type="button"
-            disabled={!uploadEnabled || !selectedFile || busy !== null}
+            disabled={!selectedFile || busy !== null}
             onClick={() => runPreview()}
             className="btn btn-gold"
             data-testid="import-preview-btn"
@@ -590,9 +632,9 @@ export function ImportWorkspace({
                 No database product changes have been written yet. Review column mappings and row validations below.
               </p>
               <p className="mt-1.5 text-xs text-muted">
-                Category: <strong className="text-ink">{preview.categoryName ?? "From file columns (per row)"}</strong>
+                Category: <strong className="text-ink">{preview.categoryName ?? (taxonomyFromColumns ? "Per row from your file — “Uncategorised” if blank/unknown" : "“Uncategorised” if blank")}</strong>
                 <span className="mx-2 text-faint">·</span>
-                Brand: <strong className="text-ink">{preview.brandName ?? "None (unassigned)"}</strong>
+                Brand: <strong className="text-ink">{preview.brandName ?? (taxonomyFromColumns ? "Per row from your file — unassigned if blank/unknown" : "None (unassigned)")}</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -642,6 +684,27 @@ export function ImportWorkspace({
               <p className={cn("mt-1 text-xl font-semibold tabular-nums", preview.errorCount > 0 && "text-danger")}>{preview.errorCount}</p>
             </div>
           </div>
+
+          {existingMatchCount > 0 ? (
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm" role="alert">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                <p className="text-danger-ink">
+                  <strong>{existingMatchCount} row(s) already exist in the database</strong> (matched by SKU and/or Product Name) — flagged red below.{" "}
+                  {preview.duplicateMode === "UPDATE"
+                    ? "They will update the existing items when you confirm."
+                    : preview.duplicateMode === "FAIL"
+                      ? "Fix them, or switch Duplicate Handling (step 2) to Update/Skip and re-run the preview."
+                      : "They will be skipped — use the button to update them instead."}
+                </p>
+              </div>
+              {preview.duplicateMode !== "UPDATE" ? (
+                <button type="button" disabled={busy !== null} onClick={switchToUpdateExisting} className="btn btn-outline btn-sm">
+                  Update existing items instead
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           {preview.executionMode === "ATOMIC" && preview.errorCount > 0 ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning-ink" role="alert">
@@ -702,14 +765,14 @@ export function ImportWorkspace({
           </details>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(["ALL", "ERROR", "CREATE", "UPDATE", "SKIP"] as const).map((f) => (
+            {(["ALL", "EXISTS", "ERROR", "CREATE", "UPDATE", "SKIP"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setRowFilter(f)}
                 className={cn("btn btn-sm", rowFilter === f ? "btn-gold" : "btn-outline")}
               >
-                {f === "ALL" ? `All (${preview.rows.length})` : `${f} (${preview.rows.filter((r) => r.action === f).length})`}
+                {f === "ALL" ? `All (${preview.rows.length})` : f === "EXISTS" ? `Exists (${existingMatchCount})` : `${f} (${preview.rows.filter((r) => r.action === f).length})`}
               </button>
             ))}
           </div>
@@ -727,25 +790,43 @@ export function ImportWorkspace({
               </thead>
               <tbody>
                 {filteredRows.slice(0, 300).map((r) => (
-                  <tr key={r.rowNumber}>
+                  <tr key={r.rowNumber} className={r.existingMatch ? "bg-danger/10" : undefined}>
                     <td className="font-mono text-xs text-muted">#{r.rowNumber}</td>
                     <td>
                       <span
                         className={cn(
                           "badge",
                           r.action === "CREATE" && "badge-green",
-                          r.action === "UPDATE" && "badge-gold",
-                          r.action === "ERROR" && "badge-red",
+                          r.action === "UPDATE" && !r.existingMatch && "badge-gold",
+                          (r.action === "ERROR" || r.existingMatch) && "badge-red",
                         )}
                       >
                         {r.action}
                       </span>
                     </td>
                     <td className="font-mono text-xs">{r.sku ?? <span className="text-gold-bright">Auto-generated on import</span>}</td>
-                    <td className="max-w-xs truncate text-sm">{r.productName ?? "—"}</td>
+                    <td className="max-w-xs text-sm">
+                      <span className="block truncate">{r.productName ?? "—"}</span>
+                      {r.existingMatch ? (
+                        <span className="mt-1 block text-xs text-danger-ink">
+                          <span className="badge badge-red">Exists in database</span>{" "}
+                          {r.existingMatch.by === "name"
+                            ? `Matched by Product Name — existing SKU ${r.existingMatch.sku}`
+                            : r.existingMatch.by === "sku+name"
+                              ? `Matched by SKU & Product Name (${r.existingMatch.sku})`
+                              : `Matched by SKU ${r.existingMatch.sku} — “${r.existingMatch.productName}”`}
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="text-xs">
                       {r.issues.length === 0 ? (
-                        <span className="text-success">Ready</span>
+                        r.existingMatch ? (
+                          <span className="text-danger-ink">
+                            {preview.duplicateMode === "UPDATE" ? "Will update the existing item." : "Will be skipped — already in the database."}
+                          </span>
+                        ) : (
+                          <span className="text-success">Ready</span>
+                        )
                       ) : (
                         <ul className="space-y-1">
                           {r.issues.map((iss, idx) => (
@@ -756,6 +837,11 @@ export function ImportWorkspace({
                           ))}
                         </ul>
                       )}
+                      {r.existingMatch && preview.duplicateMode !== "UPDATE" ? (
+                        <button type="button" disabled={busy !== null} onClick={switchToUpdateExisting} className="btn btn-outline btn-sm mt-1.5">
+                          Update this existing item
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

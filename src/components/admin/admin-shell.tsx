@@ -62,6 +62,14 @@ function buildGroups(alerts: AdminAlerts): NavGroup[] {
       ],
     },
     {
+      title: "Agents",
+      items: [
+        { href: "/admin/agents/sales", label: "Sales Agent", permission: "agents.sales", icon: TrendingUp },
+        { href: "/admin/agents/orders", label: "Order Agent", permission: "agents.orders", icon: ShoppingCart, badge: alerts.toFulfil + alerts.pending || undefined },
+        { href: "/admin/agents/customers", label: "Customer Agent", permission: "agents.customers", icon: Users, badge: alerts.openTickets + alerts.wholesalePending || undefined },
+      ],
+    },
+    {
       title: "Inventory",
       items: [
         { href: "/admin/inventory", label: "Stock Overview", permission: "inventory.manage", icon: Boxes, exact: true },

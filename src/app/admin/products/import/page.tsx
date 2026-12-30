@@ -43,7 +43,7 @@ export default async function ProductImportPage() {
     <>
       <AdminHeader
         title="Bulk Product Import"
-        description="Choose a category and brand — or switch on “parse from file columns” to file each CSV row under the category/brand named in the file itself — then upload CSV, spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, Naira-only prices, atomic/partial execution, and one-click batch rollback."
+        description="Product Name is the only compulsory column — category, brand, price, image and the rest are optional (no category → “Uncategorised”; no price → imported as Draft). Choose to select the category first (it applies to every row) or upload a file that already contains categories (each row is filed under the category/brand named in the file, no selection needed), then upload CSV, spreadsheets, JSON, structured text, Word, or PDF catalogs with dry-run validation, column mapping, Naira-only prices, atomic/partial execution, one-click batch rollback, and red-flagging of items that already exist by SKU or Product Name — with a one-click option to update them instead."
         actions={
           <Link href="/admin/products" className="btn btn-outline btn-sm">
             Back to products
