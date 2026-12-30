@@ -52,7 +52,7 @@ export default async function CustomerFinanceDetail({ params, searchParams }: { 
         <Stat label="Unallocated payments" value={formatMoney(account.unallocatedPayments, account.currency)} />
       </div>
       <nav className="no-scrollbar mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label="Customer account sections">
-        {TABS.map((t) => <Link key={t} href={tabHref(t)} aria-current={tab === t ? "page" : undefined} className={`btn btn-sm ${tab === t ? "btn-gold" : "btn-ghost"}`}>{t[0]!.toUpperCase() + t.slice(1)}</Link>)}
+        {TABS.map((t) => <Link key={t} href={tabHref(t)} aria-current={tab === t ? "page" : undefined} className={`shrink-0 btn btn-sm ${tab === t ? "btn-gold" : "btn-ghost"}`}>{t[0]!.toUpperCase() + t.slice(1)}</Link>)}
       </nav>
 
       {tab === "overview" ? (

@@ -332,7 +332,7 @@ export function ChatWidget({ display }: { display?: MoneyDisplay }) {
   return (
     <>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} data-testid="chat-launcher" aria-label="Open the AVALON assistant" className="btn btn-gold fixed right-4 bottom-4 z-40 h-14 rounded-full px-5 shadow-2xl shadow-black/60 sm:right-6 sm:bottom-6">
+        <button type="button" onClick={() => setOpen(true)} data-testid="chat-launcher" aria-label="Open the AVALON assistant" className="btn btn-gold fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 h-12 rounded-full px-4 shadow-2xl shadow-black/60 sm:right-6 sm:bottom-6 sm:h-14 sm:px-5">
           <MessageCircle className="size-5" aria-hidden />
           <span className="hidden sm:inline">Ask AVALON</span>
         </button>

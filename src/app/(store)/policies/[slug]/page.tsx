@@ -27,7 +27,7 @@ export default async function PolicyPage({ params }: Props) {
         <nav aria-label="Policies" className="h-fit lg:sticky lg:top-36">
           <ul className="flex gap-2 overflow-x-auto text-sm lg:flex-col lg:gap-0.5">
             {Object.entries(PAGES).map(([s, t]) => (
-              <li key={s}>
+              <li key={s} className="shrink-0">
                 <Link href={`/policies/${s}`} aria-current={s === slug ? "page" : undefined} className={`block rounded-lg px-3 py-2 whitespace-nowrap ${s === slug ? "bg-card text-gold-bright" : "text-muted hover:text-ink"}`}>{t}</Link>
               </li>
             ))}

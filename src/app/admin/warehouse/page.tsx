@@ -119,7 +119,7 @@ export default async function WarehouseAdmin() {
               <select name="warehouseId" className="input" required><option value="">Warehouse…</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
               <input name="name" className="input" placeholder="Bin A-01-03" required />
               <input name="code" className="input" placeholder="Location code" required />
-              <div className="grid grid-cols-4 gap-2"><input name="aisle" className="input" placeholder="Aisle" /><input name="rack" className="input" placeholder="Rack" /><input name="shelf" className="input" placeholder="Shelf" /><input name="bin" className="input" placeholder="Bin" /></div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><input name="aisle" className="input" placeholder="Aisle" /><input name="rack" className="input" placeholder="Rack" /><input name="shelf" className="input" placeholder="Shelf" /><input name="bin" className="input" placeholder="Bin" /></div>
               <input name="barcode" className="input font-mono" placeholder="Barcode (auto if empty)" />
               <Submit className="btn-sm">Save location</Submit>
             </JsonForm>

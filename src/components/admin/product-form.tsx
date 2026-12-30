@@ -317,7 +317,7 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
       </fieldset>
 
       <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <button type="submit" disabled={pending || uploading} className="btn btn-gold" data-testid="save-product">{pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}{productId ? "Save changes" : "Create product"}</button>
+        <button type="submit" disabled={pending || uploading} className="btn btn-gold w-full sm:w-auto" data-testid="save-product">{pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}{productId ? "Save changes" : "Create product"}</button>
       </div>
     </form>
   );

@@ -255,7 +255,7 @@ function GlobalSearch({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div ref={ref} className="relative hidden min-w-0 flex-1 sm:block sm:max-w-sm">
+    <div ref={ref} className="relative min-w-0 flex-1 sm:max-w-sm">
       <form onSubmit={submit} role="search">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
         <input
@@ -306,12 +306,12 @@ function QuickActions({ onNavigate }: { onNavigate?: () => void }) {
     ["/admin/marketing", "Create coupon"],
   ];
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative hidden sm:block">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Quick actions" className="btn btn-gold btn-sm">
         <PlusCircle className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Quick actions</span>
       </button>
       {open ? (
-        <div role="menu" className="card absolute right-0 z-50 mt-2 w-56 p-1.5 shadow-xl">
+        <div role="menu" className="card absolute right-0 z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] p-1.5 shadow-xl">
           {actions.map(([href, label]) => (
             <Link key={label} href={href} role="menuitem" onClick={() => { setOpen(false); onNavigate?.(); }} className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-card/70 hover:text-ink">
               {label}
@@ -349,7 +349,7 @@ function NotificationCenter({ alerts }: { alerts: AdminAlerts }) {
         {total > 0 ? <span className="absolute top-1 right-1 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-gold px-1 text-[0.65rem] font-bold text-on-gold tabular-nums">{total > 99 ? "99+" : total}</span> : null}
       </button>
       {open ? (
-        <div role="menu" className="card absolute right-0 z-50 mt-2 w-72 p-1.5 shadow-xl">
+        <div role="menu" className="card absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] p-1.5 shadow-xl">
           <p className="px-3 pt-2 pb-1 text-[11px] tracking-wider text-faint uppercase">Needs attention</p>
           {rows.map(([label, count, href]) => (
             <Link key={label} href={href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-muted hover:bg-card/70 hover:text-ink">
@@ -384,7 +384,7 @@ function UserMenu({ user }: { user: AdminUser }) {
         <ChevronRight className="hidden size-3.5 rotate-90 text-faint 2xl:block" aria-hidden />
       </button>
       {open ? (
-        <div role="menu" className="card absolute right-0 z-50 mt-2 w-64 p-1.5 shadow-xl">
+        <div role="menu" className="card absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] p-1.5 shadow-xl">
           <div className="border-b border-line px-3 py-2.5">
             <p className="truncate text-sm font-medium">{user.name}</p>
             <p className="truncate text-xs text-faint">{user.isMainAdmin ? `Main admin · ${user.roleName}` : user.roleName}</p>

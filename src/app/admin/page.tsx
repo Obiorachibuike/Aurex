@@ -26,14 +26,14 @@ function RangeFilter({ current, from, to }: { current: string; from?: string; to
             key={key}
             href={key === "all" ? "/admin" : `/admin?range=${key}`}
             aria-current={current === key ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 text-xs whitespace-nowrap ${current === key ? "bg-gold/15 font-medium text-gold-bright" : "text-muted hover:bg-card hover:text-ink"}`}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs whitespace-nowrap ${current === key ? "bg-gold/15 font-medium text-gold-bright" : "text-muted hover:bg-card hover:text-ink"}`}
           >
             {label}
           </Link>
         ))}
         <Link
           href="/admin/analytics"
-          className="rounded-full px-3 py-1.5 text-xs whitespace-nowrap text-muted hover:bg-card hover:text-ink"
+          className="shrink-0 rounded-full px-3 py-1.5 text-xs whitespace-nowrap text-muted hover:bg-card hover:text-ink"
         >
           Custom range →
         </Link>

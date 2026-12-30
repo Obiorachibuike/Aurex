@@ -22,7 +22,7 @@ export default async function CustomerImports() {
           <JsonForm action={importContactsAction} className="space-y-4 p-5">
             <div><label className="label" htmlFor="customer-csv">CSV file *</label><input id="customer-csv" name="file" type="file" accept=".csv,text/csv" className="input" required /></div>
             <p className="text-sm text-muted">Required: <code className="font-mono">name</code> and at least one of <code className="font-mono">email</code> or <code className="font-mono">phone</code>. Optional: <code className="font-mono">whatsapp</code>, <code className="font-mono">tags</code>, <code className="font-mono">notes</code>, <code className="font-mono">marketing_opt_in</code>. Maximum 5,000 rows / 5 MB.</p>
-            <div className="rounded-lg border border-line bg-surface p-3 font-mono text-xs">name,email,phone,whatsapp,tags,marketing_opt_in,notes<br />Ada Okafor,ada@example.com,08030000000,,VIP;Lagos,yes,Prefers email</div>
+            <div className="max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-3 font-mono text-xs [overflow-wrap:anywhere]">name,email,phone,whatsapp,tags,marketing_opt_in,notes<br />Ada Okafor,ada@example.com,08030000000,,VIP;Lagos,yes,Prefers email</div>
             <Submit className="btn-sm">Import contacts</Submit>
           </JsonForm>
         </Section>
