@@ -8,7 +8,6 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { listTaxonomy } from "@/services/admin-catalog";
 import {
   executeProductImport,
-  IMPORT_CATEGORY_REQUIRED_MESSAGE,
   getImportBatch,
   listImportBatches,
   previewProductImport,
@@ -104,15 +103,12 @@ export async function POST(req: Request) {
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
 
-      // Category selection is the mandatory first step of the bulk upload
-      // workflow — unless the file's own category/brand columns are parsed
-      // as data (`taxonomyFromColumns`), where the selection is a default.
+      // Category selection is optional (a default for blank rows); with
+      // no selection the file's columns are parsed as data and rows left
+      // without a category fall back to "Uncategorised" at execution.
       const taxonomyFromColumns = fd.get("taxonomyFromColumns") === "true";
       const rawCategoryId = fd.get("categoryId");
       const categoryId = typeof rawCategoryId === "string" ? rawCategoryId.trim() : "";
-      if (!categoryId && !taxonomyFromColumns) {
-        throw new ImportValidationError(IMPORT_CATEGORY_REQUIRED_MESSAGE, "IMPORT_CATEGORY_REQUIRED", 400);
-      }
       if (categoryId && !z.string().uuid().safeParse(categoryId).success) {
         throw new ImportValidationError("Please select a valid product category.", "INVALID_CATEGORY", 400);
       }

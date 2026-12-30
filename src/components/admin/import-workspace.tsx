@@ -157,7 +157,8 @@ export function ImportWorkspace({
   } | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<{ id: string; fileName: string } | null>(null);
 
-  const uploadEnabled = taxonomyFromColumns || Boolean(categoryId);
+  // Only Product Name is compulsory in the sheet — category, brand and
+  // price are optional, so uploads are never gated on the selections.
 
   async function runPreview(customMapping?: Record<string, string>) {
     if (!categoryId && !taxonomyFromColumns) {
@@ -323,7 +324,7 @@ export function ImportWorkspace({
             <p className="mt-1 text-sm text-muted">
               {taxonomyFromColumns
                 ? "Each row will be filed under the category, brand and sub-brand named in the file itself. The selections below then only fill blanks."
-                : "Start by choosing where these products belong. Category is required; brand is optional."}
+                : "Category and brand are optional defaults. Product Name is the only compulsory column — rows without a category go to “Uncategorised”, and rows without a price are imported as Draft."}
             </p>
           </div>
         </div>
@@ -331,13 +332,10 @@ export function ImportWorkspace({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="import-category" className="label">
-              Category {!taxonomyFromColumns ? <span className="text-danger" aria-hidden>*</span> : <span className="text-faint">(default, optional)</span>}
-              {!taxonomyFromColumns ? <span className="sr-only">(required)</span> : null}
+              Category <span className="text-faint">(optional)</span>
             </label>
             <select
               id="import-category"
-              required={!taxonomyFromColumns}
-              aria-required={!taxonomyFromColumns}
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -359,7 +357,7 @@ export function ImportWorkspace({
                 No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products.
               </p>
             ) : (
-              <p className="hint">{taxonomyFromColumns ? "Optional default — used only for rows whose category column is blank." : "Required — every imported product will be assigned to this category."}</p>
+              <p className="hint">Optional default — used for rows whose category column is blank; otherwise rows are filed under “Uncategorised”.</p>
             )}
           </div>
 
@@ -370,7 +368,6 @@ export function ImportWorkspace({
             <select
               id="import-brand"
               value={brandId}
-              disabled={!uploadEnabled}
               onChange={(e) => {
                 setBrandId(e.target.value);
                 setSubBrandId("");
@@ -482,23 +479,20 @@ export function ImportWorkspace({
               htmlFor="import-file"
               className={cn(
                 "flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-card/40 px-6 py-7 text-center transition-colors",
-                uploadEnabled ? "cursor-pointer hover:border-gold" : "cursor-not-allowed opacity-60",
+                "cursor-pointer hover:border-gold",
               )}
             >
               <Upload className="size-7 text-gold-bright" aria-hidden />
               <span className="mt-2 text-sm font-medium">
-                {!uploadEnabled
-                  ? "Select a category above — or enable “parse from file columns” — to enable file upload"
-                  : selectedFile
-                    ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
-                    : "Click to choose a catalog file"}
+                {selectedFile
+                  ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
+                  : "Click to choose a catalog file"}
               </span>
               <span className="mt-1 text-xs text-faint">.csv, .xlsx, .xls, .json, .txt, .docx, .doc, .pdf</span>
               <input
                 ref={fileRef}
                 id="import-file"
                 type="file"
-                disabled={!uploadEnabled}
                 accept=".csv,.xlsx,.xls,.json,.txt,.tsv,.docx,.doc,.pdf"
                 className="sr-only"
                 onChange={(e) => {
@@ -554,21 +548,16 @@ export function ImportWorkspace({
             </label>
             <p className="text-xs text-faint">
               {taxonomyFromColumns
-                ? "Category, brand and sub-brand are parsed from the file columns (existing taxonomy only — nothing is created). Prices must be Naira (NGN)."
-                : "Category, brand and sub-brand come from step 1 — file values never create or override them. Prices must be Naira (NGN)."}
+                ? "Category, brand and sub-brand are parsed from the file columns (existing taxonomy only — nothing is created); blanks use the step 1 defaults, then “Uncategorised”. Product Name is compulsory; price and other fields are optional (no price → Draft). Prices must be Naira (NGN)."
+                : "Step 1 selections are defaults for blank fields. Product Name is the only compulsory column; price, image and the rest are optional (no price → Draft at a ₦1.00 placeholder, no category → “Uncategorised”). Prices must be Naira (NGN)."}
             </p>
           </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          {!uploadEnabled ? (
-            <p className="text-sm text-warning" role="status" data-testid="category-required-hint">
-              Please select a product category — or enable “parse from file columns” — before uploading products.
-            </p>
-          ) : null}
           <button
             type="button"
-            disabled={!uploadEnabled || !selectedFile || busy !== null}
+            disabled={!selectedFile || busy !== null}
             onClick={() => runPreview()}
             className="btn btn-gold"
             data-testid="import-preview-btn"
@@ -590,7 +579,7 @@ export function ImportWorkspace({
                 No database product changes have been written yet. Review column mappings and row validations below.
               </p>
               <p className="mt-1.5 text-xs text-muted">
-                Category: <strong className="text-ink">{preview.categoryName ?? "From file columns (per row)"}</strong>
+                Category: <strong className="text-ink">{preview.categoryName ?? "Per row — “Uncategorised” if blank"}</strong>
                 <span className="mx-2 text-faint">·</span>
                 Brand: <strong className="text-ink">{preview.brandName ?? "None (unassigned)"}</strong>
               </p>
