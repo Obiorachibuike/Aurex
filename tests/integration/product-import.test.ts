@@ -539,6 +539,77 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     expect(product?.categoryId).toBe(fallback.id);
   });
 
+  it("files rows from the file's own category/brand when no category is selected (just-upload path)", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const screensCat = await categoryBySlug("screens");
+    const samsungBrand = await brandBySlug("samsung");
+    const sku = `AUR-JUP-${uniq("j").toUpperCase()}`;
+    const csv = [
+      "name,sku,category,brand,retailPrice,stock",
+      `"Just Upload Row",${sku},"${screensCat.name}","${samsungBrand.name}",25000,50`,
+    ].join("\n");
+
+    // No categoryId and no taxonomy flag: the shop uploaded the sheet as-is,
+    // so the file's own Category/Brand columns file the row.
+    const preview = await previewProductImport({
+      fileName: "just-upload.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      executionMode: "PARTIAL",
+      duplicateMode: "FAIL",
+    });
+
+    expect(preview.errorCount).toBe(0);
+    expect(preview.rows[0]!.normalizedData?.categoryId).toBe(screensCat.id);
+    expect(preview.rows[0]!.normalizedData?.brandId).toBe(samsungBrand.id);
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1 });
+
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
+    const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
+    expect(product?.categoryId).toBe(screensCat.id);
+    expect(product?.brandId).toBe(samsungBrand.id);
+    expect(product?.status).toBe("ACTIVE");
+  });
+
+  it("categoryMode 'fromFile' overrides a selected default category per row", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const screensCat = await categoryBySlug("screens");
+    const [colCat] = await db
+      .insert(categories)
+      .values({ name: `FromFile Cat ${uniq("cat")}`, slug: uniq("fromfile-cat") })
+      .returning();
+    const sku = `AUR-JUP-${uniq("f").toUpperCase()}`;
+    const csv = [
+      "name,sku,category,brand,retailPrice,stock",
+      `"From File Row",${sku},"${colCat!.name}",,18000,2`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "fromfile-mode.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: screensCat.id,
+      categoryMode: "fromFile",
+      executionMode: "PARTIAL",
+      duplicateMode: "FAIL",
+    });
+
+    expect(preview.errorCount).toBe(0);
+    // The file's category wins over the selected default, and the preview
+    // header no longer presents the default as applying to every row.
+    expect(preview.rows[0]!.normalizedData?.categoryId).toBe(colCat!.id);
+    expect(preview.categoryName).toBeNull();
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed).toMatchObject({ status: "COMPLETED", createdCount: 1 });
+
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
+    const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
+    expect(product?.categoryId).toBe(colCat!.id);
+  });
+
   it("imports a sheet with no price column as Draft at the placeholder price", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const category = await categoryBySlug("tools");

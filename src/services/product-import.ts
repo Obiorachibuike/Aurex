@@ -135,6 +135,16 @@ export type PreviewImportOptions = {
    * falls back to "Uncategorised".
    */
   taxonomyFromColumns?: boolean;
+  /**
+   * Explicit category choice (alias for `taxonomyFromColumns`):
+   * "selected" = the selected category/brand above apply to every row;
+   * "fromFile" = each row uses the category/brand/sub-brand in its own
+   * file columns (selections only fill blanks). When omitted,
+   * `taxonomyFromColumns` decides; when neither is given and no
+   * category is selected, the file's columns are parsed the same way
+   * (the "just upload my file" path).
+   */
+  categoryMode?: "selected" | "fromFile";
   /** Optional: when omitted/null, imported products keep a null brand. */
   brandId?: string | null;
   /** Optional sub-brand of the selected brand; requires brandId. */
@@ -181,7 +191,9 @@ export async function previewProductImport(opts: PreviewImportOptions) {
   // file (in columns mode, or whenever no selection was made), then the
   // selection, then the "Uncategorised" fallback at execution time. A
   // supplied selection must still be a real category.
-  const taxonomyFromColumns = opts.taxonomyFromColumns ?? false;
+  const taxonomyFromColumns = opts.categoryMode
+    ? opts.categoryMode === "fromFile"
+    : (opts.taxonomyFromColumns ?? false);
   const requestedCategoryId = (opts.categoryId ?? "").trim();
   let selectedCategory: typeof categories.$inferSelect | null = null;
   if (requestedCategoryId) {
@@ -198,6 +210,12 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     }
     selectedCategory = category;
   }
+
+  // The file's taxonomy columns are parsed as data when the caller chose
+  // file mode OR when no category was selected at all (just-upload path):
+  // category already behaved that way, and brand/sub-brand now follow it
+  // instead of being silently ignored.
+  const parseTaxonomyFromFile = taxonomyFromColumns || !selectedCategory;
 
   // Brand selection is optional. A supplied brand must exist; an omitted one
   // leaves every imported product unassigned (never a random/default brand).
@@ -297,7 +315,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
   const brandLookup = new Map<string, { id: string; name: string }>();
   const subBrandLookup = new Map<string, { id: string; name: string; brandId: string }>();
-  if (taxonomyFromColumns) {
+  if (parseTaxonomyFromFile) {
     const [brandRows, subBrandRows] = await Promise.all([
       db.select({ id: brands.id, name: brands.name, slug: brands.slug }).from(brands),
       db.select({ id: subBrands.id, name: subBrands.name, brandId: subBrands.brandId }).from(subBrands),
@@ -527,14 +545,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             warnings.push(`Row ${row.rowNumber}: Category "${rawCat}" does not exist in the catalog taxonomy — filed under ${rowCategory ? `the selected category "${rowCategory.name}"` : "Uncategorised"}.`);
           }
         }
-        if (!taxonomyFromColumns && rawBrand) {
-          warnings.push(
-            selectedBrand
-              ? `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored; the selected brand "${selectedBrand.name}" will be used.`
-              : `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored because no brand was selected.`,
-          );
-        }
-        if (taxonomyFromColumns && rawBrand) {
+        if (rawBrand) {
           const resolvedBrand = brandLookup.get(rawBrand.toLowerCase());
           if (resolvedBrand) {
             rowBrand = resolvedBrand;
@@ -544,7 +555,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" does not exist in the catalog taxonomy — ${rowBrand ? `using the selected brand "${rowBrand.name}"` : "left unassigned"}.`);
           }
         }
-        if (taxonomyFromColumns && rawSubBrand) {
+        if (rawSubBrand) {
           if (!rowBrand) {
             warnings.push(`Row ${row.rowNumber}: Sub-brand "${rawSubBrand}" was ignored because the row has no brand.`);
             rowSubBrand = null;
@@ -937,11 +948,13 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     duplicateMode,
     executionMode,
     categoryId: selectedCategory?.id ?? batch.categoryId ?? null,
-    categoryName: selectedCategory?.name ?? null,
+    // In file mode the selections are per-row defaults only, so the
+    // preview header must not present them as applying to every row.
+    categoryName: taxonomyFromColumns ? null : (selectedCategory?.name ?? null),
     brandId: selectedBrand?.id ?? null,
-    brandName: selectedBrand?.name ?? null,
+    brandName: taxonomyFromColumns ? null : (selectedBrand?.name ?? null),
     subBrandId: selectedSubBrand?.id ?? null,
-    subBrandName: selectedSubBrand?.name ?? null,
+    subBrandName: taxonomyFromColumns ? null : (selectedSubBrand?.name ?? null),
     totalRows: batch.totalRows,
     validRows,
     plannedCreates,

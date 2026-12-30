@@ -106,7 +106,15 @@ export async function POST(req: Request) {
       // Category selection is optional (a default for blank rows); with
       // no selection the file's columns are parsed as data and rows left
       // without a category fall back to "Uncategorised" at execution.
-      const taxonomyFromColumns = fd.get("taxonomyFromColumns") === "true";
+      // Explicit choice: "selected" (pick category first) or "fromFile"
+      // (the file already contains categories). Falls back to the legacy
+      // taxonomyFromColumns flag for older clients.
+      const rawCategoryMode = fd.get("categoryMode");
+      const categoryMode =
+        rawCategoryMode === "fromFile" || rawCategoryMode === "selected" ? rawCategoryMode : undefined;
+      const taxonomyFromColumns = categoryMode
+        ? categoryMode === "fromFile"
+        : fd.get("taxonomyFromColumns") === "true";
       const rawCategoryId = fd.get("categoryId");
       const categoryId = typeof rawCategoryId === "string" ? rawCategoryId.trim() : "";
       if (categoryId && !z.string().uuid().safeParse(categoryId).success) {
@@ -153,6 +161,7 @@ export async function POST(req: Request) {
         actorId: actor.id,
         categoryId: categoryId || null,
         taxonomyFromColumns,
+        categoryMode,
         brandId,
         subBrandId,
         duplicateMode,

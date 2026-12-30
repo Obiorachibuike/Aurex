@@ -97,14 +97,16 @@ export type ImportSubBrandOption = {
   name: string;
 };
 
+type CategoryMode = "selected" | "fromFile";
+
 const FIELD_LABELS: Record<ImportTargetField, string> = {
   name: "Product Name *",
   sku: "SKU (optional — generated automatically)",
   barcode: "Barcode / EAN / UPC (optional)",
-  category: "Category in file (must match selected category, or parsed per row in columns mode)",
-  brand: "Brand in file (selected brand is used, or parsed per row in columns mode)",
-  subBrand: "Sub-brand in file (selected sub-brand is used, or parsed per row in columns mode)",
-  retailPrice: "Retail Price (₦) *",
+  category: "Category in file (optional — must match the selected category in select-first mode, or used per row in file mode)",
+  brand: "Brand in file (optional — selected brand wins in select-first mode, or used per row in file mode)",
+  subBrand: "Sub-brand in file (optional — selected sub-brand wins in select-first mode, or used per row in file mode)",
+  retailPrice: "Retail Price (₦) (optional — no price imports as Draft)",
   compareAtPrice: "Compare-At ('Was') Price (₦)",
   wholesalePrice: "Wholesale Price (₦)",
   minWholesaleQty: "Min Wholesale Qty",
@@ -137,7 +139,11 @@ export function ImportWorkspace({
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [subBrandId, setSubBrandId] = useState("");
-  const [taxonomyFromColumns, setTaxonomyFromColumns] = useState(false);
+  // How categories are chosen: "selected" = pick the category first and
+  // apply it to every row; "fromFile" = just upload a sheet that already
+  // contains Category/Brand columns and file each row from its own values.
+  const [categoryMode, setCategoryMode] = useState<CategoryMode>("selected");
+  const taxonomyFromColumns = categoryMode === "fromFile";
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("SKIP");
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("ATOMIC");
@@ -157,12 +163,13 @@ export function ImportWorkspace({
   } | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<{ id: string; fileName: string } | null>(null);
 
-  // Only Product Name is compulsory in the sheet — category, brand and
-  // price are optional, so uploads are never gated on the selections.
+  // Only Product Name is compulsory in the sheet. In "fromFile" mode no
+  // category selection is needed at all; in "selected" mode a category
+  // must be picked first because it applies to every row.
 
   async function runPreview(customMapping?: Record<string, string>) {
     if (!categoryId && !taxonomyFromColumns) {
-      setError({ message: "Please select a product category before uploading products.", code: "IMPORT_CATEGORY_REQUIRED" });
+      setError({ message: "Select a category first — or switch to “Just upload my file” above and upload without selecting one.", code: "IMPORT_CATEGORY_REQUIRED" });
       return;
     }
     if (!selectedFile) {
@@ -177,6 +184,7 @@ export function ImportWorkspace({
       fd.set("file", selectedFile);
       fd.set("categoryId", categoryId);
       fd.set("taxonomyFromColumns", String(taxonomyFromColumns));
+      fd.set("categoryMode", categoryMode);
       if (brandId) fd.set("brandId", brandId);
       if (brandId && subBrandId) fd.set("subBrandId", subBrandId);
       fd.set("duplicateMode", duplicateMode);
@@ -319,20 +327,74 @@ export function ImportWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="imp-category-h" className="flex items-center gap-2 text-lg font-semibold">
-              <FileSpreadsheet className="size-5 text-gold-bright" aria-hidden /> 1. Select category & brand
+              <FileSpreadsheet className="size-5 text-gold-bright" aria-hidden /> 1. Category: select it first, or use the file&apos;s categories
             </h2>
             <p className="mt-1 text-sm text-muted">
               {taxonomyFromColumns
-                ? "Each row will be filed under the category, brand and sub-brand named in the file itself. The selections below then only fill blanks."
-                : "Category and brand are optional defaults. Product Name is the only compulsory column — rows without a category go to “Uncategorised”, and rows without a price are imported as Draft."}
+                ? "Upload without selecting anything: each row is filed under the Category, Brand and Sub-brand named in the file itself. The dropdowns below are only optional defaults for blank cells."
+                : "Pick the Category, Brand and Sub-brand below and every row imports under that selection. Product Name is still the only compulsory column in your file — everything else stays optional."}
             </p>
           </div>
+        </div>
+
+        <div className="mt-5" role="radiogroup" aria-label="How categories are chosen">
+          <p className="label">How should categories be chosen?</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", categoryMode === "selected" ? "border-gold bg-gold/5" : "border-line bg-card/40 hover:border-gold/60")}>
+              <input
+                type="radio"
+                name="import-category-mode"
+                className="check mt-0.5"
+                checked={categoryMode === "selected"}
+                data-testid="import-category-mode-selected"
+                onChange={() => {
+                  setCategoryMode("selected");
+                  setPreview(null);
+                  setMappingOverrides({});
+                }}
+              />
+              <span>
+                <span className="block text-sm font-medium">Select categories first</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Pick the category (and optionally brand/sub-brand) below — it applies to every row. If your
+                  file has a Category column, its values must match the selected category.
+                </span>
+              </span>
+            </label>
+            <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", categoryMode === "fromFile" ? "border-gold bg-gold/5" : "border-line bg-card/40 hover:border-gold/60")}>
+              <input
+                type="radio"
+                name="import-category-mode"
+                className="check mt-0.5"
+                checked={categoryMode === "fromFile"}
+                data-testid="import-taxonomy-from-columns"
+                onChange={() => {
+                  setCategoryMode("fromFile");
+                  setPreview(null);
+                  setMappingOverrides({});
+                }}
+              />
+              <span>
+                <span className="block text-sm font-medium">Just upload my file — it already contains categories</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  No selection needed. Each row uses the Category / Brand / Sub-brand in its own columns. The
+                  dropdowns below only fill blanks; unknown names fall back to “Uncategorised” / unassigned with a warning.
+                </span>
+              </span>
+            </label>
+          </div>
+          {categoryMode === "selected" && !categoryId ? (
+            <p className="hint text-warning" role="status">
+              Choose a category below to continue in this mode — or pick “Just upload my file…” above.
+            </p>
+          ) : null}
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="import-category" className="label">
-              Category <span className="text-faint">(optional)</span>
+              {taxonomyFromColumns ? "Default category" : "Category"}{" "}
+              <span className="text-faint">({taxonomyFromColumns ? "optional" : "required in this mode"})</span>
             </label>
             <select
               id="import-category"
@@ -345,7 +407,7 @@ export function ImportWorkspace({
               className="input"
               data-testid="import-category-select"
             >
-              <option value="">Select a product category…</option>
+              <option value="">{taxonomyFromColumns ? "No default — blank rows go to “Uncategorised”" : "Select a product category…"}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -354,16 +416,19 @@ export function ImportWorkspace({
             </select>
             {!categories.length ? (
               <p className="hint text-warning" role="status">
-                No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products.
+                No categories are available yet. <a href="/admin/catalog" className="link">Create a category</a> before importing products
+                {taxonomyFromColumns ? " — until then, file rows land under “Uncategorised”." : "."}
               </p>
+            ) : taxonomyFromColumns ? (
+              <p className="hint">Optional default — used only for rows whose category column is blank (those then fall back to “Uncategorised”).</p>
             ) : (
-              <p className="hint">Optional default — used for rows whose category column is blank; otherwise rows are filed under “Uncategorised”.</p>
+              <p className="hint">Required in this mode — applied to every imported row.</p>
             )}
           </div>
 
           <div>
             <label htmlFor="import-brand" className="label">
-              Brand <span className="text-faint">(optional)</span>
+              {taxonomyFromColumns ? "Default brand" : "Brand"} <span className="text-faint">(optional)</span>
             </label>
             <select
               id="import-brand"
@@ -392,13 +457,13 @@ export function ImportWorkspace({
                 ? "Optional default brand for rows with a blank brand column."
                 : categoryId
                   ? "Optional — brands are limited to the selected category."
-                  : "Select a category first, then optionally choose a brand."}
+                  : "Optional — select a category first to limit brands to that category."}
             </p>
           </div>
 
           <div>
             <label htmlFor="import-subbrand" className="label">
-              Sub-brand <span className="text-faint">(optional)</span>
+              {taxonomyFromColumns ? "Default sub-brand" : "Sub-brand"} <span className="text-faint">(optional)</span>
             </label>
             <select
               id="import-subbrand"
@@ -429,28 +494,6 @@ export function ImportWorkspace({
           </div>
         </div>
 
-        <label className="mt-5 flex items-start gap-3 rounded-xl border border-line bg-card/40 p-4">
-          <input
-            type="checkbox"
-            className="check mt-0.5"
-            checked={taxonomyFromColumns}
-            data-testid="import-taxonomy-from-columns"
-            onChange={(e) => {
-              setTaxonomyFromColumns(e.target.checked);
-              setPreview(null);
-              setMappingOverrides({});
-            }}
-          />
-          <span>
-            <span className="block text-sm font-medium">Parse category, brand &amp; sub-brand from the file columns</span>
-            <span className="mt-0.5 block text-xs text-muted">
-              Recommended for CSV price lists: each row is imported under the category and brand named in its own
-              columns (they must already exist in Admin → Catalogue). The selections above then only fill blanks.
-              Prices are <strong>Naira (NGN) only</strong> — ₦, NGN and plain numbers are accepted; $- or
-              foreign-currency values are rejected row-by-row in the preview.
-            </span>
-          </span>
-        </label>
       </section>
 
       <section className="panel p-5" aria-labelledby="imp-upload-h">
@@ -460,7 +503,7 @@ export function ImportWorkspace({
               <Upload className="size-5 text-gold-bright" aria-hidden /> 2. Upload & configure dry-run
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Upload a product list (CSV works great) with a name and selling price. SKU, barcode, and stock are optional; missing SKUs are generated automatically. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns." : "If the file has a category column, every value must match the selected category."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
+              Upload a product list (CSV works great) — only Product Name is compulsory. SKU, barcode, stock and price are optional; missing SKUs are generated automatically and rows without a price import as Draft. Prices are Naira only — enter ₦ or NGN amounts, never $/USD. {taxonomyFromColumns ? "Each row lands under the category/brand in its own columns — no selection needed." : "Every row lands under the category you selected in step 1."} Supports CSV, Excel, JSON, text, Word, and text-based PDF (up to 10 MB / 5,000 rows).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -548,8 +591,8 @@ export function ImportWorkspace({
             </label>
             <p className="text-xs text-faint">
               {taxonomyFromColumns
-                ? "Category, brand and sub-brand are parsed from the file columns (existing taxonomy only — nothing is created); blanks use the step 1 defaults, then “Uncategorised”. Product Name is compulsory; price and other fields are optional (no price → Draft). Prices must be Naira (NGN)."
-                : "Step 1 selections are defaults for blank fields. Product Name is the only compulsory column; price, image and the rest are optional (no price → Draft at a ₦1.00 placeholder, no category → “Uncategorised”). Prices must be Naira (NGN)."}
+                ? "Categories come from your file in this mode; the step 1 dropdowns only fill blanks, then “Uncategorised” (unknown names warn and fall back — nothing is created). Product Name is compulsory; price and other fields are optional (no price → Draft). Prices must be Naira (NGN)."
+                : "Every row imports under the category selected in step 1. Product Name is the only compulsory column in the file; price, image and the rest are optional (no price → Draft at a ₦1.00 placeholder). Prices must be Naira (NGN)."}
             </p>
           </div>
         </div>
@@ -579,9 +622,9 @@ export function ImportWorkspace({
                 No database product changes have been written yet. Review column mappings and row validations below.
               </p>
               <p className="mt-1.5 text-xs text-muted">
-                Category: <strong className="text-ink">{preview.categoryName ?? "Per row — “Uncategorised” if blank"}</strong>
+                Category: <strong className="text-ink">{preview.categoryName ?? (taxonomyFromColumns ? "Per row from your file — “Uncategorised” if blank/unknown" : "“Uncategorised” if blank")}</strong>
                 <span className="mx-2 text-faint">·</span>
-                Brand: <strong className="text-ink">{preview.brandName ?? "None (unassigned)"}</strong>
+                Brand: <strong className="text-ink">{preview.brandName ?? (taxonomyFromColumns ? "Per row from your file — unassigned if blank/unknown" : "None (unassigned)")}</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
