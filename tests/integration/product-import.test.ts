@@ -450,7 +450,7 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     expect(preview.rows[1]!.normalizedData?.brandId).toBeNull();
 
     const executed = await executeProductImport(preview.batchId, admin.id);
-    expect(executed.createdCount).toBe(2);
+    expect(executed!.createdCount).toBe(2);
 
     const [variantA] = await db.select().from(productVariants).where(eq(productVariants.sku, skuA));
     const [productA] = await db.select().from(products).where(eq(products.id, variantA!.productId));

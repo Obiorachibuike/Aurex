@@ -36,6 +36,9 @@ const BASE_PERMISSIONS = {
   "inventory.returns": "Approve, receive and restock customer returns",
   "quotations.manage": "Prepare, submit, revise and decide customer quotations",
   "quotations.override": "Add approved quotations to orders without customer approval (reason required)",
+  "agents.sales": "Open the Sales Agent workspace: today's sales, quotations, unanswered questions and low-stock follow-ups",
+  "agents.orders": "Open the Order Agent workspace: orders awaiting fulfilment, payment or attention",
+  "agents.customers": "Open the Customer Agent workspace: support tickets, customer questions and wholesale applications",
 } as const;
 
 const ADVANCED_RESOURCES = [
@@ -74,6 +77,9 @@ export const ROLE_KEYS = [
   "customer",
   "wholesale_customer",
   "support_agent",
+  "sales_agent",
+  "order_agent",
+  "customer_agent",
   "cashier",
   "branch_manager",
   "inventory_manager",
@@ -100,6 +106,24 @@ export const SYSTEM_ROLES: Record<RoleKey, { name: string; description: string; 
     description: "Handles customer service, orders and escalations",
     isStaff: true,
     permissions: ["admin.access", "orders.view", "customers.view", "support.manage", "whatsapp.view", "whatsapp.create", "whatsapp.edit"],
+  },
+  sales_agent: {
+    name: "Sales Agent",
+    description: "Works sales leads: today's sales, quotations, customer questions and low-stock follow-ups",
+    isStaff: true,
+    permissions: ["admin.access", "agents.sales", "orders.view", "quotations.manage", "customers.view", "products.view", "inventory.view"],
+  },
+  order_agent: {
+    name: "Order Agent",
+    description: "Works the order queue: fulfilment, dispatch, payment follow-up and stale reservations",
+    isStaff: true,
+    permissions: ["admin.access", "agents.orders", "orders.view", "orders.manage", "customers.view", "inventory.view", "documents.view", "documents.create"],
+  },
+  customer_agent: {
+    name: "Customer Agent",
+    description: "Looks after customers: support tickets, product questions and wholesale applications",
+    isStaff: true,
+    permissions: ["admin.access", "agents.customers", "customers.view", "customers.manage", "support.manage", "orders.view", "whatsapp.view", "whatsapp.create"],
   },
   cashier: {
     name: "Cashier",
