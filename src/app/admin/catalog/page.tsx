@@ -262,7 +262,7 @@ export default async function CatalogAdmin({ searchParams }: { searchParams: Pro
                   <div className="flex items-center gap-3">
                     <details>
                       <summary className="link cursor-pointer text-sm">Edit</summary>
-                      <div className="mt-3 w-full min-w-72"><SubBrandForm sb={sb} brands={t.brands.filter((b) => b.isActive)} /></div>
+                      <div className="mt-3 w-[min(18rem,calc(100vw-3rem))]"><SubBrandForm sb={sb} brands={t.brands.filter((b) => b.isActive)} /></div>
                     </details>
                     {sb.productCount === 0 ? (
                       <details>

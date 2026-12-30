@@ -131,6 +131,7 @@
   html[data-theme-booting] *, html[data-theme-booting] *::before, html[data-theme-booting] *::after { transition: none !important; animation: none !important; }
   select option { background: var(--color-card); color: var(--color-ink); }
   img, video { max-width: 100%; }
+  pre, code { max-width: 100%; }
   * { scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
   .overflow-x-auto { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   @media (prefers-reduced-motion: reduce) {
@@ -441,6 +442,11 @@
   .chart-grid { background-image: linear-gradient(var(--color-chart-grid) 1px, transparent 1px); background-size: 100% 25%; }
   .chart-bar { background-image: linear-gradient(to top, var(--color-chart-bar-from), var(--color-chart-bar-to)); }
   .chart-track { background: var(--color-track); }
+  @media (max-width: 639px) {
+    .table { font-size: 0.8rem; }
+    .table th { padding: 0.55rem 0.6rem; }
+    .table td { padding: 0.6rem; }
+  }
   .table th { text-align: left; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-faint); padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
   .table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
   .table tbody tr:hover td { background: var(--color-raised); }

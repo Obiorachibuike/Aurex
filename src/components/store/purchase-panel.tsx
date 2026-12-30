@@ -123,7 +123,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string |
       {images.length > 1 ? (
         <ul className="mt-3 flex gap-2.5 overflow-x-auto pb-1" aria-label="Product images">
           {images.map((im, i) => (
-            <li key={im.url + i}>
+            <li key={im.url + i} className="shrink-0">
               <button type="button" onClick={() => setActive(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-current={i === active} className={cn("relative block size-[4.5rem] overflow-hidden rounded-lg border bg-surface transition-colors", i === active ? "border-gold" : "border-line hover:border-faint")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={im.url} alt="" loading="lazy" className="absolute inset-0 size-full bg-white object-contain" />
