@@ -809,3 +809,38 @@ describe("bulk product import: large preview persistence", () => {
     expect(persisted).toHaveLength(9_094);
   });
 });
+
+describe("bulk product import: image URL cells", () => {
+  it("auto-maps 'Image URL(s)' and keeps comma-bearing URLs intact while splitting real URL lists", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("imgurl").toUpperCase();
+    const cloudinaryUrl =
+      "https://img.bobshop.co.za/f_auto,q_auto:eco,d_notfound.png/https://img.myipadbox.com/sec/product_raw/EDA005665830.jpg";
+    const queryUrl = "https://i0.wp.com/phonexperts.ng/wp-content/uploads/2023/03/EDA00305907.jpg?fit=300,300&ssl=1";
+    const csv = [
+      "name,sku,category,retailPrice,stock,Image URL(s)",
+      `"Cloudinary Part ${prefix}",${prefix}-CLOUD,${category.name},10000,1,"${cloudinaryUrl}"`,
+      `"Query Part ${prefix}",${prefix}-QUERY,${category.name},10000,1,"${queryUrl}"`,
+      `"Two Images ${prefix}",${prefix}-TWO,${category.name},10000,1,"https://a.example/one.jpg?fit=300,300, https://b.example/two.jpg"`,
+    ].join("\n");
+
+    const preview = await previewProductImport({
+      fileName: "image-urls.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+
+    expect(preview.columnMapping.imageUrl).toBe("Image URL(s)");
+    expect(preview.errorCount).toBe(0);
+    expect(preview.rows[0]!.normalizedData?.imageUrls).toEqual([cloudinaryUrl]);
+    expect(preview.rows[1]!.normalizedData?.imageUrls).toEqual([queryUrl]);
+    expect(preview.rows[2]!.normalizedData?.imageUrls).toEqual([
+      "https://a.example/one.jpg?fit=300,300",
+      "https://b.example/two.jpg",
+    ]);
+  });
+});
