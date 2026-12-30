@@ -94,7 +94,7 @@ const FIELD_ALIASES: Record<ImportTargetField, string[]> = {
   isUniversal: ["isuniversal", "is_universal", "universal"],
   compatibleDevices: ["compatibledevices", "compatible_devices", "devices", "models", "model", "compatibility", "fits"],
   description: ["description", "desc", "details", "summary", "notes"],
-  imageUrl: ["imageurl", "image_url", "image", "images", "photo", "picture"],
+  imageUrl: ["imageurl", "image_url", "imageurls", "image_url_s", "image", "images", "photo", "picture"],
 };
 
 function normHeader(h: string): string {
@@ -180,6 +180,23 @@ const IMPORT_ROW_INSERT_CHUNK_SIZE = 500;
 
 function parseBool(val: string): boolean {
   return ["true", "1", "yes", "y", "universal"].includes(val.trim().toLowerCase());
+}
+
+/**
+ * Splits a cell containing one or more image URLs. Commas/semicolons/pipes
+ * are only separators when the next token starts a new URL — real-world
+ * image URLs legitimately contain commas (Cloudinary transform lists such
+ * as `f_auto,q_auto:eco,c_fit,w_900`, or query strings such as
+ * `?fit=300,300&ssl=1`), and splitting on those commas would turn one
+ * valid URL into several invalid fragments.
+ */
+const IMAGE_URL_SEPARATOR_RE = /[\s]+|[,;|]\s*(?=(?:https?:\/\/|\/[A-Za-z0-9]))/;
+
+function splitImageUrls(rawImages: string): string[] {
+  return rawImages
+    .split(IMAGE_URL_SEPARATOR_RE)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -833,7 +850,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
     // Images
     const imageUrls: string[] = [];
     if (!isSkip && rawImages) {
-      for (const part of rawImages.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean)) {
+      for (const part of splitImageUrls(rawImages)) {
         if (!/^(https:\/\/|\/[a-zA-Z0-9])/.test(part)) {
           issues.push({
             field: "imageUrl",
