@@ -9946,17 +9946,19 @@
   "category": "Charging Boards",
   "file": "NK-4-2-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Nokia 4.2 (TA-1184/TA-1133/TA-1149/TA-1150/TA-1157)",
+  "sourceUrls": [
+   "https://www.walmart.com/ip/Charging-Port-Board-for-Nokia-4-2-TA-1184-TA-1133-TA-1149-TA-1150-TA-1157/3568396923"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Walmart/sunsky SP4793 family photo; microUSB 2.0.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:36:52Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/nokia_4_2-9607.php"
  },
  {
   "ref": "BRD-0349",
@@ -9974,17 +9976,19 @@
   "category": "Charging Boards",
   "file": "NK-6-1-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Nokia 6.1 (TA-1043/1045/1050/1054/1068)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/SPS0939/Original-Charging-Port-Board-for-Nokia-6.1-TA-1043-TA-1045-TA-1054-TA-1050-TA-1068.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Board marking KN180001-CT1808C. USB-C 2.0. Straightened -13.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:36:54Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://en.wikipedia.org/wiki/Nokia_6.1"
  },
  {
   "ref": "BRD-0350",
@@ -10002,17 +10006,19 @@
   "category": "Charging Boards",
   "file": "NK-7-2-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Nokia 7.2 (TA-1196)",
+  "sourceUrls": [
+   "https://www.amazon.ca/Mobile-Phone-Replacement-Charging-TA-1196/dp/B08CS79GSD"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Blue board, marking SP69 B6 HF RoHS / C1. USB-C 2.0.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:36:56Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/nokia_7_2-9833.php"
  },
  {
   "ref": "BRD-0351",
@@ -10030,17 +10036,19 @@
   "category": "Charging Boards",
   "file": "RMI-NOTE-14-PRO-PLUS-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Xiaomi Redmi Note 14 Pro+ 5G",
+  "sourceUrls": [
+   "https://amazon.com/Charging-Board-Replacement-Repair-Xiaomi/dp/B0FP4XKZPG"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Amazon listing for Note 14 Pro Plus 5G; board marking CT2503C / 237. SIM reader + USB-C (90W HyperCharge). Straightened -26, grey bg whitened.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:36:58Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.mi.com/global/product/redmi-note-14-pro-plus-5g/specs/"
  },
  {
   "ref": "BRD-0352",
@@ -11178,17 +11186,19 @@
   "category": "Charging Boards",
   "file": "X6850B-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Infinix Note 40S (X6850B)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA008325023/For-Infinix-Note-40s-X6850B-Charging-Port-Board-with-iC.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "BRAND CORRECTION: Infinix, not Samsung range. Sunsky board with iC; marking SUB V12. USB-C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:37:00Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://apexrepairinglab.com/infinix-model-check/"
  },
  {
   "ref": "BRD-0390",
@@ -11206,17 +11216,19 @@
   "category": "Charging Boards",
   "file": "X6851-5G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Infinix Note 40 Pro 5G (X6851)",
+  "sourceUrls": [
+   "https://www.flipkart.com/sraccessories-x6851-infinix-note-40-pro-5g-charging-pcb-complete-flex/p/itm121e924559515"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "BRAND CORRECTION: Infinix. Front+rear pair; rear silkscreen CYX6851-4H confirms model. SIM reader + USB-C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:37:04Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://apexrepairinglab.com/infinix-model-check/"
  },
  {
   "ref": "BRD-0391",
@@ -11234,17 +11246,19 @@
   "category": "Charging Boards",
   "file": "X6852-5G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Infinix Note 40 5G (X6852)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA007388636/For-Infinix-Note-40-5G-X6852-OEM-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "BRAND CORRECTION: Infinix. Sunsky OEM; marking SUB R-165 / 202404. USB-C.",
+  "attempts": 1,
+  "updatedAt": "2026-12-30T14:37:06Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://apexrepairinglab.com/infinix-model-check/"
  },
  {
   "ref": "BRD-0392",
