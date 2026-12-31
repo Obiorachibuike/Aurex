@@ -1042,4 +1042,71 @@ describe("bulk product import: duplicate name listing & in-place row edits", () 
     expect(completed?.createdCount).toBe(2);
     expect(completed?.skippedCount).toBe(0);
   });
+
+  it("flags rows that became duplicates since preview instead of aborting the ATOMIC chunk", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("staleatomic").toUpperCase();
+    const futureName = `Honor Stale ${uniq("sa")}`;
+    const normalName = `Normal ${prefix} Item`;
+
+    const csv = [
+      "name,sku,retailPrice,stock",
+      `"${futureName}",${prefix}-1,10000,1`,
+      `"${normalName}",${prefix}-2,10000,1`,
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: "stale-atomic.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "UPDATE",
+      executionMode: "ATOMIC",
+    });
+    expect(preview.errorCount).toBe(0);
+
+    // Another import creates the same scoped name before this batch runs.
+    await db.insert(products).values({
+      name: futureName,
+      slug: uniq("prod"),
+      categoryId: category.id,
+      status: "ACTIVE",
+      warrantyMonths: 3,
+      qualityGrade: "Original",
+    });
+
+    await expect(executeProductImport(preview.batchId, admin.id)).rejects.toMatchObject({
+      code: "IMPORT_ATOMIC_HAS_ERRORS",
+    });
+
+    const [batch] = await db
+      .select()
+      .from(productImportBatches)
+      .where(eq(productImportBatches.id, preview.batchId));
+    expect(batch?.status).toBe("PREVIEW");
+    expect(batch?.errorCount).toBe(1);
+
+    const rows = await db
+      .select()
+      .from(productImportRows)
+      .where(eq(productImportRows.batchId, preview.batchId))
+      .orderBy(productImportRows.rowNumber);
+    expect(rows[0]).toMatchObject({ status: "ERROR", action: "ERROR" });
+    expect(rows[0]!.issues.map((i) => i.code)).toContain("IMPORT_DUPLICATE_PRODUCT_NAME");
+    expect(rows[1]).toMatchObject({ status: "VALID", action: "CREATE" });
+
+    // ATOMIC: nothing from the aborted chunk was created.
+    const [normalProduct] = await db.select().from(products).where(eq(products.name, normalName));
+    expect(normalProduct).toBeUndefined();
+
+    await skipImportPreviewRows({
+      batchId: preview.batchId,
+      rowNumbers: [rows[0]!.rowNumber],
+      actorId: admin.id,
+    });
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.createdCount).toBe(1);
+    expect(completed?.skippedCount).toBe(1);
+  });
 });

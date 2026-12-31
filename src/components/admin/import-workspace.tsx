@@ -288,7 +288,9 @@ export function ImportWorkspace({
           await new Promise((resolve) => setTimeout(resolve, 3000));
           continue;
         }
-        setError(extractApiError(data, "Import execution failed."));
+        const structured = extractApiError(data, "Import execution failed.");
+        setError(structured);
+        toast.error(structured.message);
         return null;
       }
       if (data.batch.status === "COMPLETED") return data.batch;
@@ -318,11 +320,18 @@ export function ImportWorkspace({
 
   async function runExecute() {
     if (!preview) return;
+    const batchId = preview.batchId;
     setBusy("execute");
     setError(null);
     try {
-      const batch = await executeBatchToCompletion(preview.batchId);
-      if (!batch) return;
+      const batch = await executeBatchToCompletion(batchId);
+      if (!batch) {
+        // Reload so any rows the server just flagged (e.g. conflicts
+        // created since preview) are highlighted in the editor.
+        await loadBatchIntoPreview(batchId);
+        toast.warning("Execution stopped — skip or fix the highlighted rows, then press Resume import.");
+        return;
+      }
       summarizeCompletedBatch(batch);
       setPreview(null);
       setPreviewFromHistory(false);
@@ -355,7 +364,8 @@ export function ImportWorkspace({
     try {
       const batch = await executeBatchToCompletion(batchId);
       if (!batch) {
-        toast.error("Import could not finish. The batch is loaded in the editor above — fix or skip items, then press Resume import.");
+        await loadBatchIntoPreview(batchId);
+        toast.warning("Execution stopped — skip or fix the highlighted rows, then press Resume import.");
         router.refresh();
         return;
       }
