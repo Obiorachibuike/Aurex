@@ -285,6 +285,42 @@ type ErrorChainItem = {
   severity?: string;
 };
 
+/**
+ * True for transient PostgreSQL connection failures that are safe to retry
+ * (connection reset/refused/timeout, pool exhaustion, server restart) as
+ * opposed to deterministic constraint/schema/validation errors.
+ */
+export function isRetryableDatabaseConnectionError(err: unknown): boolean {
+  const classified = classifyDatabaseError(err);
+  if (
+    classified?.retryable &&
+    ["DB_CONNECTION_FAILED", "DB_CONNECTION_TIMEOUT", "DB_POOL_EXHAUSTED", "DB_UNAVAILABLE"].includes(classified.code)
+  ) {
+    return true;
+  }
+  return inspectErrorChain(err).some(
+    (x) =>
+      !!x.code &&
+      ([
+        "ECONNRESET",
+        "ECONNREFUSED",
+        "ECONNABORTED",
+        "ETIMEDOUT",
+        "ESOCKETTIMEDOUT",
+        "EPIPE",
+        "EAI_AGAIN",
+        "ENOTFOUND",
+        "EHOSTUNREACH",
+        "ENETUNREACH",
+        "53300",
+        "57P01",
+        "57P02",
+        "57P03",
+      ].includes(x.code) ||
+        /^08/.test(x.code)),
+  );
+}
+
 /** Unwraps `.cause` chains (including Drizzle's `DrizzleQueryError.cause` -> `pg.DatabaseError`). */
 export function inspectErrorChain(err: unknown): ErrorChainItem[] {
   const chain: ErrorChainItem[] = [];

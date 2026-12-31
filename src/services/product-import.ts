@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import { subBrands,
@@ -18,7 +18,7 @@ import { subBrands,
   type ImportIssue,
 } from "@/db/schema";
 import { sha256 } from "@/lib/crypto";
-import { AppError, ImportValidationError, NotFoundError } from "@/lib/errors";
+import { AppError, ImportValidationError, isRetryableDatabaseConnectionError, NotFoundError } from "@/lib/errors";
 import { foreignCurrencyLabel, parseMinorMoney, parseNairaMoney, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
@@ -177,6 +177,17 @@ export const IMPORT_FALLBACK_CATEGORY_SLUG = "uncategorised";
  * ceiling and fail before the preview could be saved.
  */
 const IMPORT_ROW_INSERT_CHUNK_SIZE = 500;
+
+/**
+ * Rows executed per import request. A 9,094-row import cannot be created
+ * row-by-row inside one serverless request (60s limit), so execution is
+ * resumable: each call commits one chunk, persists progress, and returns
+ * the batch ready for the next call until it completes.
+ */
+export const IMPORT_EXECUTION_CHUNK_SIZE = 500;
+
+/** A PROCESSING batch untouched this long is assumable/resumable. */
+const IMPORT_PROCESSING_STALE_MS = 120_000;
 
 function parseBool(val: string): boolean {
   return ["true", "1", "yes", "y", "universal"].includes(val.trim().toLowerCase());
@@ -1367,7 +1378,7 @@ async function applyImportRowTx(
 export async function executeProductImport(batchId: string, actorId: string) {
   const [batch] = await db.select().from(productImportBatches).where(eq(productImportBatches.id, batchId));
   if (!batch) throw new NotFoundError("Import preview batch not found.", "IMPORT_BATCH_NOT_FOUND");
-  if (batch.status !== "PREVIEW") {
+  if (batch.status === "COMPLETED" || batch.status === "ROLLED_BACK") {
     throw new AppError(`This import batch has already been ${batch.status.toLowerCase()}.`, "IMPORT_BATCH_ALREADY_PROCESSED", 409);
   }
 
@@ -1399,59 +1410,164 @@ export async function executeProductImport(batchId: string, actorId: string) {
     );
   }
 
-  const rows = await db
-    .select()
-    .from(productImportRows)
-    .where(eq(productImportRows.batchId, batchId))
-    .orderBy(asc(productImportRows.rowNumber));
+  // Claim the batch for this call. PREVIEW batches (including ones paused
+  // between chunks) and FAILED batches can be claimed; a PROCESSING batch
+  // can only be re-claimed once it is stale, so concurrent executions of
+  // the same batch cannot double-apply rows.
+  const processingStaleBefore = new Date(Date.now() - IMPORT_PROCESSING_STALE_MS);
+  const claimWhere =
+    batch.status === "PROCESSING"
+      ? and(
+          eq(productImportBatches.id, batchId),
+          eq(productImportBatches.status, "PROCESSING"),
+          lt(productImportBatches.updatedAt, processingStaleBefore),
+        )
+      : and(eq(productImportBatches.id, batchId), eq(productImportBatches.status, batch.status));
+  const [claimedBatch] = await db
+    .update(productImportBatches)
+    .set({ status: "PROCESSING" })
+    .where(claimWhere)
+    .returning({ id: productImportBatches.id });
+  if (!claimedBatch) {
+    throw new AppError("This import batch is already being processed.", "IMPORT_BATCH_PROCESSING", 409, undefined, {
+      description: "Another execution of this import batch is currently running.",
+      action: "Wait for the running import to finish, then check Import History.",
+    });
+  }
+  const releaseClaim = async (status: "PREVIEW" | "FAILED" = "PREVIEW") => {
+    await db
+      .update(productImportBatches)
+      .set({ status })
+      .where(and(eq(productImportBatches.id, batchId), eq(productImportBatches.status, "PROCESSING")))
+      .catch(() => undefined);
+  };
+
+  let rows: (typeof productImportRows.$inferSelect)[];
+  try {
+    rows = await db
+      .select()
+      .from(productImportRows)
+      .where(eq(productImportRows.batchId, batchId))
+      .orderBy(asc(productImportRows.rowNumber));
+  } catch (e) {
+    await releaseClaim();
+    throw e;
+  }
+
+  // Progress from earlier chunks/requests is derived from persisted row
+  // statuses, so resuming never double-counts or re-applies finished rows.
+  let createdCount = rows.filter((r) => r.status === "CREATED").length;
+  let updatedCount = rows.filter((r) => r.status === "UPDATED").length;
+  let skippedCount = rows.filter((r) => r.status === "SKIPPED").length;
+  let runtimeErrors = rows.filter((r) => r.status === "ERROR").length;
 
   const actionableRows = rows.filter((r) => r.status === "VALID");
   if (actionableRows.length === 0) {
-    throw new ImportValidationError("There are no valid rows to import in this batch.", "IMPORT_NO_VALID_ROWS", 400);
+    if (createdCount + updatedCount + skippedCount + runtimeErrors === 0) {
+      await releaseClaim();
+      throw new ImportValidationError("There are no valid rows to import in this batch.", "IMPORT_NO_VALID_ROWS", 400);
+    }
+    // Killed after the last row but before the final status update.
+    await db
+      .update(productImportBatches)
+      .set({
+        status: "COMPLETED",
+        createdCount,
+        updatedCount,
+        skippedCount,
+        errorCount: runtimeErrors,
+        completedAt: new Date(),
+      })
+      .where(eq(productImportBatches.id, batchId));
+    await audit({
+      actorId,
+      action: "product.bulk_import",
+      entityType: "product_import_batch",
+      entityId: batchId,
+      metadata: {
+        fileName: batch.fileName,
+        mode: batch.executionMode,
+        categoryId: batch.categoryId,
+        brandId: batch.brandId,
+        createdCount,
+        updatedCount,
+        skippedCount,
+        errorCount: runtimeErrors,
+      },
+    });
+    clearCatalogCache();
+    return getImportBatch(batchId);
   }
 
-  await db.update(productImportBatches).set({ status: "PROCESSING" }).where(eq(productImportBatches.id, batchId));
+  const chunkRows = actionableRows.slice(0, IMPORT_EXECUTION_CHUNK_SIZE);
+  const hasMoreChunks = chunkRows.length < actionableRows.length;
 
-  let createdCount = 0;
-  let updatedCount = 0;
-  let skippedCount = 0;
-  let runtimeErrors = batch.errorCount;
+  // Seed the variant-grouping map from products created by earlier chunks
+  // of this batch, so a product split across a chunk boundary still gets
+  // its remaining variants attached instead of a duplicate product.
+  const batchProductsByName = new Map<string, string>();
+  const alreadyCreatedProductIds = [
+    ...new Set(rows.filter((r) => r.status === "CREATED" && r.productId).map((r) => r.productId!)),
+  ];
+  if (alreadyCreatedProductIds.length > 0) {
+    const existingProducts = await db
+      .select({ id: products.id, name: products.name, categoryId: products.categoryId, brandId: products.brandId, subBrandId: products.subBrandId })
+      .from(products)
+      .where(and(inArray(products.id, alreadyCreatedProductIds), isNull(products.deletedAt)));
+    for (const p of existingProducts) {
+      batchProductsByName.set(
+        `${p.categoryId}:${p.brandId ?? "none"}:${p.subBrandId ?? "none"}:${normalizeProductName(p.name)}`,
+        p.id,
+      );
+    }
+  }
 
   try {
     if (batch.executionMode === "ATOMIC") {
+      const isFinalChunk = !hasMoreChunks;
       await db.transaction(async (tx) => {
-        const batchProductsByName = new Map<string, string>();
-        for (const r of actionableRows) {
+        for (const r of chunkRows) {
           const outcome = await applyImportRowTx(tx, r, batch, actorId, batchProductsByName);
           if (outcome.status === "CREATED") createdCount++;
           else if (outcome.status === "UPDATED") updatedCount++;
           else skippedCount++;
         }
-        await tx
-          .update(productImportBatches)
-          .set({
-            status: "COMPLETED",
-            createdCount,
-            updatedCount,
-            skippedCount,
-            completedAt: new Date(),
-          })
-          .where(eq(productImportBatches.id, batchId));
-        await audit(
-          {
-            actorId,
-            action: "product.bulk_import",
-            entityType: "product_import_batch",
-            entityId: batchId,
-            metadata: { fileName: batch.fileName, mode: "ATOMIC", categoryId: batch.categoryId, brandId: batch.brandId, createdCount, updatedCount, skippedCount },
-          },
-          tx,
-        );
+        if (isFinalChunk) {
+          await tx
+            .update(productImportBatches)
+            .set({
+              status: "COMPLETED",
+              createdCount,
+              updatedCount,
+              skippedCount,
+              completedAt: new Date(),
+            })
+            .where(eq(productImportBatches.id, batchId));
+          await audit(
+            {
+              actorId,
+              action: "product.bulk_import",
+              entityType: "product_import_batch",
+              entityId: batchId,
+              metadata: { fileName: batch.fileName, mode: "ATOMIC", categoryId: batch.categoryId, brandId: batch.brandId, createdCount, updatedCount, skippedCount },
+            },
+            tx,
+          );
+        }
       });
+      if (!isFinalChunk) {
+        // Chunk committed; park the batch back in PREVIEW (ready) with
+        // progress counts so the next call resumes with the next chunk.
+        await db
+          .update(productImportBatches)
+          .set({ status: "PREVIEW", createdCount, updatedCount, skippedCount, errorCount: runtimeErrors })
+          .where(eq(productImportBatches.id, batchId));
+        return getImportBatch(batchId);
+      }
     } else {
       // PARTIAL mode: each valid row runs in its own transaction so row-level DB conflicts don't abort other valid rows.
-      const batchProductsByName = new Map<string, string>();
-      for (const r of actionableRows) {
+      let transientError: unknown = null;
+      for (const r of chunkRows) {
         // A failed row's transaction rolls back any product it created, so
         // restore the name→product map to its pre-row state. Otherwise a
         // later row could reference a product that no longer exists.
@@ -1464,6 +1580,12 @@ export async function executeProductImport(batchId: string, actorId: string) {
         } catch (e) {
           batchProductsByName.clear();
           for (const [key, value] of mapBeforeRow) batchProductsByName.set(key, value);
+          if (isRetryableDatabaseConnectionError(e)) {
+            // Leave this row VALID so a later call resumes from it instead
+            // of recording a spurious row error for a dead connection.
+            transientError = e;
+            break;
+          }
           runtimeErrors++;
           const msg = e instanceof Error ? e.message : "Failed to save row.";
           await db
@@ -1484,17 +1606,24 @@ export async function executeProductImport(batchId: string, actorId: string) {
             .where(eq(productImportRows.id, r.id));
         }
       }
+      const isFinalChunk = !transientError && !hasMoreChunks;
       await db
         .update(productImportBatches)
         .set({
-          status: "COMPLETED",
+          status: isFinalChunk ? "COMPLETED" : "PREVIEW",
           createdCount,
           updatedCount,
           skippedCount,
           errorCount: runtimeErrors,
-          completedAt: new Date(),
+          ...(isFinalChunk ? { completedAt: new Date() } : {}),
         })
         .where(eq(productImportBatches.id, batchId));
+      if (transientError) {
+        throw transientError;
+      }
+      if (!isFinalChunk) {
+        return getImportBatch(batchId);
+      }
       await audit({
         actorId,
         action: "product.bulk_import",
@@ -1504,7 +1633,16 @@ export async function executeProductImport(batchId: string, actorId: string) {
       });
     }
   } catch (e) {
-    await db.update(productImportBatches).set({ status: "FAILED" }).where(eq(productImportBatches.id, batchId));
+    // A transient connection failure must not strand the batch: park it
+    // back in PREVIEW (ready) so the same batch can simply be executed
+    // again and resume from the first unfinished row. Deterministic
+    // failures are marked FAILED, which is also resumable after a fix.
+    const resumeStatus = isRetryableDatabaseConnectionError(e) ? "PREVIEW" : "FAILED";
+    await db
+      .update(productImportBatches)
+      .set({ status: resumeStatus })
+      .where(eq(productImportBatches.id, batchId))
+      .catch(() => undefined);
     throw e;
   }
 
@@ -1513,7 +1651,7 @@ export async function executeProductImport(batchId: string, actorId: string) {
 }
 
 /**
- * Safely rolls back a completed import batch:
+ * Safely rolls back a completed (or partially-applied failed) import batch:
  * - Newly created variants without orders are soft-deleted/archived and their opening stock reversed.
  * - Newly created variants that already have order history are archived without deleting order references.
  * - Updated variants have their previous prices/barcode and stock delta restored safely.
@@ -1521,9 +1659,9 @@ export async function executeProductImport(batchId: string, actorId: string) {
 export async function rollbackImportBatch(batchId: string, actorId: string) {
   const [batch] = await db.select().from(productImportBatches).where(eq(productImportBatches.id, batchId));
   if (!batch) throw new NotFoundError("Import batch not found.", "IMPORT_BATCH_NOT_FOUND");
-  if (batch.status !== "COMPLETED") {
+  if (batch.status !== "COMPLETED" && batch.status !== "FAILED") {
     throw new AppError(
-      batch.status === "ROLLED_BACK" ? "This import batch has already been rolled back." : "Only completed import batches can be rolled back.",
+      batch.status === "ROLLED_BACK" ? "This import batch has already been rolled back." : "Only completed or failed import batches can be rolled back.",
       "IMPORT_ROLLBACK_INVALID_STATE",
       409,
     );

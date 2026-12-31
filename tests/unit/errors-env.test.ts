@@ -5,6 +5,7 @@ import { inspectEnvironment, validateDatabaseUrl } from "@/lib/env";
 import {
   classifyDatabaseError,
   classifyError,
+  isRetryableDatabaseConnectionError,
   redactSensitiveText,
   toStandardErrorResponse,
 } from "@/lib/errors";
@@ -172,6 +173,21 @@ describe("PostgreSQL & Drizzle error classification (17 failure modes)", () => {
       expect(JSON.stringify(response)).not.toContain("neondb_owner");
     });
   }
+});
+
+describe("retryable database connection errors", () => {
+  it("recognizes connection resets and SQLSTATE class 08, but not deterministic violations", () => {
+    const wrapped = (cause: Record<string, unknown>) =>
+      Object.assign(new Error("Failed query: select 1"), {
+        cause: Object.assign(new Error(String(cause.message ?? "boom")), cause),
+      });
+
+    expect(isRetryableDatabaseConnectionError(wrapped({ code: "ECONNRESET", message: "read ECONNRESET" }))).toBe(true);
+    expect(isRetryableDatabaseConnectionError(wrapped({ code: "08006", message: "connection failure" }))).toBe(true);
+    expect(isRetryableDatabaseConnectionError(wrapped({ code: "53300", message: "too many clients already" }))).toBe(true);
+    expect(isRetryableDatabaseConnectionError(wrapped({ code: "23505", message: "duplicate key value violates unique constraint" }))).toBe(false);
+    expect(isRetryableDatabaseConnectionError(new Error("plain failure"))).toBe(false);
+  });
 });
 
 describe("redaction & standard error response contract", () => {
