@@ -7,6 +7,7 @@ import {
   executeProductImport,
   previewProductImport,
   rollbackImportBatch,
+  updateImportPreviewRow,
 } from "@/services/product-import";
 import { makeProduct, makeUser, stockOf, uniq } from "../helpers/fixtures";
 
@@ -918,5 +919,72 @@ describe("bulk product import: image URL cells", () => {
       "https://a.example/one.jpg?fit=300,300",
       "https://b.example/two.jpg",
     ]);
+  });
+});
+
+describe("bulk product import: duplicate name listing & in-place row edits", () => {
+  it("lists every scoped duplicate in preview and fixes rows via updateImportPreviewRow", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const otherCategory = await categoryBySlug("screens");
+    const prefix = uniq("dupname").toUpperCase();
+    const makeScopedProduct = async (name: string) => {
+      const [p] = await db
+        .insert(products)
+        .values({ name, slug: uniq("prod"), categoryId: category.id, status: "ACTIVE", warrantyMonths: 3, qualityGrade: "Original" })
+        .returning();
+      return p!;
+    };
+    // Products with no variants: execution's scoped name reservation sees
+    // them, but variant-based preview matching cannot — preview must
+    // still list both duplicates up front.
+    const dupName1 = `Honor Dupalpha ${uniq("h10")}`;
+    const dupName2 = `Honor Dupbeta ${uniq("h20")}`;
+    await makeScopedProduct(dupName1);
+    await makeScopedProduct(dupName2);
+
+    const csv = [
+      "name,sku,retailPrice,stock",
+      `"${dupName1}",${prefix}-1,10000,1`,
+      `"${dupName2}",${prefix}-2,10000,1`,
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: "scoped-duplicates.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+
+    expect(preview.errorCount).toBe(2);
+    expect(preview.rows[0]!.issues.map((i) => i.code)).toContain("IMPORT_DUPLICATE_PRODUCT_NAME");
+    expect(preview.rows[1]!.issues.map((i) => i.code)).toContain("IMPORT_DUPLICATE_PRODUCT_NAME");
+    expect(preview.rows[0]!.normalizedData?.name).toBe(dupName1);
+
+    const renamed = await updateImportPreviewRow({
+      batchId: preview.batchId,
+      rowNumber: preview.rows[0]!.rowNumber,
+      updates: { name: `Honor Renamed ${uniq("r")}` },
+      actorId: admin.id,
+    });
+    expect(renamed.row.status).toBe("VALID");
+    expect(renamed.row.action).toBe("CREATE");
+    expect(renamed.errorCount).toBe(1);
+    expect(renamed.validRows).toBe(1);
+
+    const recategorized = await updateImportPreviewRow({
+      batchId: preview.batchId,
+      rowNumber: preview.rows[1]!.rowNumber,
+      updates: { categoryId: otherCategory.id },
+      actorId: admin.id,
+    });
+    expect(recategorized.row.status).toBe("VALID");
+    expect(recategorized.errorCount).toBe(0);
+    expect(recategorized.validRows).toBe(2);
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.createdCount).toBe(2);
   });
 });

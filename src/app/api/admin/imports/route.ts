@@ -12,6 +12,7 @@ import {
   listImportBatches,
   previewProductImport,
   rollbackImportBatch,
+  updateImportPreviewRow,
   type DuplicateMode,
   type ExecutionMode,
 } from "@/services/product-import";
@@ -179,8 +180,22 @@ export async function POST(req: Request) {
     // Execute/resume calls arrive in chunks for large batches, so this
     // action gets a higher allowance than file-upload previews.
     await enforceRateLimit(`import-execute:${actor.id}`, 180, 600);
-    const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string };
+    const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string; rowNumber?: number; updates?: unknown };
     const batchId = z.string().uuid().parse(body.batchId);
+    if (body.action === "updateRow") {
+      const rowNumber = z.number().int().positive().parse(body.rowNumber);
+      const updates = z
+        .object({
+          name: z.string().trim().min(1).max(160).optional(),
+          sku: z.string().trim().max(64).optional(),
+          categoryId: z.string().trim().max(80).optional().nullable(),
+          brandId: z.string().trim().max(80).optional().nullable(),
+          subBrandId: z.string().trim().max(80).optional().nullable(),
+        })
+        .parse(body.updates ?? {});
+      const result = await updateImportPreviewRow({ batchId, rowNumber, updates, actorId: actor.id });
+      return NextResponse.json({ success: true, referenceId, updatedRow: result.row, counts: result }, { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } });
+    }
     if (body.action === "execute") {
       const batch = await executeProductImport(batchId, actor.id);
       // Keep the product list, inventory views, and storefront in sync with
