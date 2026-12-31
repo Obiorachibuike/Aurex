@@ -33,6 +33,7 @@ type PreviewRow = {
   sku: string | null;
   barcode: string | null;
   productName: string | null;
+  rawData?: Record<string, string>;
   issues: ImportIssueItem[];
   existingMatch?: { by: "sku" | "name" | "sku+name"; sku: string; productName: string } | null;
   normalizedData?: {
@@ -163,7 +164,7 @@ export function ImportWorkspace({
   const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP" | "EXISTS" | "DUPLICATES">("ALL");
   const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | "row-edit" | null>(null);
   const [editingRow, setEditingRow] = useState<number | null>(null);
-  const [editDraft, setEditDraft] = useState<{ name: string; sku: string; categoryId: string; brandId: string; subBrandId: string } | null>(null);
+  const [editDraft, setEditDraft] = useState<{ name: string; sku: string; categoryId: string; brandId: string; subBrandId: string; skip: boolean } | null>(null);
   const [error, setError] = useState<StructuredUiError | null>(null);
   const [completedSummary, setCompletedSummary] = useState<{
     fileName: string;
@@ -243,14 +244,32 @@ export function ImportWorkspace({
     skippedCount: number;
     errorCount: number;
   } | null> {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const res = await fetch("/api/admin/imports", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "execute", batchId }),
-      });
-      const data = await res.json().catch(() => ({}));
+    for (let attempt = 0; attempt < 200; attempt++) {
+      let res: Response;
+      let data;
+      try {
+        res = await fetch("/api/admin/imports", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "execute", batchId }),
+        });
+        data = await res.json().catch(() => ({}));
+      } catch {
+        // The chunk request may still be running server-side (or the
+        // connection dropped). Poll again — the server either reports
+        // the batch busy (handled below) or accepts the resume once the
+        // claim goes stale.
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        continue;
+      }
       if (!res.ok || !data.batch) {
+        if (data?.error?.code === "IMPORT_BATCH_PROCESSING") {
+          // A chunk is running (or a killed request left the claim
+          // behind). Wait and retry until the server lets this call
+          // claim the batch instead of failing the resume outright.
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          continue;
+        }
         setError(extractApiError(data, "Import execution failed."));
         return null;
       }
@@ -316,6 +335,120 @@ export function ImportWorkspace({
     }
   }
 
+  async function skipRows(rowNumbers: number[]) {
+    if (!preview || rowNumbers.length === 0) return;
+    setBusy("row-edit");
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/imports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "skipRows", batchId: preview.batchId, rowNumbers }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        updatedRows?: PreviewRow[];
+        counts?: { validRows?: number; plannedCreates?: number; plannedUpdates?: number; plannedSkips?: number; errorCount?: number };
+      };
+      if (!res.ok || !data.updatedRows) {
+        setError(extractApiError(data, "Could not skip the selected item(s)."));
+        return;
+      }
+      const updatedByRow = new Map(data.updatedRows.map((r) => [r.rowNumber, r]));
+      const counts = data.counts ?? {};
+      setPreview((prev) =>
+        prev
+          ? {
+              ...prev,
+              rows: prev.rows.map((r) => {
+                const updated = updatedByRow.get(r.rowNumber);
+                return updated
+                  ? { ...r, status: updated.status, action: updated.action, sku: updated.sku, productName: updated.productName, issues: updated.issues ?? [], existingMatch: updated.existingMatch ?? null }
+                  : r;
+              }),
+              validRows: counts.validRows ?? prev.validRows,
+              plannedCreates: counts.plannedCreates ?? prev.plannedCreates,
+              plannedUpdates: counts.plannedUpdates ?? prev.plannedUpdates,
+              plannedSkips: counts.plannedSkips ?? prev.plannedSkips,
+              errorCount: counts.errorCount ?? prev.errorCount,
+            }
+          : prev,
+      );
+      if (editingRow !== null && updatedByRow.has(editingRow)) {
+        setEditingRow(null);
+        setEditDraft(null);
+      }
+      toast.success(`${data.updatedRows.length} item(s) marked to skip.`);
+    } catch {
+      setError({ message: "Network error while skipping item(s). Check Import History before retrying." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function reviewBatch(batchId: string) {
+    setBusy("preview");
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/imports?batchId=${batchId}&review=1`);
+      const data = (await res.json().catch(() => ({}))) as {
+        batch?: {
+          id: string;
+          fileName: string;
+          fileFormat?: string | null;
+          columnMapping?: Record<string, string> | null;
+          duplicateMode: PreviewResult["duplicateMode"];
+          executionMode: PreviewResult["executionMode"];
+          categoryId?: string | null;
+          brandId?: string | null;
+          subBrandId?: string | null;
+          totalRows?: number | null;
+          rows?: PreviewRow[];
+        };
+      };
+      if (!res.ok || !data.batch) {
+        setError(extractApiError(data, "Could not load this import batch for review."));
+        return;
+      }
+      const b = data.batch;
+      const rows: PreviewRow[] = (b.rows ?? []).map((r) => ({ ...r, existingMatch: null }));
+      const headers: string[] = rows[0]?.rawData ? Object.keys(rows[0].rawData) : Object.values(b.columnMapping ?? {});
+      setPreview({
+        batchId: b.id,
+        fileName: b.fileName,
+        format: String(b.fileFormat ?? "").toLowerCase(),
+        headers,
+        columnMapping: b.columnMapping ?? {},
+        duplicateMode: b.duplicateMode,
+        executionMode: b.executionMode,
+        categoryId: b.categoryId ?? null,
+        categoryName: categories.find((c) => c.id === b.categoryId)?.name ?? null,
+        brandId: b.brandId ?? null,
+        brandName: brands.find((x) => x.id === b.brandId)?.name ?? null,
+        subBrandId: b.subBrandId ?? null,
+        subBrandName: subBrands.find((s) => s.id === b.subBrandId)?.name ?? null,
+        totalRows: b.totalRows ?? rows.length,
+        validRows: rows.filter((r) => r.status === "VALID").length,
+        plannedCreates: rows.filter((r) => r.status === "VALID" && r.action === "CREATE").length,
+        plannedUpdates: rows.filter((r) => r.status === "VALID" && r.action === "UPDATE").length,
+        plannedSkips: rows.filter((r) => r.status === "VALID" && r.action === "SKIP").length,
+        errorCount: rows.filter((r) => r.status === "ERROR").length,
+        warnings: [],
+        rows,
+      });
+      setRowFilter("ALL");
+      setEditingRow(null);
+      setEditDraft(null);
+      setCompletedSummary(null);
+      setTimeout(() => {
+        document.querySelector('[data-testid="import-preview-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+    } catch {
+      setError({ message: "Network error while loading the batch for review." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function runRollback(batchId: string, fileName: string) {
     setBusy("rollback");
     setError(null);
@@ -375,6 +508,7 @@ export function ImportWorkspace({
       categoryId: r.normalizedData?.categoryId ?? "",
       brandId: r.normalizedData?.brandId ?? "",
       subBrandId: r.normalizedData?.subBrandId ?? "",
+      skip: r.issues.some((i) => i.code === "IMPORT_ROW_SKIPPED_BY_USER"),
     });
   }
 
@@ -396,6 +530,7 @@ export function ImportWorkspace({
             categoryId: editDraft.categoryId || null,
             brandId: editDraft.brandId || null,
             subBrandId: editDraft.subBrandId || null,
+            skip: editDraft.skip,
           },
         }),
       });
@@ -865,9 +1000,19 @@ export function ImportWorkspace({
                   sub-brand, then <strong>Save update</strong> to revalidate it in place — no need to re-upload the file.
                 </p>
               </div>
-              <button type="button" onClick={() => setRowFilter("DUPLICATES")} className="btn btn-outline btn-sm">
-                Review duplicates
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setRowFilter("DUPLICATES")} className="btn btn-outline btn-sm">
+                  Review duplicates
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void skipRows(preview.rows.filter(isDuplicateRow).map((r) => r.rowNumber))}
+                  className="btn btn-outline btn-sm"
+                >
+                  Skip all duplicates ({duplicateCount})
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -1014,10 +1159,17 @@ export function ImportWorkspace({
                           Update this existing item
                         </button>
                       ) : null}
-                      {(isDuplicateRow(r) || r.issues.length > 0) && editingRow !== r.rowNumber ? (
-                        <button type="button" disabled={busy !== null} onClick={() => startEditRow(r)} className="btn btn-outline btn-sm mt-1.5">
-                          Edit row
-                        </button>
+                      {(r.status === "VALID" || r.status === "ERROR") && editingRow !== r.rowNumber ? (
+                        <>
+                          <button type="button" disabled={busy !== null} onClick={() => startEditRow(r)} className="btn btn-outline btn-sm mt-1.5">
+                            Edit row
+                          </button>
+                          {!r.issues.some((i) => i.code === "IMPORT_ROW_SKIPPED_BY_USER") ? (
+                            <button type="button" disabled={busy !== null} onClick={() => void skipRows([r.rowNumber])} className="btn btn-outline btn-sm mt-1.5" data-testid={`import-row-skip-${r.rowNumber}`}>
+                              Skip this item
+                            </button>
+                          ) : null}
+                        </>
                       ) : null}
                     </td>
                   </tr>
@@ -1061,6 +1213,10 @@ export function ImportWorkspace({
                             </select>
                           </div>
                         </div>
+                        <label className="mt-3 flex items-center gap-2 text-sm">
+                          <input type="checkbox" className="check" checked={editDraft.skip} onChange={(e) => setEditDraft({ ...editDraft, skip: e.target.checked })} />
+                          Skip this item on import
+                        </label>
                         <div className="mt-3 flex flex-wrap justify-end gap-2">
                           <button type="button" disabled={busy !== null} onClick={() => { setEditingRow(null); setEditDraft(null); }} className="btn btn-outline btn-sm">
                             Cancel
@@ -1147,14 +1303,24 @@ export function ImportWorkspace({
                   <td className="text-xs text-muted">{b.actorName ?? "Staff"}</td>
                   <td className="text-right whitespace-nowrap">
                     {b.status === "PREVIEW" || b.status === "PROCESSING" || b.status === "FAILED" ? (
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() => void resumeBatch(b.id)}
-                        className="btn btn-outline btn-sm"
-                      >
-                        <Play className="size-3.5" aria-hidden /> Resume
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void reviewBatch(b.id)}
+                          className="btn btn-outline btn-sm"
+                        >
+                          Review
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void resumeBatch(b.id)}
+                          className="btn btn-outline btn-sm"
+                        >
+                          <Play className="size-3.5" aria-hidden /> Resume
+                        </button>
+                      </>
                     ) : null}
                     {(b.status === "COMPLETED" || b.status === "FAILED") && (b.createdCount > 0 || b.updatedCount > 0) ? (
                       <button
