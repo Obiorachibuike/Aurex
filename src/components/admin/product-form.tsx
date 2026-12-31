@@ -1,9 +1,9 @@
 "use client";
 
-import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { createBrandQuickAction, saveProductAction } from "@/actions/admin";
+import { createBrandQuickAction, generateProductDescriptionAction, saveProductAction } from "@/actions/admin";
 import { cn } from "@/lib/utils";
 import { CatalogueImageMaker } from "./catalogue-image-maker";
 
@@ -34,6 +34,8 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
   const [newBrandName, setNewBrandName] = useState("");
   const [creatingBrand, setCreatingBrand] = useState(false);
   const [showNewBrand, setShowNewBrand] = useState(false);
+  const [writingDescription, setWritingDescription] = useState(false);
+  const [descriptionUndo, setDescriptionUndo] = useState<string | null>(null);
   const set = <K extends keyof ProductFormValue>(k: K, val: ProductFormValue[K]) => setV((p) => ({ ...p, [k]: val }));
   const setVariant = (i: number, patch: Partial<VariantForm>) => setV((p) => ({ ...p, variants: p.variants.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
 
@@ -74,6 +76,37 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
     const assigned = brandOptions.filter((b) => b.categoryIds?.includes(categoryId));
     if (assigned.length > 0 && v.brandId && !assigned.some((b) => b.id === v.brandId)) set("brandId", "");
   };
+
+  async function writeDescriptionWithAi() {
+    if (!v.name.trim() || writingDescription) return;
+    setWritingDescription(true);
+    const res = await generateProductDescriptionAction({
+      name: v.name,
+      brand: brandOptions.find((b) => b.id === v.brandId)?.name ?? null,
+      subBrand: subBrands.find((s) => s.id === v.subBrandId)?.name ?? null,
+      category: categories.find((c) => c.id === v.categoryId)?.name ?? null,
+      qualityGrade: v.qualityGrade || null,
+      warrantyMonths: Number(v.warrantyMonths) || 0,
+      warrantyInfo: v.warrantyInfo || null,
+      universal: v.isUniversal,
+      compatibleDevices: v.isUniversal ? [] : devices.filter((d) => v.deviceIds.includes(d.id)).map((d) => `${d.brand} ${d.name}`.trim()),
+      variantNames: v.variants.map((x) => x.name).filter(Boolean),
+      specs: v.specs.filter((s) => s.key.trim() && s.value.trim()),
+      currentDescription: v.description || null,
+    });
+    setWritingDescription(false);
+    if (!res.ok || !res.description) {
+      toast.error(res.error ?? "Could not write the description.");
+      return;
+    }
+    setDescriptionUndo(v.description);
+    set("description", res.description);
+    toast.success(
+      res.source === "ai"
+        ? `Description written by AI${res.model ? ` (${res.model})` : ""} — review it, then save.`
+        : "Description drafted from the product details (no AI provider configured) — review it, then save.",
+    );
+  }
 
   async function createBrand() {
     const name = newBrandName.trim();
@@ -137,7 +170,40 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
         <legend className="sr-only">A. Basic information</legend>
         <h2 className="font-semibold">A. Basic information</h2>
         <div><label htmlFor="p-name" className="label">Product name</label><input id="p-name" required maxLength={160} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Samsung Galaxy A15 4G Display Assembly" className="input" /></div>
-        <div><label htmlFor="p-desc" className="label">Description</label><textarea id="p-desc" rows={5} maxLength={8000} value={v.description} onChange={(e) => set("description", e.target.value)} className="input" /></div>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="p-desc" className="label">Description</label>
+            <button
+              type="button"
+              disabled={writingDescription || !v.name.trim()}
+              onClick={() => void writeDescriptionWithAi()}
+              className="btn btn-outline btn-sm"
+              data-testid="ai-description-btn"
+            >
+              {writingDescription ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
+              {writingDescription ? "Writing…" : "Write with AI"}
+            </button>
+          </div>
+          <textarea id="p-desc" rows={5} maxLength={8000} value={v.description} onChange={(e) => set("description", e.target.value)} className="input" />
+          <p className="mt-1 text-xs text-muted">
+            AI drafts from the product name, brand, category, specs and compatible models above — review before saving.
+            {descriptionUndo !== null ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    set("description", descriptionUndo);
+                    setDescriptionUndo(null);
+                  }}
+                  className="underline underline-offset-2"
+                >
+                  Undo AI draft
+                </button>
+              </>
+            ) : null}
+          </p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div><label htmlFor="p-grade" className="label">Quality grade</label><input id="p-grade" list="grades" value={v.qualityGrade} onChange={(e) => set("qualityGrade", e.target.value)} placeholder="e.g. Service Pack" className="input" /><datalist id="grades">{["Original", "Service Pack", "OEM", "High Copy", "Refurbished"].map((g) => (<option key={g} value={g} />))}</datalist></div>
           <div><label htmlFor="p-wm" className="label">Warranty (months)</label><input id="p-wm" type="number" min={0} max={120} value={v.warrantyMonths} onChange={(e) => set("warrantyMonths", e.target.value)} className="input" /></div>
