@@ -321,6 +321,15 @@ export function ImportWorkspace({
     // items can be skipped/edited), then continue the import from there.
     const loaded = await loadBatchIntoPreview(batchId);
     if (!loaded) return;
+    if (loaded.executionMode === "ATOMIC" && loaded.errorCount > 0) {
+      // Atomic execution would be blocked server-side until every error
+      // row is fixed or skipped. Leave the batch loaded in the editor
+      // with guidance instead of failing the resume outright.
+      toast.warning(
+        `Atomic import paused: ${loaded.errorCount} row(s) have errors. Skip or fix the duplicate/problem rows, then press Resume import.`,
+      );
+      return;
+    }
     setBusy("execute");
     try {
       const batch = await executeBatchToCompletion(batchId);
@@ -394,7 +403,7 @@ export function ImportWorkspace({
     }
   }
 
-  async function loadBatchIntoPreview(batchId: string): Promise<boolean> {
+  async function loadBatchIntoPreview(batchId: string): Promise<PreviewResult | null> {
     setBusy("preview");
     setBusyBatchId(batchId);
     setError(null);
@@ -419,12 +428,12 @@ export function ImportWorkspace({
         const structured = extractApiError(data, "Could not load this import batch for review.");
         setError(structured);
         toast.error(structured.message);
-        return false;
+        return null;
       }
       const b = data.batch;
       const rows: PreviewRow[] = (b.rows ?? []).map((r) => ({ ...r, existingMatch: null }));
       const headers: string[] = rows[0]?.rawData ? Object.keys(rows[0].rawData) : Object.values(b.columnMapping ?? {});
-      setPreview({
+      const loadedPreview: PreviewResult = {
         batchId: b.id,
         fileName: b.fileName,
         format: String(b.fileFormat ?? "").toLowerCase(),
@@ -446,7 +455,8 @@ export function ImportWorkspace({
         errorCount: rows.filter((r) => r.status === "ERROR").length,
         warnings: [],
         rows,
-      });
+      };
+      setPreview(loadedPreview);
       setPreviewFromHistory(true);
       setRowFilter("ALL");
       setEditingRow(null);
@@ -455,12 +465,12 @@ export function ImportWorkspace({
       setTimeout(() => {
         document.querySelector('[data-testid="import-preview-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 50);
-      return true;
+      return loadedPreview;
     } catch {
       const message = "Network error while loading the batch for review.";
       setError({ message });
       toast.error(message);
-      return false;
+      return null;
     } finally {
       setBusy(null);
       setBusyBatchId(null);
@@ -1181,7 +1191,7 @@ export function ImportWorkspace({
                           Update this existing item
                         </button>
                       ) : null}
-                      {(r.status === "VALID" || r.status === "ERROR") && editingRow !== r.rowNumber ? (
+                      {(isDuplicateRow(r) || r.issues.length > 0) && editingRow !== r.rowNumber ? (
                         <>
                           <button type="button" disabled={busy !== null} onClick={() => startEditRow(r)} className="btn btn-outline btn-sm mt-1.5">
                             Edit row
