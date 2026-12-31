@@ -1246,4 +1246,47 @@ describe("bulk product import: duplicate name listing & in-place row edits", () 
     const [variantAfter2] = await db.select().from(productVariants).where(eq(productVariants.id, existing.variant.id));
     expect(variantAfter2?.retailPrice).toBe(1_300_000);
   });
+
+  it("applies partial duplicate updates when the file leaves price and other fields blank", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const dupName = `Partial Product ${uniq("pp")}`;
+    const existing = await makeProduct({ stock: 4, retail: 1_000_000, wholesale: 800_000 });
+    await db.update(products).set({ name: dupName, brandId: null }).where(eq(products.id, existing.product.id));
+
+    // Blank retailPrice: only stock changes. Preview stamps the ₦1
+    // placeholder + DRAFT status onto such SKIP rows, so this also
+    // proves the apply path patches silent fields from the live record
+    // instead of clearing wholesale prices or flipping status.
+    const csv = ["name,sku,retailPrice,stock", `"${dupName}",${existing.variant.sku},,7`].join("\n");
+    const preview = await previewProductImport({
+      fileName: "dup-partial.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+
+    const review = await getDuplicateReview(preview.batchId);
+    expect(review!.summary.duplicates).toBe(1);
+    expect(review!.summary.changed).toBe(1);
+    const row = review!.rows[0]!;
+    expect(row.differences.map((d) => d.field)).toEqual(["stock"]);
+    // Updated-file preview: price kept from Avalon, stock from the file.
+    const retailField = row.previewFields.find((f) => f.field === "retailPrice")!;
+    expect(retailField.fileValue).toBeNull();
+    expect(retailField.finalValue).toBe("₦10,000");
+    expect(row.previewFields.find((f) => f.field === "stock")!.finalValue).toBe("7");
+
+    const applied = await applyDuplicateRowUpdates({ batchId: preview.batchId, rowNumbers: [row.rowNumber], actorId: admin.id });
+    expect(applied.failedRows).toEqual([]);
+    expect(applied.updatedCount).toBe(1);
+    const [variantAfter] = await db.select().from(productVariants).where(eq(productVariants.id, existing.variant.id));
+    expect(variantAfter?.retailPrice).toBe(1_000_000);
+    expect(variantAfter?.wholesalePrice).toBe(800_000);
+    expect(await stockOf(existing.variant.id)).toEqual(expect.objectContaining({ onHand: 7 }));
+    const [productAfter] = await db.select().from(products).where(eq(products.id, existing.product.id));
+    expect(productAfter?.status).toBe("ACTIVE");
+  });
 });

@@ -839,7 +839,9 @@ export function ImportWorkspace({
               className="input"
               data-testid="import-brand-select"
             >
-              <option value="">No brand — leave products unassigned</option>
+              <option value="">
+                {taxonomyFromColumns ? "No default brand — use each row's Brand column" : "No brand selected — use the file's Brand column"}
+              </option>
               {(categoryId && categories.find((c) => c.id === categoryId)?.brandIds.length
                 ? brands.filter((b) => categories.find((c) => c.id === categoryId)?.brandIds.includes(b.id))
                 : brands
@@ -851,10 +853,10 @@ export function ImportWorkspace({
             </select>
             <p className="hint">
               {taxonomyFromColumns
-                ? "Optional default brand for rows with a blank brand column."
+                ? "Optional default — used only for rows whose Brand column is blank. Rows with a Brand in the file keep that brand, and a brand that doesn't exist in Avalon yet is created automatically on import."
                 : categoryId
-                  ? "Optional — brands are limited to the selected category."
-                  : "Optional — select a category first to limit brands to that category."}
+                  ? "Optional — when set, this brand is applied to every row and overrides the file's Brand column (limited to the selected category). Leave it unselected to use each row's own Brand column; new brands are created automatically, and re-imports never clear an existing brand the file doesn't mention."
+                  : "Optional — when set, this brand is applied to every row and overrides the file's Brand column. Leave it unselected to use each row's own Brand column; new brands are created automatically, and re-imports never clear an existing brand the file doesn't mention. Select a category first to limit brands to that category."}
             </p>
           </div>
 

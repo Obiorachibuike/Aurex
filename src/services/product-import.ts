@@ -1474,6 +1474,18 @@ export type DuplicateFieldChange = {
   fileValue: string;
 };
 
+export type DuplicatePreviewField = {
+  field: string;
+  label: string;
+  databaseValue: string;
+  /** What the file says; null when the file provides nothing for this
+   *  field — the Avalon value is kept on update. */
+  fileValue: string | null;
+  /** Value after applying the update: the file value when provided,
+   *  otherwise the current Avalon value. */
+  finalValue: string;
+};
+
 export type DuplicateReviewRow = {
   rowNumber: number;
   sku: string | null;
@@ -1484,6 +1496,9 @@ export type DuplicateReviewRow = {
   matchedBy: "sku" | "name" | null;
   existingProduct: { id: string; name: string; sku: string | null } | null;
   differences: DuplicateFieldChange[];
+  /** Every tracked field with its post-update ("updated file") value —
+   *  drives the updated-file preview and CSV download. */
+  previewFields: DuplicatePreviewField[];
 };
 
 export type DuplicateReview = {
@@ -1559,6 +1574,24 @@ function filePriceOverrides(
       out.stock = n;
       out.stockProvided = true;
     }
+  }
+  // Status and MOQ follow the same pattern: preview ignores them on
+  // SKIP-mode rows, so re-read valid file values when present. Their
+  // presence in `out` doubles as the "file provided this" signal the
+  // duplicate apply path uses to decide what to keep from Avalon.
+  const rawOf = (field: string): string => {
+    const header = mapping[field] ?? "";
+    const raw = header ? rawData[header] : undefined;
+    return raw === undefined ? "" : String(raw).trim();
+  };
+  const rawStatus = rawOf("status").toUpperCase();
+  if (rawStatus === "ACTIVE" || rawStatus === "PUBLISHED" || rawStatus === "LIVE") out.status = "ACTIVE";
+  else if (rawStatus === "DRAFT" || rawStatus === "HIDDEN") out.status = "DRAFT";
+  else if (rawStatus === "ARCHIVED") out.status = "ARCHIVED";
+  const rawMoq = rawOf("minWholesaleQty");
+  if (rawMoq !== "") {
+    const n = Number(rawMoq);
+    if (Number.isInteger(n) && n >= 1 && n <= 10_000) out.minWholesaleQty = n;
   }
   return out;
 }
@@ -1695,49 +1728,64 @@ export async function getDuplicateReview(batchId: string): Promise<DuplicateRevi
   for (const m of matched) {
     const { row, matchedBy } = m;
     const storedData = dataOf(row);
-    const data = storedData ? { ...storedData, ...filePriceOverrides(batch, row.rawData) } : storedData;
+    const overrides = filePriceOverrides(batch, row.rawData);
+    const data = storedData ? { ...storedData, ...overrides } : storedData;
     const product = m.product;
     const variant = m.variant ?? (product ? variantByProductId.get(product.id) ?? null : null);
     const hasDuplicateIssue = (row.issues ?? []).some((i) => DUPLICATE_ISSUE_CODES.has(i.code));
     if (!product && !hasDuplicateIssue) continue;
 
     const differences: DuplicateFieldChange[] = [];
+    const previewFields: DuplicatePreviewField[] = [];
     if (product && variant && data) {
-      const push = (field: string, label: string, databaseValue: string, fileValue: string) => {
-        if (databaseValue !== fileValue) differences.push({ field, label, databaseValue, fileValue });
+      // Every tracked field lands in previewFields with its post-update
+      // value (file value when the file provides one, Avalon value
+      // otherwise); a difference is recorded only when the file value
+      // actually differs. Warranty is deliberately not tracked: the
+      // UPDATE path never changes it, so showing it would be a false
+      // promise in the preview.
+      const track = (field: string, label: string, databaseValue: string, fileValue: string | null, displayFileValue?: string) => {
+        previewFields.push({ field, label, databaseValue, fileValue, finalValue: fileValue ?? databaseValue });
+        if (fileValue !== null && fileValue !== databaseValue) {
+          differences.push({ field, label, databaseValue, fileValue: displayFileValue ?? fileValue });
+        }
       };
       const effectiveCategoryId = data.categoryId || batch.categoryId || "";
       const fileCategoryName = effectiveCategoryId ? categoryNameById.get(effectiveCategoryId) ?? "Uncategorised" : "Uncategorised";
-      push("name", "Product name", product.name, data.name);
-      push("category", "Category", categoryNameById.get(product.categoryId) ?? "—", fileCategoryName);
+      track("name", "Product name", product.name, data.name || null);
+      track("category", "Category", categoryNameById.get(product.categoryId) ?? "—", fileCategoryName);
       const fileBrandName = data.brand ?? brandNameById.get(data.brandId ?? batch.brandId ?? "") ?? null;
-      if (fileBrandName) push("brand", "Brand", product.brandId ? brandNameById.get(product.brandId) ?? "—" : "—", fileBrandName);
+      track("brand", "Brand", product.brandId ? brandNameById.get(product.brandId) ?? "—" : "—", fileBrandName);
       const fileSubBrandName = data.subBrand ?? subBrandNameById.get(data.subBrandId ?? batch.subBrandId ?? "") ?? null;
-      if (fileSubBrandName) push("subBrand", "Sub-brand", product.subBrandId ? subBrandNameById.get(product.subBrandId) ?? "—" : "—", fileSubBrandName);
-      if (!data.priceMissing) {
-        push("retailPrice", "Retail price", formatMinorMoney(variant.retailPrice), formatMinorMoney(data.retailPrice));
-        if (data.compareAtPrice !== null && data.compareAtPrice !== undefined) {
-          push("compareAtPrice", "Compare-at price", formatMinorMoney(variant.compareAtPrice), formatMinorMoney(data.compareAtPrice));
-        }
-        if (data.wholesalePrice !== null && data.wholesalePrice !== undefined) {
-          push("wholesalePrice", "Wholesale price", formatMinorMoney(variant.wholesalePrice), formatMinorMoney(data.wholesalePrice));
-        }
-        push("status", "Status", product.status, data.status);
+      track("subBrand", "Sub-brand", product.subBrandId ? subBrandNameById.get(product.subBrandId) ?? "—" : "—", fileSubBrandName);
+      track(
+        "retailPrice",
+        "Retail price",
+        formatMinorMoney(variant.retailPrice),
+        overrides.retailPrice !== undefined ? formatMinorMoney(overrides.retailPrice) : null,
+      );
+      track(
+        "compareAtPrice",
+        "Compare-at price",
+        formatMinorMoney(variant.compareAtPrice),
+        overrides.compareAtPrice !== undefined ? formatMinorMoney(overrides.compareAtPrice) : null,
+      );
+      track(
+        "wholesalePrice",
+        "Wholesale price",
+        formatMinorMoney(variant.wholesalePrice),
+        overrides.wholesalePrice !== undefined ? formatMinorMoney(overrides.wholesalePrice) : null,
+      );
+      track("status", "Status", product.status, overrides.status ?? null);
+      track("barcode", "Barcode", variant.barcode ?? "—", data.barcode || null);
+      track("variantName", "Variant name", variant.name ?? "—", data.variantName || null);
+      track("stock", "Stock on hand", `${onHandByVariantId.get(variant.id) ?? 0}`, data.stockProvided ? `${data.stock}` : null);
+      if (data.description) {
+        track("description", "Description", product.description ?? "—", data.description, data.description.slice(0, 120));
+      } else {
+        track("description", "Description", product.description ?? "—", null);
       }
-      if (data.barcode) push("barcode", "Barcode", variant.barcode ?? "—", data.barcode);
-      if (data.variantName && data.variantName !== variant.name) {
-        push("variantName", "Variant name", variant.name ?? "—", data.variantName);
-      }
-      if (data.stockProvided) {
-        push("stock", "Stock on hand", `${onHandByVariantId.get(variant.id) ?? 0}`, `${data.stock}`);
-      }
-      if (data.description && data.description !== product.description) {
-        push("description", "Description", (product.description ?? "").slice(0, 120) || "—", data.description.slice(0, 120));
-      }
-      if (data.qualityGrade && data.qualityGrade !== product.qualityGrade) {
-        push("qualityGrade", "Quality grade", product.qualityGrade ?? "—", data.qualityGrade);
-      }
-      push("warrantyMonths", "Warranty", `${product.warrantyMonths} months`, `${data.warrantyMonths} months`);
+      track("qualityGrade", "Quality grade", product.qualityGrade ?? "—", data.qualityGrade || null);
     }
 
     reviewRows.push({
@@ -1750,6 +1798,7 @@ export async function getDuplicateReview(batchId: string): Promise<DuplicateRevi
       matchedBy,
       existingProduct: product ? { id: product.id, name: product.name, sku: variant?.sku ?? null } : null,
       differences,
+      previewFields,
     });
   }
 
@@ -1777,9 +1826,10 @@ export async function getDuplicateReview(batchId: string): Promise<DuplicateRevi
 /**
  * Applies selected duplicate rows to their existing products using the
  * file values (price/stock/brand/etc. from the row's validated payload),
- * marking each row UPDATED with a rollback snapshot. Rows that cannot be
- * applied (no live match, missing price, other validation errors) are
- * reported back individually instead of aborting the batch.
+ * marking each row UPDATED with a rollback snapshot. Partial files are
+ * fine: fields the file leaves blank keep their live Avalon values.
+ * Rows that cannot be applied (no live match) are reported back
+ * individually instead of aborting the batch.
  */
 export async function applyDuplicateRowUpdates(opts: { batchId: string; rowNumbers: number[]; actorId: string }) {
   const { batchId, actorId } = opts;
@@ -1805,20 +1855,16 @@ export async function applyDuplicateRowUpdates(opts: { batchId: string; rowNumbe
   for (const row of targets) {
     try {
       const storedData = row.normalizedData as unknown as NormalizedImportRow | null;
-      const data = storedData ? { ...storedData, ...filePriceOverrides(batch, row.rawData) } : null;
+      const overrides = filePriceOverrides(batch, row.rawData);
+      const data = storedData ? { ...storedData, ...overrides } : null;
       if (!data) throw new AppError(`Row ${row.rowNumber} has no validated payload.`, "IMPORT_ROW_INVALID", 400);
-      if (data.priceMissing) {
-        throw new AppError(`Row ${row.rowNumber} has no price in the file — add a price before updating from it.`, "IMPORT_ROW_PRICE_MISSING", 400);
-      }
-      const otherIssues = (row.issues ?? []).filter((i) => !DUPLICATE_ISSUE_CODES.has(i.code));
-      const hasBlockingIssue = otherIssues.some((i) => (i as { severity?: string }).severity !== "warning");
-      if (hasBlockingIssue) {
-        throw new AppError(
-          `Row ${row.rowNumber} still has errors (${otherIssues.map((i) => i.code).join(", ")}) — fix it in the import editor first.`,
-          "IMPORT_ROW_HAS_ERRORS",
-          400,
-        );
-      }
+      // Partial updates are allowed: preview already sanitised every
+      // value (invalid ones fell back to safe defaults), so a row with
+      // blank fields or remaining warnings can still apply. Fields the
+      // file does not provide are patched from the live record below —
+      // a missing price keeps the current price instead of blocking,
+      // and silent compare/wholesale/MOQ/status never get cleared or
+      // reset by stale preview defaults.
       const outcome = await db.transaction(async (tx) => {
         // Resolve the live target: by SKU first, then scoped name.
         let targetSku: string | null = null;
@@ -1862,10 +1908,28 @@ export async function applyDuplicateRowUpdates(opts: { batchId: string; rowNumbe
         if (!targetSku) {
           throw new AppError(`Row ${row.rowNumber} no longer matches any existing product.`, "IMPORT_DUPLICATE_NOT_FOUND", 409);
         }
+        // Patch fields the file left blank from the live record so
+        // a partial update can never clear a compare/wholesale price,
+        // reset MOQ, flip status, or write the ₦1 placeholder price.
+        const effective: NormalizedImportRow = { ...data, sku: targetSku, skuAutoGenerated: false };
+        const [liveVariant] = await tx
+          .select()
+          .from(productVariants)
+          .where(and(eq(productVariants.sku, targetSku), isNull(productVariants.deletedAt)))
+          .limit(1);
+        if (liveVariant) {
+          const [liveProduct] = await tx.select().from(products).where(eq(products.id, liveVariant.productId)).limit(1);
+          if (overrides.retailPrice === undefined) effective.retailPrice = liveVariant.retailPrice;
+          if (overrides.compareAtPrice === undefined) effective.compareAtPrice = liveVariant.compareAtPrice;
+          if (overrides.wholesalePrice === undefined) effective.wholesalePrice = liveVariant.wholesalePrice;
+          if (overrides.minWholesaleQty === undefined) effective.minWholesaleQty = liveVariant.minWholesaleQty;
+          if (overrides.status === undefined && liveProduct) effective.status = liveProduct.status;
+          effective.priceMissing = false;
+        }
         await tx.update(productImportRows).set({ issues: [] }).where(eq(productImportRows.id, row.id));
         return applyImportRowTx(
           tx,
-          { ...row, action: "UPDATE", status: "VALID", issues: [], normalizedData: { ...data, sku: targetSku, skuAutoGenerated: false } } as typeof row,
+          { ...row, action: "UPDATE", status: "VALID", issues: [], normalizedData: effective } as typeof row,
           batch,
           actorId,
           new Map<string, string>(),
