@@ -4,7 +4,9 @@ import { closeDb, db } from "@/db";
 import { brands, categories, inventoryMovements, priceHistory, productImportBatches, productImportRows, productVariants, products } from "@/db/schema";
 import {
   IMPORT_EXECUTION_CHUNK_SIZE,
+  applyDuplicateRowUpdates,
   executeProductImport,
+  getDuplicateReview,
   previewProductImport,
   rollbackImportBatch,
   skipImportPreviewRows,
@@ -1182,5 +1184,66 @@ describe("bulk product import: duplicate name listing & in-place row edits", () 
     expect(done3?.status).toBe("COMPLETED");
     const [afterNoBrand] = await db.select().from(products).where(eq(products.id, created!.id));
     expect(afterNoBrand?.brandId).toBe(created!.brandId);
+  });
+
+  it("loops batch rows, diffs duplicates against the live catalog, and applies file updates", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("dupreview").toUpperCase();
+    const dupName = `Dup Product ${uniq("dr")}`;
+    const existing = await makeProduct({ stock: 4, retail: 1_000_000 });
+    await db.update(products).set({ name: dupName, brandId: null }).where(eq(products.id, existing.product.id));
+
+    const csv = [
+      "name,sku,retailPrice,stock",
+      `"${dupName}",${existing.variant.sku},12000,9`,
+      `"${dupName}",${prefix}-NAME,13000,2`,
+      `"Brand New ${prefix} Item",${prefix}-NEW,9000,1`,
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: "dup-review.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+
+    const review = await getDuplicateReview(preview.batchId);
+    expect(review).not.toBeNull();
+    // Rows 1 (SKU match) and 2 (name match) are duplicates; row 3 is new.
+    expect(review!.summary.duplicates).toBe(2);
+    expect(review!.summary.changed).toBe(2);
+    const bySku = review!.rows.find((r) => r.matchedBy === "sku");
+    const byName = review!.rows.find((r) => r.matchedBy === "name");
+    expect(bySku?.existingProduct?.id).toBe(existing.product.id);
+    expect(byName?.existingProduct?.id).toBe(existing.product.id);
+    expect(bySku!.differences.map((d) => d.field)).toContain("retailPrice");
+    expect(bySku!.differences.map((d) => d.field)).toContain("stock");
+
+    // Apply the SKU-matched row: price + stock land on the existing variant.
+    const applied = await applyDuplicateRowUpdates({
+      batchId: preview.batchId,
+      rowNumbers: [bySku!.rowNumber],
+      actorId: admin.id,
+    });
+    expect(applied.updatedCount).toBe(1);
+    expect(applied.failedRows).toEqual([]);
+    const [variantAfter] = await db.select().from(productVariants).where(eq(productVariants.id, existing.variant.id));
+    expect(variantAfter?.retailPrice).toBe(1_200_000);
+    expect(await stockOf(existing.variant.id)).toEqual(expect.objectContaining({ onHand: 9 }));
+
+    // The applied row drops out of the duplicate loop; the name-matched
+    // row remains and can now be applied too.
+    const review2 = await getDuplicateReview(preview.batchId);
+    expect(review2!.summary.duplicates).toBe(1);
+    const applied2 = await applyDuplicateRowUpdates({
+      batchId: preview.batchId,
+      rowNumbers: [review2!.rows[0]!.rowNumber],
+      actorId: admin.id,
+    });
+    expect(applied2.updatedCount).toBe(1);
+    const [variantAfter2] = await db.select().from(productVariants).where(eq(productVariants.id, existing.variant.id));
+    expect(variantAfter2?.retailPrice).toBe(1_300_000);
   });
 });

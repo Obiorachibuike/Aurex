@@ -5,12 +5,14 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  GitCompareArrows,
   History,
   Loader2,
   Play,
   RotateCcw,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -661,6 +663,44 @@ export function ImportWorkspace({
 
   return (
     <div className="space-y-6">
+      <div className="space-y-3">
+        <nav className="flex flex-wrap items-center gap-2" aria-label="Import tools">
+          <span className="btn btn-gold btn-sm pointer-events-none" aria-current="page">Bulk import</span>
+          <Link href="/admin/products/import/duplicates" className="btn btn-outline btn-sm">
+            <GitCompareArrows className="size-3.5" aria-hidden /> Update duplicates
+          </Link>
+          <Link href="/admin/products" className="btn btn-outline btn-sm">All products</Link>
+        </nav>
+        <ol className="flex flex-wrap items-center gap-2 text-xs" aria-label="Import steps">
+          {[
+            { n: 1, label: "Category" },
+            { n: 2, label: "Upload & preview" },
+            { n: 3, label: "Confirm import" },
+            { n: 4, label: "History & duplicates" },
+          ].map((step) => {
+            const current = preview ? 3 : selectedFile ? 2 : 1;
+            const isCurrent = step.n === current;
+            const isDone = step.n < current;
+            return (
+              <Fragment key={step.n}>
+                <li
+                  className={cn(
+                    "rounded-full border px-3 py-1",
+                    isCurrent && "border-gold bg-gold/10 font-semibold text-gold-bright",
+                    isDone && "border-success/50 bg-success/10 text-success",
+                    !isCurrent && !isDone && "border-line text-muted",
+                  )}
+                  aria-current={isCurrent ? "step" : undefined}
+                >
+                  {step.n}. {step.label}
+                </li>
+                {step.n < 4 ? <span className="text-faint" aria-hidden>→</span> : null}
+              </Fragment>
+            );
+          })}
+        </ol>
+      </div>
+
       {error ? <ErrorAlert error={error} /> : null}
 
       {completedSummary ? (
@@ -1082,6 +1122,9 @@ export function ImportWorkspace({
                 >
                   Skip all duplicates ({duplicateCount})
                 </button>
+                <Link href={`/admin/products/import/duplicates?batchId=${preview.batchId}`} className="btn btn-outline btn-sm">
+                  <GitCompareArrows className="size-3.5" aria-hidden /> Update duplicates page
+                </Link>
               </div>
             </div>
           ) : null}
@@ -1323,7 +1366,7 @@ export function ImportWorkspace({
       <section className="panel" aria-labelledby="imp-hist-h">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="imp-hist-h" className="flex items-center gap-2 font-semibold">
-            <History className="size-4 text-gold-bright" aria-hidden /> Import history & batch rollback
+            <History className="size-4 text-gold-bright" aria-hidden /> 4. Import history & batch rollback
           </h2>
           <span className="text-xs text-muted">{initialBatches.length} recent batch(es)</span>
         </div>
@@ -1374,6 +1417,11 @@ export function ImportWorkspace({
                   <td className="text-right whitespace-nowrap">
                     {b.status === "PREVIEW" || b.status === "PROCESSING" || b.status === "FAILED" ? (
                       <>
+                        {b.errorCount > 0 ? (
+                          <Link href={`/admin/products/import/duplicates?batchId=${b.id}`} className="btn btn-outline btn-sm">
+                            <GitCompareArrows className="size-3.5" aria-hidden /> Duplicates ({b.errorCount})
+                          </Link>
+                        ) : null}
                         <button
                           type="button"
                           disabled={busy !== null}
