@@ -184,7 +184,7 @@ const IMPORT_ROW_INSERT_CHUNK_SIZE = 500;
  * resumable: each call commits one chunk, persists progress, and returns
  * the batch ready for the next call until it completes.
  */
-export const IMPORT_EXECUTION_CHUNK_SIZE = 500;
+export const IMPORT_EXECUTION_CHUNK_SIZE = 200;
 
 /** A PROCESSING batch untouched this long is assumable/resumable. The
  *  import route caps requests at 60s, so anything untaken for 75s cannot
