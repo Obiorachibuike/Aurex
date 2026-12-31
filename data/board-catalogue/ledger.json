@@ -9646,8 +9646,8 @@
   "generation": "GENERATED",
   "review": "AWAITING",
   "notes": "BRAND CORRECTION: Tecno. Front+rear pair split from two-board photo, straightened -3. Blue PCB, USB-C 70W, marking P165A V1.0C.",
-  "attempts": 2,
-  "updatedAt": "2026-12-30T15:53:04Z",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T08:27:44Z",
   "boardMarking": "",
   "port": "USB-C",
   "portSource": "https://m.gsmarena.com/tecno_camon_30_5g-12847.php"
@@ -9726,17 +9726,19 @@
   "category": "Charging Boards",
   "file": "HONOR-5C-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Honor 5C (NEM-L51/NEM-L21)",
+  "sourceUrls": [
+   "https://www.parts4repair.com/huawei-honor-5c-charging-port-pcb-board/"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "parts4repair front+rear pair photo. Green PCB, micro-USB, marking E170968 / HL1NEMA VA on rear. Micro-USB 2.0 OTG.",
+  "attempts": 1,
+  "updatedAt": "2026-12-31T08:27:35Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.mobosdata.com/phone/huawei-honor-5c-nem-l51/"
  },
  {
   "ref": "BRD-0341",
@@ -9754,17 +9756,19 @@
   "category": "Charging Boards",
   "file": "ITEL-A100C-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "identifiedAs": "Itel A100C",
+  "sourceUrls": [
+   "https://flipkart.com/srfrz-a100c-itel-charging-patta-pcb-complete-flex/p/itma1a1768eceb40"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Flipkart front+rear pair. Green PCB with 3.5mm jack, USB-C 15W. Rear silkscreen ITA100CA3 CTUY2512PT confirms model.",
+  "attempts": 1,
+  "updatedAt": "2026-12-31T08:27:37Z",
+  "boardMarking": "ITA100CA3 CTUY2512PT",
+  "port": "USB-C",
+  "portSource": "https://cellkaro.com/mobiles/itel-a100c-full-specifications"
  },
  {
   "ref": "BRD-0342",
@@ -9782,17 +9786,19 @@
   "category": "Charging Boards",
   "file": "ITEL-S25-UT-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Itel S25 Ultra (S686LN)",
+  "sourceUrls": [
+   "https://www.maxbhi.com/charging-connector-flex-pcb-board-for-itel-s25-ultra.html"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Maxbhi front+rear pair for S25 Ultra. Green PCB, USB-C 18W. 'S25 UT' in CSV = S25 Ultra.",
+  "attempts": 1,
+  "updatedAt": "2026-12-31T08:27:38Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://mobilesauthority.com/mobiles/itel/s25-ultra"
  },
  {
   "ref": "BRD-0343",
@@ -9903,11 +9909,11 @@
    "https://buy2fix.co.uk/en-us/products/for-tecno-pova-7-ultra-lj9-oem-charging-port-board-with-ic-supporting-fast-charging"
   ],
   "verification": "VERIFIED",
-  "generation": "PENDING",
-  "review": "NONE",
+  "generation": "GENERATED",
+  "review": "AWAITING",
   "notes": "BRAND CORRECTION: Tecno. buy2fix EDA010592401 OEM board with IC; green PCB, wide board, USB-C 70W.",
-  "attempts": 0,
-  "updatedAt": "2026-12-30T15:38:05Z",
+  "attempts": 1,
+  "updatedAt": "2026-12-31T08:27:41Z",
   "boardMarking": "",
   "port": "USB-C",
   "portSource": "https://gadgetversus.com/smartphone/tecno-pova-7-ultra-5g-vs-tecno-pova-7-pro-5g/"
@@ -9936,8 +9942,8 @@
   "generation": "GENERATED",
   "review": "AWAITING",
   "notes": "Front+rear pair from two-board photo. Black PCB, micro-USB. Marking KN190702-HCYT1909C.",
-  "attempts": 2,
-  "updatedAt": "2026-12-30T15:53:07Z",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T08:27:47Z",
   "boardMarking": "KN190702-HCYT1909C",
   "port": "Micro-USB",
   "portSource": "https://www.gsmarena.com/nokia_3_2-9604.php"
