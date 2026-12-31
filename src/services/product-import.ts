@@ -362,7 +362,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
 
   const brandLookup = new Map<string, { id: string; name: string }>();
   const subBrandLookup = new Map<string, { id: string; name: string; brandId: string }>();
-  if (parseTaxonomyFromFile) {
+  if (parseTaxonomyFromFile || !selectedBrand) {
     const [brandRows, subBrandRows] = await Promise.all([
       db.select({ id: brands.id, name: brands.name, slug: brands.slug }).from(brands),
       db.select({ id: subBrands.id, name: subBrands.name, brandId: subBrands.brandId }).from(subBrands),
@@ -597,6 +597,10 @@ export async function previewProductImport(opts: PreviewImportOptions) {
       // (same resolution as columns mode). Blank cells keep the selection
       // or fall through to the Uncategorised fallback at execution time.
       const parseFileCategory = taxonomyFromColumns || !selectedCategory;
+      // Brand also parses from the file when no brand was selected —
+      // otherwise a re-upload can never fill brand fields that a first
+      // upload (selected-category mode, no brand picked) left unset.
+      const parseFileBrand = parseFileCategory || !selectedBrand;
       if (parseFileCategory) {
         if (rawCat) {
           const resolvedCategory = catLookup.get(rawCat.toLowerCase());
@@ -609,14 +613,19 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             warnings.push(`Row ${row.rowNumber}: Category "${rawCat}" does not exist in the catalog taxonomy — filed under ${rowCategory ? `the selected category "${rowCategory.name}"` : "Uncategorised"}.`);
           }
         }
+      }
+      if (parseFileBrand) {
         if (rawBrand) {
           const resolvedBrand = brandLookup.get(rawBrand.toLowerCase());
           if (resolvedBrand) {
             rowBrand = resolvedBrand;
+          } else if (!rowBrand) {
+            // Unknown brand name: keep it on the row (normalizedData.brand
+            // below); execution creates the brand and assigns it, so a
+            // re-upload fills brand fields a first upload missed.
+            warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" is not in the catalog taxonomy yet — it will be created on import and assigned to this row.`);
           } else {
-            // Brand is optional: unknown names fall back to the selected
-            // brand (if any) or leave the product unassigned.
-            warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" does not exist in the catalog taxonomy — ${rowBrand ? `using the selected brand "${rowBrand.name}"` : "left unassigned"}.`);
+            warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" does not exist in the catalog taxonomy — using the selected brand "${rowBrand.name}".`);
           }
         }
         if (rawSubBrand) {
@@ -635,7 +644,8 @@ export async function previewProductImport(opts: PreviewImportOptions) {
         } else if (rowBrand?.id !== selectedBrand?.id) {
           rowSubBrand = null;
         }
-      } else {
+      }
+      if (!parseFileCategory) {
         // The selected category is authoritative for every imported product.
         if (rawCat) {
           const normalized = rawCat.toLowerCase();
@@ -656,21 +666,17 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             });
           }
         }
-        // The selected brand is applied to every row. File brand values are
-        // informational only, so mismatches never block or override the choice.
-        if (rawBrand) {
+        // A selected brand is authoritative: file brand values are
+        // informational only. (With no brand selected, the file's brand
+        // column is parsed above instead of being ignored.)
+        if (rawBrand && selectedBrand) {
           const normalized = rawBrand.toLowerCase();
           const matchesSelectedBrand =
-            selectedBrand !== null &&
-            (normalized === selectedBrand.name.toLowerCase() ||
-              normalized === selectedBrand.slug.toLowerCase() ||
-              normalized === selectedBrand.id.toLowerCase());
+            normalized === selectedBrand.name.toLowerCase() ||
+            normalized === selectedBrand.slug.toLowerCase() ||
+            normalized === selectedBrand.id.toLowerCase();
           if (!matchesSelectedBrand) {
-            warnings.push(
-              selectedBrand
-                ? `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored; the selected brand "${selectedBrand.name}" will be used.`
-                : `Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored because no brand was selected.`,
-            );
+            warnings.push(`Row ${row.rowNumber}: Brand "${rawBrand}" in the file was ignored; the selected brand "${selectedBrand.name}" will be used.`);
           }
         }
       }
@@ -987,7 +993,7 @@ export async function previewProductImport(opts: PreviewImportOptions) {
             categoryName: rowCategory?.name ?? IMPORT_FALLBACK_CATEGORY_NAME,
             category: rowCategory?.name ?? IMPORT_FALLBACK_CATEGORY_NAME,
             brandId: rowBrand?.id ?? null,
-            brand: rowBrand?.name ?? null,
+            brand: rowBrand?.name ?? (taxonomyFromColumns || !selectedCategory || !selectedBrand ? rawBrand || null : null),
             subBrandId: rowSubBrand?.id ?? null,
             subBrand: rowSubBrand?.name ?? null,
             retailPrice,
@@ -1481,6 +1487,19 @@ async function ensureFallbackCategoryTx(tx: DbOrTx): Promise<string> {
   return created!.id;
 }
 
+/** Finds (creating on first use) the brand named by a file row, so a
+ *  brand column can fill brand fields even when the brand is not in the
+ *  catalog taxonomy yet. Safe under concurrency via the slug unique index. */
+async function ensureBrandTx(tx: DbOrTx, name: string): Promise<string> {
+  const trimmed = name.trim();
+  const slug = slugify(trimmed);
+  const [existing] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.slug, slug)).limit(1);
+  if (existing) return existing.id;
+  await tx.insert(brands).values({ name: trimmed, slug, isActive: true }).onConflictDoNothing({ target: brands.slug });
+  const [created] = await tx.select({ id: brands.id }).from(brands).where(eq(brands.slug, slug)).limit(1);
+  return created!.id;
+}
+
 async function applyImportRowTx(
   tx: DbOrTx,
   row: typeof productImportRows.$inferSelect,
@@ -1505,7 +1524,7 @@ async function applyImportRowTx(
     // No category from the file, the row or the batch selection: file the
     // row under the fallback category rather than failing the import.
     const categoryId = data.categoryId || batch.categoryId || (await ensureFallbackCategoryTx(tx));
-    const brandId = data.brandId ?? batch.brandId ?? null;
+    const brandId = data.brandId ?? batch.brandId ?? (data.brand ? await ensureBrandTx(tx, data.brand) : null);
     const subBrandId = data.subBrandId ?? batch.subBrandId ?? null;
     const [categoryRow] = await tx.select().from(categories).where(eq(categories.id, categoryId));
     if (!categoryRow) {
@@ -1709,10 +1728,11 @@ async function applyImportRowTx(
     // Category moves only when the batch selection names one; batches
     // without a selection leave each product's category untouched.
     ...(batch.categoryId ? { categoryId: batch.categoryId } : {}),
-    // Batch selection wins; otherwise the row's own resolved brand is
-    // kept (columns mode). No brand anywhere means an explicit null,
-    // never a random default.
-    brandId: batch.brandId ?? data.brandId ?? null,
+    // Batch selection wins; otherwise the row's own brand (resolved id,
+    // or the file's brand name — created on demand) is applied. With no
+    // brand context at all, the product's existing brand is kept: a
+    // re-upload must never clear a brand field it does not mention.
+    brandId: batch.brandId ?? data.brandId ?? (data.brand ? await ensureBrandTx(tx, data.brand) : existing.product.brandId),
     subBrandId: batch.subBrandId ?? data.subBrandId ?? null,
   };
   if (data.description) productPatch.description = data.description;

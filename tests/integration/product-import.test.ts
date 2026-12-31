@@ -273,9 +273,10 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     ).rejects.toMatchObject({ code: "INVALID_BRAND" });
   });
 
-  it("keeps products unassigned when no brand is selected even if the file has a brand column", async () => {
+  it("assigns the file brand when no brand is selected (selected-category mode)", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const category = await categoryBySlug("accessories");
+    const brand = await brandBySlug("apple");
     const sku = `AUR-NBR-${uniq("n").toUpperCase()}`;
     const csv = [
       "name,sku,category,brand,retailPrice,stock",
@@ -294,7 +295,8 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     const [variant] = await db.select().from(productVariants).where(eq(productVariants.sku, sku));
     const [product] = await db.select().from(products).where(eq(products.id, variant!.productId));
     expect(product?.categoryId).toBe(category.id);
-    expect(product?.brandId).toBeNull();
+    // No brand selected: the file's Brand column (Apple) fills the field.
+    expect(product?.brandId).toBe(brand.id);
   });
 
   it("assigns the selected category and brand to every imported product", async () => {
@@ -329,7 +331,7 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
     expect(product?.brandId).toBe(brand.id);
   });
 
-  it("clears a brand on UPDATE when no brand is selected and restores it on rollback", async () => {
+  it("preserves a brand on UPDATE when no brand is selected and restores it on rollback", async () => {
     const admin = await makeUser({ role: "super_admin" });
     const category = await categoryBySlug("tools");
     const brand = await brandBySlug("samsung");
@@ -341,7 +343,7 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
       `"${existing.product.name}",${existing.variant.sku},tools,12000,4`,
     ].join("\n");
     const preview = await previewProductImport({
-      fileName: "clear-brand.csv",
+      fileName: "preserve-brand.csv",
       buffer: Buffer.from(csv, "utf8"),
       actorId: admin.id,
       categoryId: category.id,
@@ -351,7 +353,9 @@ describe("bulk product import: preview, atomic vs partial execution, duplicate m
 
     await executeProductImport(preview.batchId, admin.id);
     const [updated] = await db.select().from(products).where(eq(products.id, existing.product.id));
-    expect(updated?.brandId).toBeNull();
+    // No brand selected and none in the file: the existing brand is
+    // preserved, never cleared by a re-upload.
+    expect(updated?.brandId).toBe(brand.id);
     expect(updated?.categoryId).toBe(category.id);
 
     await rollbackImportBatch(preview.batchId, admin.id);
@@ -455,7 +459,8 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     expect(preview.validRows).toBe(3);
     expect(preview.errorCount).toBe(1);
     // Brand is optional: an unknown brand name no longer blocks the row —
-    // it imports unassigned with a warning (the $ price still errors).
+    // it is created on import and assigned (with a preview warning; the
+    // $ price still errors).
     expect(preview.rows[2]!.issues).toEqual([]);
     expect(preview.rows[2]!.normalizedData?.brandId).toBeNull();
     expect(preview.warnings.some((w) => w.includes("NoSuchBrandXYZ"))).toBe(true);
@@ -483,7 +488,10 @@ describe("bulk product import: CSV columns mode (taxonomy from file) + naira-onl
     const [variantC] = await db.select().from(productVariants).where(eq(productVariants.sku, skuBadBrand));
     const [productC] = await db.select().from(products).where(eq(products.id, variantC!.productId));
     expect(productC!.categoryId).toBe(colCat!.id);
-    expect(productC!.brandId).toBeNull();
+    // The unknown file brand was created on import and assigned.
+    expect(productC!.brandId).toBeTruthy();
+    const [createdBrand] = await db.select().from(brands).where(eq(brands.id, productC!.brandId!));
+    expect(createdBrand?.name).toBe("NoSuchBrandXYZ");
   });
 
   it("files blank-category rows under Uncategorised in columns mode", async () => {
@@ -1108,5 +1116,71 @@ describe("bulk product import: duplicate name listing & in-place row edits", () 
     expect(completed?.status).toBe("COMPLETED");
     expect(completed?.createdCount).toBe(1);
     expect(completed?.skippedCount).toBe(1);
+  });
+
+  it("creates missing brands from the file Brand column and preserves brand on re-upload", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("filebrand").toUpperCase();
+    const brandName = `Zbrand ${uniq("zb")}`;
+    const productName = `Board ${prefix} Item`;
+
+    const csvWithBrand = (price: number, withBrand: boolean) =>
+      [
+        withBrand ? "name,sku,brand,retailPrice,stock" : "name,sku,retailPrice,stock",
+        withBrand
+          ? `"${productName}",${prefix}-1,${brandName},${price},1`
+          : `"${productName}",${prefix}-1,${price},1`,
+      ].join("\n");
+
+    // First upload in selected-category mode with NO brand selected: the
+    // file's Brand column must still be honoured (created on import).
+    const preview1 = await previewProductImport({
+      fileName: "brand-create.csv",
+      buffer: Buffer.from(csvWithBrand(10000, true), "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+    expect(preview1.rows[0]).toMatchObject({ status: "VALID", action: "CREATE" });
+    expect(preview1.rows[0]!.normalizedData?.brand).toBe(brandName);
+
+    const done1 = await executeProductImport(preview1.batchId, admin.id);
+    expect(done1?.status).toBe("COMPLETED");
+    const [created] = await db.select().from(products).where(eq(products.name, productName));
+    expect(created?.brandId).toBeTruthy();
+    const [createdBrand] = await db.select().from(brands).where(eq(brands.id, created!.brandId!));
+    expect(createdBrand?.name).toBe(brandName);
+
+    // Re-upload with UPDATE: brand from the file is applied (same brand),
+    // and the price change lands on the existing variant.
+    const preview2 = await previewProductImport({
+      fileName: "brand-update.csv",
+      buffer: Buffer.from(csvWithBrand(12000, true), "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "UPDATE",
+      executionMode: "PARTIAL",
+    });
+    expect(preview2.rows[0]).toMatchObject({ status: "VALID", action: "UPDATE" });
+    const done2 = await executeProductImport(preview2.batchId, admin.id);
+    expect(done2?.status).toBe("COMPLETED");
+    const [afterUpdate] = await db.select().from(products).where(eq(products.id, created!.id));
+    expect(afterUpdate?.brandId).toBe(created!.brandId);
+
+    // Re-upload WITHOUT a brand column must not clear the existing brand.
+    const preview3 = await previewProductImport({
+      fileName: "brand-absent.csv",
+      buffer: Buffer.from(csvWithBrand(13000, false), "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "UPDATE",
+      executionMode: "PARTIAL",
+    });
+    const done3 = await executeProductImport(preview3.batchId, admin.id);
+    expect(done3?.status).toBe("COMPLETED");
+    const [afterNoBrand] = await db.select().from(products).where(eq(products.id, created!.id));
+    expect(afterNoBrand?.brandId).toBe(created!.brandId);
   });
 });
