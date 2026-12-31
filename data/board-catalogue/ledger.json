@@ -11923,17 +11923,19 @@
   "category": "Charging Boards",
   "file": "VIVO-Y93S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "identifiedAs": "Vivo Y93s (V1818CA)",
+  "sourceUrls": [
+   "https://garmade.com/en-us/products/charging-port-board-for-vivo-y93s"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Sunsky SP2490 family photo via garmade. Long green board, micro-USB 2.0, jack left. Auto-levelled -36.",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T18:25:10Z",
+  "boardMarking": "CY190305-CTK1906H",
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/vivo_y93s-9467.php"
  },
  {
   "ref": "BRD-0415",
@@ -11951,17 +11953,20 @@
   "category": "Charging Boards",
   "file": "VIVO-Y97-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Vivo Y97 (V1813)",
+  "sourceUrls": [
+   "https://apixmi.com/charging-connector-flex-pcb-board-for-vivo-y97",
+   "https://www.sunsky-online.com/p/SP4896/For-Vivo-Y97-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Black PCB with gold mesh antenna left, micro-USB 2.0 centre, jack right.",
+  "attempts": 4,
+  "updatedAt": "2026-12-31T18:25:38Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "Micro-USB",
+  "portSource": "https://www.gsmarena.com/vivo_y97-9316.php"
  },
  {
   "ref": "BRD-0416",
@@ -11979,17 +11984,19 @@
   "category": "Charging Boards",
   "file": "VIVO-Y9S-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Vivo Y9s (V1945)",
+  "sourceUrls": [
+   "https://egfix.in/products/charging-connector-board-flex-patta-for-vivo-y9s"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "egfix front+rear pair split. Green PCB with big round cutout, USB-C 18W with orange kapton tape.",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T18:25:12Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/vivo_y9s-9984.php"
  },
  {
   "ref": "BRD-0417",
@@ -12007,17 +12014,19 @@
   "category": "Charging Boards",
   "file": "X695-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Infinix Note 10 Pro (X695/X695D/X695C)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA003345208/For-Infinix-Note-10-Pro-Note-10-Pro-NFC-X695-X695D-X695C-Charging-Port-Board.htm"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "BRAND NOTE: Infinix (VO range mis-file). Green PCB, USB-C 33W, jack right, B2B top-left.",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T18:25:12Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/infinix_note_10_pro-10907.php"
  },
  {
   "ref": "BRD-0418",
@@ -12035,17 +12044,19 @@
   "category": "Charging Boards",
   "file": "X697-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
+  "identifiedAs": "Infinix Note 11 Pro (X697)",
+  "sourceUrls": [
+   "https://zeespares.in/products/charging-port-connector-for-infinix-note-11-pro-x697"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "BRAND NOTE: Infinix (VO range mis-file). Green PCB, USB-C 33W top-left, jack bottom, marking V1.0.",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T18:25:13Z",
   "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/infinix_note_11_pro-11157.php"
  },
  {
   "ref": "BRD-0419",
@@ -12063,17 +12074,20 @@
   "category": "Charging Boards",
   "file": "12LITE-5G-BOARD-AVALON.webp",
   "duplicateOf": null,
-  "identifiedAs": "",
-  "sourceUrls": [],
-  "verification": "NOT_RESEARCHED",
-  "generation": "PENDING",
-  "review": "NONE",
-  "notes": "",
-  "attempts": 0,
-  "updatedAt": null,
-  "boardMarking": "",
-  "port": "",
-  "portSource": ""
+  "identifiedAs": "Xiaomi 12 Lite 5G (2203129G)",
+  "sourceUrls": [
+   "https://www.sunsky-online.com/p/EDA006280002/For-Xiaomi-12-Lite-OEM-Charging-Port-Board.htm",
+   "https://cmedistribution.com.my/product/xiaomi-12-lite-5g-aa-charging-board"
+  ],
+  "verification": "VERIFIED",
+  "generation": "GENERATED",
+  "review": "AWAITING",
+  "notes": "Front+rear pair photo split. Black PCB, USB-C 67W. Front marking WCXM12Q-5G, rear CT2309C.",
+  "attempts": 3,
+  "updatedAt": "2026-12-31T18:25:15Z",
+  "boardMarking": "WCXM12Q-5G / CT2309C",
+  "port": "USB-C",
+  "portSource": "https://www.gsmarena.com/xiaomi_12_lite-11472.php"
  },
  {
   "ref": "BRD-0420",
