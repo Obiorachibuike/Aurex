@@ -10,6 +10,7 @@ import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
 import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
+import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
 import { clearCatalogCache } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -19,6 +20,7 @@ import type { OrderStatus } from "@/services/order-shared";
 import { cancelOrder, decideRefund, recordStaffRefund, updateFulfilmentStatus } from "@/services/orders";
 import { reconcilePayments, verifyPayment } from "@/services/payments";
 import { getSetting, updateSetting } from "@/services/settings";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const uuid = z.string().uuid();
 type S = ActionState;
@@ -141,6 +143,45 @@ export async function createBrandQuickAction(name: string, categoryId?: string):
     return { ok: false, error: e instanceof Error ? e.message : "Could not create the brand." };
   }
 }
+/** Drafts a product description from the form's current facts (AI when a
+ *  provider is configured, otherwise a template). Returns text only — the
+ *  admin reviews it in the form and saves the product as usual. */
+export async function generateProductDescriptionAction(input: unknown): Promise<{
+  ok: boolean;
+  description?: string;
+  source?: "ai" | "template";
+  model?: string;
+  error?: string;
+}> {
+  try {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`ai-description:${actor.id}`, 30, 600);
+    const facts = z
+      .object({
+        name: z.string().trim().min(1, "Enter a product name first").max(160),
+        brand: z.string().trim().max(80).optional().nullable(),
+        subBrand: z.string().trim().max(80).optional().nullable(),
+        category: z.string().trim().max(80).optional().nullable(),
+        qualityGrade: z.string().trim().max(80).optional().nullable(),
+        warrantyMonths: z.number().int().min(0).max(120).optional().nullable(),
+        warrantyInfo: z.string().trim().max(500).optional().nullable(),
+        universal: z.boolean().optional(),
+        compatibleDevices: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+        variantNames: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+        specs: z
+          .array(z.object({ key: z.string().trim().min(1).max(60), value: z.string().trim().min(1).max(200) }))
+          .max(30)
+          .optional(),
+        currentDescription: z.string().trim().max(8000).optional().nullable(),
+      })
+      .parse(input);
+    const result = await generateProductDescription(facts);
+    return { ok: true, description: result.description, source: result.source, model: result.model };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not write the description." };
+  }
+}
+
 export async function deleteBrandAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("products.manage");

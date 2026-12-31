@@ -7,7 +7,9 @@ import { getRequestReferenceId, isSameOrigin, jsonError } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { listTaxonomy } from "@/services/admin-catalog";
 import {
+  applyDuplicateRowUpdates,
   executeProductImport,
+  getDuplicateReview,
   getImportBatch,
   getImportBatchForReview,
   listImportBatches,
@@ -83,7 +85,12 @@ export async function GET(req: Request) {
     const batchId = url.searchParams.get("batchId");
     if (batchId) {
       const id = z.string().uuid().parse(batchId);
-      const batch = url.searchParams.get("review") === "1" ? await getImportBatchForReview(id) : await getImportBatch(id);
+      const batch =
+        url.searchParams.get("duplicates") === "1"
+          ? await getDuplicateReview(id)
+          : url.searchParams.get("review") === "1"
+            ? await getImportBatchForReview(id)
+            : await getImportBatch(id);
       return NextResponse.json({ success: true, referenceId, batch }, { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } });
     }
     const batches = await listImportBatches(30);
@@ -184,6 +191,11 @@ export async function POST(req: Request) {
     await enforceRateLimit(`import-execute:${actor.id}`, 180, 600);
     const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string; rowNumber?: number; rowNumbers?: number[]; updates?: unknown };
     const batchId = z.string().uuid().parse(body.batchId);
+    if (body.action === "applyDuplicateUpdates") {
+      const rowNumbers = z.array(z.number().int().positive()).min(1).max(10_000).parse(body.rowNumbers ?? []);
+      const result = await applyDuplicateRowUpdates({ batchId, rowNumbers, actorId: actor.id });
+      return NextResponse.json({ success: true, referenceId, ...result }, { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } });
+    }
     if (body.action === "skipRows") {
       const rowNumbers = z.array(z.number().int().positive()).min(1).max(10_000).parse(body.rowNumbers ?? []);
       const result = await skipImportPreviewRows({ batchId, rowNumbers, actorId: actor.id });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import { subBrands,
@@ -1465,6 +1465,435 @@ export async function skipImportPreviewRows(opts: { batchId: string; rowNumbers:
     plannedSkips,
     errorCount,
   };
+}
+
+export type DuplicateFieldChange = {
+  field: string;
+  label: string;
+  databaseValue: string;
+  fileValue: string;
+};
+
+export type DuplicateReviewRow = {
+  rowNumber: number;
+  sku: string | null;
+  productName: string | null;
+  status: string;
+  action: string;
+  issues: ImportIssue[];
+  matchedBy: "sku" | "name" | null;
+  existingProduct: { id: string; name: string; sku: string | null } | null;
+  differences: DuplicateFieldChange[];
+};
+
+export type DuplicateReview = {
+  batch: {
+    id: string;
+    fileName: string;
+    status: string;
+    duplicateMode: string;
+    executionMode: string;
+    totalRows: number;
+    errorCount: number;
+    createdAt: string;
+  };
+  rows: DuplicateReviewRow[];
+  summary: {
+    duplicates: number;
+    changed: number;
+    unchanged: number;
+    unmatched: number;
+  };
+};
+
+const DUPLICATE_ISSUE_CODES = new Set([
+  "IMPORT_DUPLICATE_PRODUCT_NAME",
+  "PRODUCT_NAME_DUPLICATE",
+  "IMPORT_SKU_CONFLICT",
+  "IMPORT_BARCODE_CONFLICT",
+]);
+
+const duplicateScopeKey = (categoryId: string, brandId: string | null, subBrandId: string | null, name: string) =>
+  `${categoryId}|${brandId ?? "none"}|${subBrandId ?? "none"}|${normalizeProductName(name)}`;
+
+const formatMinorMoney = (minor: number | null | undefined): string =>
+  minor === null || minor === undefined ? "—" : `₦${(minor / 100).toLocaleString("en-NG")}`;
+
+/** Re-reads file prices from a row's rawData via the batch column mapping.
+ *  Preview stamps the EXISTING variant's prices onto SKIP-mode matched
+ *  rows, so the file values only survive in rawData — the duplicate
+ *  review/apply paths need the file's own numbers. Minor-suffixed
+ *  headers are kobo, everything else is naira major units (mirrors the
+ *  preview's parseMappedPrice). */
+function filePriceOverrides(
+  batch: { columnMapping?: unknown },
+  rawDataUnknown: unknown,
+): Partial<NormalizedImportRow> {
+  const mapping = (batch.columnMapping ?? {}) as Record<string, string>;
+  const rawData = (rawDataUnknown ?? {}) as Record<string, string>;
+  const parse = (field: "retailPrice" | "compareAtPrice" | "wholesalePrice"): number | undefined => {
+    const header = mapping[field] ?? "";
+    const raw = header ? rawData[header] : undefined;
+    if (!raw?.trim()) return undefined;
+    const isMinor = /minor$/i.test(header.replace(/[^a-z0-9]/gi, ""));
+    const value = isMinor ? parseMinorMoney(raw) : parseNairaMoney(raw);
+    return value !== null && value > 0 ? value : undefined;
+  };
+  const out: Partial<NormalizedImportRow> = {};
+  const retail = parse("retailPrice");
+  if (retail !== undefined) {
+    out.retailPrice = retail;
+    out.priceMissing = false;
+  }
+  const compareAt = parse("compareAtPrice");
+  if (compareAt !== undefined) out.compareAtPrice = compareAt;
+  const wholesale = parse("wholesalePrice");
+  if (wholesale !== undefined) out.wholesalePrice = wholesale;
+  // Stock follows the same SKIP-mode stamping (stockProvided=true but
+  // stock=0), so re-read the file's number too.
+  const stockHeader = mapping["stock"] ?? "";
+  const rawStock = stockHeader ? rawData[stockHeader] : undefined;
+  if (rawStock !== undefined && String(rawStock).trim() !== "") {
+    const n = Number(String(rawStock).replace(/,/g, ""));
+    if (Number.isInteger(n) && n >= 0 && n <= 1_000_000) {
+      out.stock = n;
+      out.stockProvided = true;
+    }
+  }
+  return out;
+}
+
+/**
+ * Loops every not-yet-executed row of a batch and checks it against the
+ * LIVE catalog: matches by SKU first, then by scoped product name, and
+ * diffs the file values against the database values. This catches both
+ * rows preview flagged as duplicates and rows that only became
+ * duplicates (or changed) after the preview was taken.
+ */
+export async function getDuplicateReview(batchId: string): Promise<DuplicateReview | null> {
+  const full = await getImportBatchForReview(batchId);
+  if (!full) return null;
+  const batch = full;
+  const candidates = batch.rows.filter(
+    (r) =>
+      !r.productId &&
+      !r.variantId &&
+      (r.status === "VALID" || r.status === "ERROR") &&
+      !(r.issues ?? []).some((i) => i.code === "IMPORT_ROW_SKIPPED_BY_USER"),
+  );
+  const dataOf = (r: (typeof candidates)[number]) => r.normalizedData as unknown as NormalizedImportRow | null;
+
+  const skuValues = [
+    ...new Set(
+      candidates
+        .map((r) => dataOf(r)?.sku || r.sku || "")
+        .filter(Boolean)
+        .map((s) => s.toUpperCase()),
+    ),
+  ];
+  const nameValues = [...new Set(candidates.map((r) => dataOf(r)?.name || r.productName || "").filter(Boolean))];
+
+  const [variantRows, scopedProductRows, categoryRows, brandRows, subBrandRows] = await Promise.all([
+    skuValues.length
+      ? db
+          .select({ variant: productVariants, product: products })
+          .from(productVariants)
+          .innerJoin(products, eq(products.id, productVariants.productId))
+          .where(
+            and(
+              inArray(sql`upper(${productVariants.sku})`, skuValues),
+              isNull(productVariants.deletedAt),
+              isNull(products.deletedAt),
+            ),
+          )
+      : Promise.resolve([] as { variant: typeof productVariants.$inferSelect; product: typeof products.$inferSelect }[]),
+    nameValues.length
+      ? db
+          .select()
+          .from(products)
+          .where(
+            and(
+              inArray(
+                sql`lower(${products.name})`,
+                nameValues.map((n) => n.toLowerCase()),
+              ),
+              isNull(products.deletedAt),
+            ),
+          )
+      : Promise.resolve([] as (typeof products.$inferSelect)[]),
+    db.select({ id: categories.id, name: categories.name }).from(categories),
+    db.select({ id: brands.id, name: brands.name }).from(brands),
+    db.select({ id: subBrands.id, name: subBrands.name }).from(subBrands),
+  ]);
+
+  const variantBySku = new Map<string, (typeof variantRows)[number]>();
+  for (const vr of variantRows) {
+    const key = vr.variant.sku.toUpperCase();
+    if (!variantBySku.has(key)) variantBySku.set(key, vr);
+  }
+  const productByScope = new Map<string, typeof products.$inferSelect>();
+  for (const p of scopedProductRows) {
+    const key = duplicateScopeKey(p.categoryId, p.brandId, p.subBrandId, p.name);
+    if (!productByScope.has(key)) productByScope.set(key, p);
+  }
+  const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
+  const brandNameById = new Map(brandRows.map((b) => [b.id, b.name]));
+  const subBrandNameById = new Map(subBrandRows.map((s) => [s.id, s.name]));
+
+  // First pass: resolve a live match (SKU, else scoped name) per row.
+  type Matched = {
+    row: (typeof candidates)[number];
+    matchedBy: "sku" | "name" | null;
+    product: typeof products.$inferSelect | null;
+    variant: typeof productVariants.$inferSelect | null;
+  };
+  const matched: Matched[] = [];
+  const nameMatchedProductIds = new Set<string>();
+  for (const row of candidates) {
+    const data = dataOf(row);
+    const sku = data?.sku || row.sku || null;
+    const bySku = sku ? variantBySku.get(sku.toUpperCase()) : undefined;
+    if (bySku) {
+      matched.push({ row, matchedBy: "sku", product: bySku.product, variant: bySku.variant });
+      continue;
+    }
+    const effectiveCategoryId = data?.categoryId || batch.categoryId || "";
+    const effectiveBrandId = data?.brandId ?? batch.brandId ?? null;
+    const effectiveSubBrandId = data?.subBrandId ?? batch.subBrandId ?? null;
+    const name = data?.name || row.productName || "";
+    const byName = effectiveCategoryId && name ? productByScope.get(duplicateScopeKey(effectiveCategoryId, effectiveBrandId, effectiveSubBrandId, name)) : undefined;
+    if (byName) {
+      nameMatchedProductIds.add(byName.id);
+      matched.push({ row, matchedBy: "name", product: byName, variant: null });
+    } else {
+      matched.push({ row, matchedBy: null, product: null, variant: null });
+    }
+  }
+
+  // Variants for name-matched products (default variant wins, else first).
+  const variantByProductId = new Map<string, typeof productVariants.$inferSelect>();
+  if (nameMatchedProductIds.size > 0) {
+    const nameVariants = await db
+      .select()
+      .from(productVariants)
+      .where(and(inArray(productVariants.productId, [...nameMatchedProductIds]), isNull(productVariants.deletedAt)))
+      .orderBy(asc(productVariants.createdAt));
+    for (const v of nameVariants) {
+      const current = variantByProductId.get(v.productId);
+      if (!current || (v.isDefault && !current.isDefault)) variantByProductId.set(v.productId, v);
+    }
+  }
+  const variantIds = [
+    ...new Set(matched.map((m) => m.variant?.id).filter((id): id is string => Boolean(id))),
+  ];
+  const inventoryRows = variantIds.length
+    ? await db.select({ variantId: inventory.variantId, onHand: inventory.onHand }).from(inventory).where(inArray(inventory.variantId, variantIds))
+    : [];
+  const onHandByVariantId = new Map(inventoryRows.map((i) => [i.variantId, i.onHand]));
+
+  const reviewRows: DuplicateReviewRow[] = [];
+  for (const m of matched) {
+    const { row, matchedBy } = m;
+    const storedData = dataOf(row);
+    const data = storedData ? { ...storedData, ...filePriceOverrides(batch, row.rawData) } : storedData;
+    const product = m.product;
+    const variant = m.variant ?? (product ? variantByProductId.get(product.id) ?? null : null);
+    const hasDuplicateIssue = (row.issues ?? []).some((i) => DUPLICATE_ISSUE_CODES.has(i.code));
+    if (!product && !hasDuplicateIssue) continue;
+
+    const differences: DuplicateFieldChange[] = [];
+    if (product && variant && data) {
+      const push = (field: string, label: string, databaseValue: string, fileValue: string) => {
+        if (databaseValue !== fileValue) differences.push({ field, label, databaseValue, fileValue });
+      };
+      const effectiveCategoryId = data.categoryId || batch.categoryId || "";
+      const fileCategoryName = effectiveCategoryId ? categoryNameById.get(effectiveCategoryId) ?? "Uncategorised" : "Uncategorised";
+      push("name", "Product name", product.name, data.name);
+      push("category", "Category", categoryNameById.get(product.categoryId) ?? "—", fileCategoryName);
+      const fileBrandName = data.brand ?? brandNameById.get(data.brandId ?? batch.brandId ?? "") ?? null;
+      if (fileBrandName) push("brand", "Brand", product.brandId ? brandNameById.get(product.brandId) ?? "—" : "—", fileBrandName);
+      const fileSubBrandName = data.subBrand ?? subBrandNameById.get(data.subBrandId ?? batch.subBrandId ?? "") ?? null;
+      if (fileSubBrandName) push("subBrand", "Sub-brand", product.subBrandId ? subBrandNameById.get(product.subBrandId) ?? "—" : "—", fileSubBrandName);
+      if (!data.priceMissing) {
+        push("retailPrice", "Retail price", formatMinorMoney(variant.retailPrice), formatMinorMoney(data.retailPrice));
+        if (data.compareAtPrice !== null && data.compareAtPrice !== undefined) {
+          push("compareAtPrice", "Compare-at price", formatMinorMoney(variant.compareAtPrice), formatMinorMoney(data.compareAtPrice));
+        }
+        if (data.wholesalePrice !== null && data.wholesalePrice !== undefined) {
+          push("wholesalePrice", "Wholesale price", formatMinorMoney(variant.wholesalePrice), formatMinorMoney(data.wholesalePrice));
+        }
+        push("status", "Status", product.status, data.status);
+      }
+      if (data.barcode) push("barcode", "Barcode", variant.barcode ?? "—", data.barcode);
+      if (data.variantName && data.variantName !== variant.name) {
+        push("variantName", "Variant name", variant.name ?? "—", data.variantName);
+      }
+      if (data.stockProvided) {
+        push("stock", "Stock on hand", `${onHandByVariantId.get(variant.id) ?? 0}`, `${data.stock}`);
+      }
+      if (data.description && data.description !== product.description) {
+        push("description", "Description", (product.description ?? "").slice(0, 120) || "—", data.description.slice(0, 120));
+      }
+      if (data.qualityGrade && data.qualityGrade !== product.qualityGrade) {
+        push("qualityGrade", "Quality grade", product.qualityGrade ?? "—", data.qualityGrade);
+      }
+      push("warrantyMonths", "Warranty", `${product.warrantyMonths} months`, `${data.warrantyMonths} months`);
+    }
+
+    reviewRows.push({
+      rowNumber: row.rowNumber,
+      sku: data?.sku || row.sku || null,
+      productName: data?.name || row.productName || null,
+      status: row.status,
+      action: row.action,
+      issues: row.issues ?? [],
+      matchedBy,
+      existingProduct: product ? { id: product.id, name: product.name, sku: variant?.sku ?? null } : null,
+      differences,
+    });
+  }
+
+  return {
+    batch: {
+      id: batch.id,
+      fileName: batch.fileName,
+      status: batch.status,
+      duplicateMode: batch.duplicateMode,
+      executionMode: batch.executionMode,
+      totalRows: batch.totalRows,
+      errorCount: batch.errorCount,
+      createdAt: batch.createdAt.toISOString(),
+    },
+    rows: reviewRows,
+    summary: {
+      duplicates: reviewRows.length,
+      changed: reviewRows.filter((r) => r.differences.length > 0).length,
+      unchanged: reviewRows.filter((r) => r.existingProduct && r.differences.length === 0).length,
+      unmatched: reviewRows.filter((r) => !r.existingProduct).length,
+    },
+  };
+}
+
+/**
+ * Applies selected duplicate rows to their existing products using the
+ * file values (price/stock/brand/etc. from the row's validated payload),
+ * marking each row UPDATED with a rollback snapshot. Rows that cannot be
+ * applied (no live match, missing price, other validation errors) are
+ * reported back individually instead of aborting the batch.
+ */
+export async function applyDuplicateRowUpdates(opts: { batchId: string; rowNumbers: number[]; actorId: string }) {
+  const { batchId, actorId } = opts;
+  const [batch] = await db.select().from(productImportBatches).where(eq(productImportBatches.id, batchId));
+  if (!batch) throw new NotFoundError("Import preview batch not found.", "IMPORT_BATCH_NOT_FOUND");
+  if (batch.status === "COMPLETED" || batch.status === "ROLLED_BACK" || batch.status === "PROCESSING") {
+    throw new AppError("Duplicate updates can only be applied before execution. Wait for a running import to finish or pause between chunks.", "IMPORT_ROW_NOT_EDITABLE", 409);
+  }
+  const wanted = new Set(opts.rowNumbers);
+  const allRows = await db.select().from(productImportRows).where(eq(productImportRows.batchId, batchId));
+  const targets = allRows.filter(
+    (r) =>
+      wanted.has(r.rowNumber) &&
+      !r.productId &&
+      !r.variantId &&
+      (r.status === "VALID" || r.status === "ERROR") &&
+      !(r.issues ?? []).some((i) => i.code === "IMPORT_ROW_SKIPPED_BY_USER"),
+  );
+
+  const updatedRows: { rowNumber: number; status: string }[] = [];
+  const failedRows: { rowNumber: number; error: string }[] = [];
+
+  for (const row of targets) {
+    try {
+      const storedData = row.normalizedData as unknown as NormalizedImportRow | null;
+      const data = storedData ? { ...storedData, ...filePriceOverrides(batch, row.rawData) } : null;
+      if (!data) throw new AppError(`Row ${row.rowNumber} has no validated payload.`, "IMPORT_ROW_INVALID", 400);
+      if (data.priceMissing) {
+        throw new AppError(`Row ${row.rowNumber} has no price in the file — add a price before updating from it.`, "IMPORT_ROW_PRICE_MISSING", 400);
+      }
+      const otherIssues = (row.issues ?? []).filter((i) => !DUPLICATE_ISSUE_CODES.has(i.code));
+      const hasBlockingIssue = otherIssues.some((i) => (i as { severity?: string }).severity !== "warning");
+      if (hasBlockingIssue) {
+        throw new AppError(
+          `Row ${row.rowNumber} still has errors (${otherIssues.map((i) => i.code).join(", ")}) — fix it in the import editor first.`,
+          "IMPORT_ROW_HAS_ERRORS",
+          400,
+        );
+      }
+      const outcome = await db.transaction(async (tx) => {
+        // Resolve the live target: by SKU first, then scoped name.
+        let targetSku: string | null = null;
+        if (data.sku && !data.skuAutoGenerated) {
+          const [bySku] = await tx
+            .select({ sku: productVariants.sku })
+            .from(productVariants)
+            .where(and(eq(productVariants.sku, data.sku), isNull(productVariants.deletedAt)))
+            .limit(1);
+          if (bySku) targetSku = bySku.sku;
+        }
+        if (!targetSku) {
+          const effectiveCategoryId = data.categoryId || batch.categoryId || "";
+          const effectiveBrandId = data.brandId ?? batch.brandId ?? null;
+          const effectiveSubBrandId = data.subBrandId ?? batch.subBrandId ?? null;
+          const [scopedProduct] = effectiveCategoryId
+            ? await tx
+                .select({ id: products.id })
+                .from(products)
+                .where(
+                  and(
+                    eq(products.categoryId, effectiveCategoryId),
+                    effectiveBrandId ? eq(products.brandId, effectiveBrandId) : isNull(products.brandId),
+                    effectiveSubBrandId ? eq(products.subBrandId, effectiveSubBrandId) : isNull(products.subBrandId),
+                    sql`lower(${products.name}) = ${data.name.toLowerCase()}`,
+                    isNull(products.deletedAt),
+                  ),
+                )
+                .limit(1)
+            : [];
+          if (scopedProduct) {
+            const [variant] = await tx
+              .select({ sku: productVariants.sku, isDefault: productVariants.isDefault })
+              .from(productVariants)
+              .where(and(eq(productVariants.productId, scopedProduct.id), isNull(productVariants.deletedAt)))
+              .orderBy(desc(productVariants.isDefault), asc(productVariants.createdAt))
+              .limit(1);
+            if (variant) targetSku = variant.sku;
+          }
+        }
+        if (!targetSku) {
+          throw new AppError(`Row ${row.rowNumber} no longer matches any existing product.`, "IMPORT_DUPLICATE_NOT_FOUND", 409);
+        }
+        await tx.update(productImportRows).set({ issues: [] }).where(eq(productImportRows.id, row.id));
+        return applyImportRowTx(
+          tx,
+          { ...row, action: "UPDATE", status: "VALID", issues: [], normalizedData: { ...data, sku: targetSku, skuAutoGenerated: false } } as typeof row,
+          batch,
+          actorId,
+          new Map<string, string>(),
+        );
+      });
+      updatedRows.push({ rowNumber: row.rowNumber, status: outcome.status });
+    } catch (e) {
+      failedRows.push({ rowNumber: row.rowNumber, error: e instanceof Error ? e.message : "Could not update this row." });
+    }
+  }
+
+  // Recompute batch counts from persisted row statuses (same formula as skip).
+  const refreshed = await db.select({ status: productImportRows.status, action: productImportRows.action }).from(productImportRows).where(eq(productImportRows.batchId, batchId));
+  const started = refreshed.some((r) => ["CREATED", "UPDATED", "SKIPPED", "ROLLED_BACK"].includes(r.status));
+  const planned = (action: string) => refreshed.filter((r) => r.status === "VALID" && r.action === action).length;
+  await db
+    .update(productImportBatches)
+    .set({
+      totalRows: refreshed.length,
+      validRows: refreshed.filter((r) => r.status === "VALID").length,
+      createdCount: started ? refreshed.filter((r) => r.status === "CREATED").length : planned("CREATE"),
+      updatedCount: started ? refreshed.filter((r) => r.status === "UPDATED").length : planned("UPDATE"),
+      skippedCount: started ? refreshed.filter((r) => r.status === "SKIPPED").length : planned("SKIP"),
+      errorCount: refreshed.filter((r) => r.status === "ERROR").length,
+    })
+    .where(eq(productImportBatches.id, batchId));
+
+  return { updatedRows, updatedCount: updatedRows.length, failedRows };
 }
 
 async function uniqueProductSlugTx(tx: DbOrTx, name: string): Promise<string> {
