@@ -393,7 +393,7 @@ BRD-0391,AVL-BRD-S-X6852-5G,X6852 5G board,S,5G,,2200,306,Charging Boards,Infini
 BRD-0392,AVL-BRD-S-X687,X687 board,S,,,500,309,Charging Boards,Infinix Zero 8 (X687),INFINIX ZERO 8,X687 • USB-C • CHARGING BOARD,https://www.gsmarena.com/infinix_zero_8-10401.php,/products/boards/X687-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.flipkart.com/infinix-zero-8-x687-charging-port-board,"BRAND CORRECTION: Infinix, not Samsung range. Front+rear pair split from two-board photo (--3). Green PCB, USB-C, 3.5mm jack."
 BRD-0393,AVL-BRD-VO-BG6M,BG6M board,VO,,,1100,397,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0394,AVL-BRD-VO-RMI-NOTE11S,RMI NOTE11S board,VO,,,850,128,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0395,AVL-BRD-VO-RMI-NOTE12-4G,RMI NOTE12 4G board,VO,4G,,750,129,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0395,AVL-BRD-VO-RMI-NOTE12-4G,RMI NOTE12 4G board,VO,4G,,750,129,Charging Boards,Xiaomi Redmi Note 12 4G,XIAOMI REDMI NOTE 12 4G,USB-C • CHARGING BOARD,https://www.gsmarena.com/xiaomi_redmi_note_12_4g-12188.php,/products/boards/RMI-NOTE12-4G-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.sunsky-online.com/p/EDA005153906/For-Xiaomi-Redmi-Note-12-4G-Original-Charging-Port-Board.htm ; https://phonexperts.ng/product/for-xiaomi-redmi-note-12-4g-original-charging-port-board,"Sunsky EDA005153906 original board. Black PCB, USB-C 33W, marking 980192_13."
 BRD-0396,AVL-BRD-VO-SPK20P-5G,SPK20P-5G board,VO,5G,,1500,402,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0397,AVL-BRD-VO-SPK40P-PLUS,SPK40P+ board,VO,,,1100,401,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0398,AVL-BRD-VO-SPK50-4G,SPK50-4G board,VO,4G,,1300,400,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
@@ -404,14 +404,14 @@ BRD-0402,AVL-BRD-VO-VIVO-IQ-Z9Q-5G,VIVO IQ Z9Q-5G board,VO,5G,,700,353,Charging 
 BRD-0403,AVL-BRD-VO-VIVO-IQ-Z9X-5G,VIVO IQ Z9X-5G board,VO,5G,,700,352,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0404,AVL-BRD-VO-VIVO-Y02-E,VIVO Y02-E board,VO,,,500,131,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0405,AVL-BRD-VO-VIVO-Y03,VIVO Y03 board,VO,,,700,132,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0406,AVL-BRD-VO-VIVO-Y15,VIVO Y15 board,VO,,,650,416,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0407,AVL-BRD-VO-VIVO-Y20,VIVO Y20 board,VO,,,600,134,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0406,AVL-BRD-VO-VIVO-Y15,VIVO Y15 board,VO,,,650,416,Charging Boards,Vivo Y15 (2019),VIVO Y15,2019 • MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/vivo_y15-9719.php,/products/boards/VIVO-Y15-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.vivoservicecenterinchennai.co.in/product/vivo-y15-charging-port-pcb-board-flex-replacement-price-in-chennai-india/,"Green PCB, micro-USB 2.0 OTG, 3.5mm jack right. Straightened -3."
+BRD-0407,AVL-BRD-VO-VIVO-Y20,VIVO Y20 board,VO,,,600,134,Charging Boards,Vivo Y20 / Y20i / Y20s,VIVO Y20 / Y20I / Y20S,DJ-DZX-VY20-23-2U • MICRO-USB • CHARGING BOARD,https://www.gsmarena.com/compare.php3?idPhone1=9719&idPhone2=10394,/products/boards/VIVO-Y20-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.lcdkart.com/vivo/vivo-y20-charging-connector-pcb.html,"lcdkart front+rear pair photo. Green PCB, micro-USB 2.0, jack left. Silkscreen DJ-DZX-VY20-23-2U confirms model."
 BRD-0408,AVL-BRD-VO-VIVO-Y29-4G,VIVO Y29-4G board,VO,4G,,700,355,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0409,AVL-BRD-VO-VIVO-Y29-5G,VIVO Y29-5G board,VO,5G,,750,354,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0410,AVL-BRD-VO-VIVO-Y3,VIVO Y3 board,VO,,,600,133,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0411,AVL-BRD-VO-VIVO-Y300I-5G,VIVO Y300I-5G board,VO,5G,,650,356,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0412,AVL-BRD-VO-VIVO-Y33S,VIVO Y33S board,VO,,,1300,135,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
-BRD-0413,AVL-BRD-VO-VIVO-Y93,VIVO Y93 board,VO,,,550,130,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
+BRD-0412,AVL-BRD-VO-VIVO-Y33S,VIVO Y33S board,VO,,,1300,135,Charging Boards,Vivo Y33s 4G (V2109),VIVO Y33S 4G,V2109 • USB-C • CHARGING BOARD,https://www.gsmarena.com/vivo_y33s-11067.php,/products/boards/VIVO-Y33S-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.amazon.in/Shockware%C2%AE-Charging-Port-Board-Vivo/dp/B0DHG9DB3K,"Amazon Shockware Y33s 4G board. Black PCB, USB-C 18W, jack centre-right, marking -00625."
+BRD-0413,AVL-BRD-VO-VIVO-Y93,VIVO Y93 board,VO,,,550,130,Charging Boards,Vivo Y93 (V1818),VIVO Y93,V1818 • MICRO-USB • CHARGING BOARD,https://m.gsmarena.com/vivo_y93_(mediatek)-9496.php,/products/boards/VIVO-Y93-BOARD-AVALON.webp,GENERATED,VERIFIED,GENERATED,AWAITING,https://www.sunsky-online.com/p/SP4020/For-Vivo-Y93-Charging-Port-Board.htm,"Sunsky SP4020. Long green board, micro-USB 2.0, jack left, gold mesh antenna right. Auto-levelled +39."
 BRD-0414,AVL-BRD-VO-VIVO-Y93S,VIVO Y93S board,VO,,,650,414,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0415,AVL-BRD-VO-VIVO-Y97,VIVO Y97 board,VO,,,650,415,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
 BRD-0416,AVL-BRD-VO-VIVO-Y9S,VIVO Y9S board,VO,,,600,365,Charging Boards,,,,,,PENDING,NOT_RESEARCHED,PENDING,NONE,,
