@@ -163,6 +163,8 @@ export function ImportWorkspace({
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [rowFilter, setRowFilter] = useState<"ALL" | "ERROR" | "CREATE" | "UPDATE" | "SKIP" | "EXISTS" | "DUPLICATES">("ALL");
   const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | "row-edit" | null>(null);
+  const [busyBatchId, setBusyBatchId] = useState<string | null>(null);
+  const [previewFromHistory, setPreviewFromHistory] = useState(false);
   const [editingRow, setEditingRow] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<{ name: string; sku: string; categoryId: string; brandId: string; subBrandId: string; skip: boolean } | null>(null);
   const [error, setError] = useState<StructuredUiError | null>(null);
@@ -215,6 +217,7 @@ export function ImportWorkspace({
         return;
       }
       const p = data.preview as PreviewResult;
+      setPreviewFromHistory(false);
       setPreview(p);
       setMappingOverrides(p.columnMapping);
       setRowFilter(p.errorCount > 0 ? "ERROR" : "ALL");
@@ -302,6 +305,7 @@ export function ImportWorkspace({
       if (!batch) return;
       summarizeCompletedBatch(batch);
       setPreview(null);
+      setPreviewFromHistory(false);
       setSelectedFile(null);
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
@@ -313,23 +317,28 @@ export function ImportWorkspace({
   }
 
   async function resumeBatch(batchId: string) {
+    // Reload the batch into the preview editor first (so it is visible and
+    // items can be skipped/edited), then continue the import from there.
+    const loaded = await loadBatchIntoPreview(batchId);
+    if (!loaded) return;
     setBusy("execute");
-    setError(null);
     try {
       const batch = await executeBatchToCompletion(batchId);
       if (!batch) {
+        toast.error("Import could not finish. The batch is loaded in the editor above — fix or skip items, then press Resume import.");
         router.refresh();
         return;
       }
       summarizeCompletedBatch(batch);
-      if (preview?.batchId === batchId) {
-        setPreview(null);
-        setSelectedFile(null);
-        if (fileRef.current) fileRef.current.value = "";
-      }
+      setPreview(null);
+      setPreviewFromHistory(false);
+      setSelectedFile(null);
+      if (fileRef.current) fileRef.current.value = "";
       router.refresh();
     } catch {
-      setError({ message: "Network error during import execution. Check Import History below before retrying." });
+      const message = "Network error during import execution. Check Import History below before retrying.";
+      setError({ message });
+      toast.error(message);
     } finally {
       setBusy(null);
     }
@@ -385,8 +394,9 @@ export function ImportWorkspace({
     }
   }
 
-  async function reviewBatch(batchId: string) {
+  async function loadBatchIntoPreview(batchId: string): Promise<boolean> {
     setBusy("preview");
+    setBusyBatchId(batchId);
     setError(null);
     try {
       const res = await fetch(`/api/admin/imports?batchId=${batchId}&review=1`);
@@ -406,8 +416,10 @@ export function ImportWorkspace({
         };
       };
       if (!res.ok || !data.batch) {
-        setError(extractApiError(data, "Could not load this import batch for review."));
-        return;
+        const structured = extractApiError(data, "Could not load this import batch for review.");
+        setError(structured);
+        toast.error(structured.message);
+        return false;
       }
       const b = data.batch;
       const rows: PreviewRow[] = (b.rows ?? []).map((r) => ({ ...r, existingMatch: null }));
@@ -435,6 +447,7 @@ export function ImportWorkspace({
         warnings: [],
         rows,
       });
+      setPreviewFromHistory(true);
       setRowFilter("ALL");
       setEditingRow(null);
       setEditDraft(null);
@@ -442,11 +455,20 @@ export function ImportWorkspace({
       setTimeout(() => {
         document.querySelector('[data-testid="import-preview-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 50);
+      return true;
     } catch {
-      setError({ message: "Network error while loading the batch for review." });
+      const message = "Network error while loading the batch for review.";
+      setError({ message });
+      toast.error(message);
+      return false;
     } finally {
       setBusy(null);
+      setBusyBatchId(null);
     }
+  }
+
+  async function reviewBatch(batchId: string) {
+    await loadBatchIntoPreview(batchId);
   }
 
   async function runRollback(batchId: string, fileName: string) {
@@ -941,7 +963,7 @@ export function ImportWorkspace({
                 {busy === "execute" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
                 {busy === "execute"
                   ? "Importing products…"
-                  : `Confirm & Import (${preview.plannedCreates + preview.plannedUpdates} item${preview.plannedCreates + preview.plannedUpdates === 1 ? "" : "s"})`}
+                  : `${previewFromHistory ? "Resume import" : "Confirm & Import"} (${preview.plannedCreates + preview.plannedUpdates} item${preview.plannedCreates + preview.plannedUpdates === 1 ? "" : "s"})`}
               </button>
             </div>
           </div>
@@ -1310,7 +1332,13 @@ export function ImportWorkspace({
                           onClick={() => void reviewBatch(b.id)}
                           className="btn btn-outline btn-sm"
                         >
-                          Review
+                          {busyBatchId === b.id && busy === "preview" ? (
+                            <>
+                              <Loader2 className="size-3.5 animate-spin" aria-hidden /> Loading…
+                            </>
+                          ) : (
+                            "Review"
+                          )}
                         </button>
                         <button
                           type="button"
@@ -1318,7 +1346,15 @@ export function ImportWorkspace({
                           onClick={() => void resumeBatch(b.id)}
                           className="btn btn-outline btn-sm"
                         >
-                          <Play className="size-3.5" aria-hidden /> Resume
+                          {busyBatchId === b.id && busy === "preview" ? (
+                            <>
+                              <Loader2 className="size-3.5 animate-spin" aria-hidden /> Loading…
+                            </>
+                          ) : (
+                            <>
+                              <Play className="size-3.5" aria-hidden /> Resume
+                            </>
+                          )}
                         </button>
                       </>
                     ) : null}
