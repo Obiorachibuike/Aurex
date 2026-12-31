@@ -165,6 +165,7 @@ export function ImportWorkspace({
   const [busy, setBusy] = useState<"preview" | "execute" | "rollback" | "row-edit" | null>(null);
   const [busyBatchId, setBusyBatchId] = useState<string | null>(null);
   const [previewFromHistory, setPreviewFromHistory] = useState(false);
+  const [executeStatus, setExecuteStatus] = useState<string | null>(null);
   const [editingRow, setEditingRow] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<{ name: string; sku: string; categoryId: string; brandId: string; subBrandId: string; skip: boolean } | null>(null);
   const [error, setError] = useState<StructuredUiError | null>(null);
@@ -273,11 +274,30 @@ export function ImportWorkspace({
           await new Promise((resolve) => setTimeout(resolve, 3000));
           continue;
         }
+        if (res.status === 429) {
+          // Execute calls are rate-limited; back off and keep polling
+          // rather than failing a long import midway.
+          await new Promise((resolve) => setTimeout(resolve, 10000));
+          continue;
+        }
+        if (!data?.error) {
+          // No structured error body (platform timeout at maxDuration,
+          // 502/504 HTML, dropped chunk): the chunk may still be
+          // running server-side or its claim is about to go stale.
+          // Keep polling instead of failing with a generic message.
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          continue;
+        }
         setError(extractApiError(data, "Import execution failed."));
         return null;
       }
       if (data.batch.status === "COMPLETED") return data.batch;
-      if (data.batch.status === "PREVIEW" || data.batch.status === "PROCESSING") continue;
+      if (data.batch.status === "PREVIEW" || data.batch.status === "PROCESSING") {
+        setExecuteStatus(
+          `Imported so far: ${data.batch.createdCount} created, ${data.batch.updatedCount} updated, ${data.batch.skippedCount} skipped — continuing…`,
+        );
+        continue;
+      }
       setError({ message: `Import stopped with status ${data.batch.status}. Check Import History to resume or roll back.` });
       return null;
     }
@@ -313,6 +333,7 @@ export function ImportWorkspace({
       setError({ message: "Network error during import execution. Check Import History below before retrying." });
     } finally {
       setBusy(null);
+      setExecuteStatus(null);
     }
   }
 
@@ -350,6 +371,7 @@ export function ImportWorkspace({
       toast.error(message);
     } finally {
       setBusy(null);
+      setExecuteStatus(null);
     }
   }
 
@@ -977,6 +999,12 @@ export function ImportWorkspace({
               </button>
             </div>
           </div>
+
+          {executeStatus ? (
+            <p className="text-sm text-muted" role="status">
+              {executeStatus}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-line bg-card/50 p-3">
