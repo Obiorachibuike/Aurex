@@ -7,6 +7,7 @@ import {
   executeProductImport,
   previewProductImport,
   rollbackImportBatch,
+  skipImportPreviewRows,
   updateImportPreviewRow,
 } from "@/services/product-import";
 import { makeProduct, makeUser, stockOf, uniq } from "../helpers/fixtures";
@@ -986,5 +987,59 @@ describe("bulk product import: duplicate name listing & in-place row edits", () 
     const completed = await executeProductImport(preview.batchId, admin.id);
     expect(completed?.status).toBe("COMPLETED");
     expect(completed?.createdCount).toBe(2);
+  });
+
+  it("skips individual items, supports bulk skip, and un-skips via a row update", async () => {
+    const admin = await makeUser({ role: "super_admin" });
+    const category = await categoryBySlug("tools");
+    const prefix = uniq("skipdup").toUpperCase();
+    const dupName = `Honor Skipdup ${uniq("hs")}`;
+    await db.insert(products).values({
+      name: dupName,
+      slug: uniq("prod"),
+      categoryId: category.id,
+      status: "ACTIVE",
+      warrantyMonths: 3,
+      qualityGrade: "Original",
+    });
+
+    const csv = [
+      "name,sku,retailPrice,stock",
+      `"${dupName}",${prefix}-DUP,10000,1`,
+      `"Normal ${prefix} Item",${prefix}-OK,10000,1`,
+    ].join("\n");
+    const preview = await previewProductImport({
+      fileName: "skip-duplicates.csv",
+      buffer: Buffer.from(csv, "utf8"),
+      actorId: admin.id,
+      categoryId: category.id,
+      duplicateMode: "SKIP",
+      executionMode: "PARTIAL",
+    });
+    expect(preview.errorCount).toBe(1);
+
+    const skipped = await skipImportPreviewRows({
+      batchId: preview.batchId,
+      rowNumbers: [preview.rows[0]!.rowNumber],
+      actorId: admin.id,
+    });
+    expect(skipped.rows).toHaveLength(1);
+    expect(skipped.rows[0]).toMatchObject({ status: "VALID", action: "SKIP" });
+    expect(skipped.errorCount).toBe(0);
+    expect(skipped.plannedSkips).toBe(1);
+
+    const unskipped = await updateImportPreviewRow({
+      batchId: preview.batchId,
+      rowNumber: preview.rows[0]!.rowNumber,
+      updates: { skip: false, name: `Honor Unskipped ${uniq("u")}` },
+      actorId: admin.id,
+    });
+    expect(unskipped.row.status).toBe("VALID");
+    expect(unskipped.row.action).toBe("CREATE");
+
+    const completed = await executeProductImport(preview.batchId, admin.id);
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.createdCount).toBe(2);
+    expect(completed?.skippedCount).toBe(0);
   });
 });

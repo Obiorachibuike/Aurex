@@ -186,8 +186,10 @@ const IMPORT_ROW_INSERT_CHUNK_SIZE = 500;
  */
 export const IMPORT_EXECUTION_CHUNK_SIZE = 500;
 
-/** A PROCESSING batch untouched this long is assumable/resumable. */
-const IMPORT_PROCESSING_STALE_MS = 120_000;
+/** A PROCESSING batch untouched this long is assumable/resumable. The
+ *  import route caps requests at 60s, so anything untaken for 75s cannot
+ *  still be running server-side. */
+const IMPORT_PROCESSING_STALE_MS = 75_000;
 
 function parseBool(val: string): boolean {
   return ["true", "1", "yes", "y", "universal"].includes(val.trim().toLowerCase());
@@ -1099,6 +1101,8 @@ export type ImportRowUpdates = {
   categoryId?: string | null;
   brandId?: string | null;
   subBrandId?: string | null;
+  /** Explicitly skip this item on import (or false to un-skip it). */
+  skip?: boolean;
 };
 
 /**
@@ -1200,8 +1204,9 @@ export async function updateImportPreviewRow(opts: {
     "IMPORT_SKU_MISSING",
     "IMPORT_SKU_DELETED_CONFLICT",
     "IMPORT_CATEGORY_MISMATCH",
+    "IMPORT_ROW_SKIPPED_BY_USER",
   ]);
-  const issues: ImportIssue[] = (row.issues ?? []).filter(
+  let issues: ImportIssue[] = (row.issues ?? []).filter(
     (i) => !managedCodes.has(i.code) || (i.code === "IMPORT_CATEGORY_MISMATCH" && updates.categoryId === undefined),
   );
 
@@ -1322,8 +1327,22 @@ export async function updateImportPreviewRow(opts: {
     });
   }
 
-  const status: "VALID" | "ERROR" = issues.length > 0 ? "ERROR" : "VALID";
-  if (issues.length > 0) action = "ERROR";
+  if (updates.skip === true) {
+    // Explicit per-item skip: the row stays in the batch for reporting
+    // but execution will pass it by, whatever other issues it had.
+    issues = [
+      {
+        field: "action",
+        code: "IMPORT_ROW_SKIPPED_BY_USER",
+        problem: "Skipped by user — this item will not be imported.",
+        suggestedFix: "Edit the row and uncheck Skip to import it again.",
+      },
+    ];
+    action = "SKIP";
+  }
+
+  const status: "VALID" | "ERROR" = updates.skip === true ? "VALID" : issues.length > 0 ? "ERROR" : "VALID";
+  if (updates.skip !== true && issues.length > 0) action = "ERROR";
 
   const mapping = (batch.columnMapping ?? {}) as Record<string, string>;
   const rawData: Record<string, string> = { ...((row.rawData as Record<string, string> | null) ?? {}) };
@@ -1372,6 +1391,67 @@ export async function updateImportPreviewRow(opts: {
 
   return {
     row: { ...updatedRow, existingMatch },
+    totalRows: refreshedRows.length,
+    validRows,
+    plannedCreates,
+    plannedUpdates,
+    plannedSkips,
+    errorCount,
+  };
+}
+
+const USER_SKIP_ISSUE: ImportIssue[] = [
+  {
+    field: "action",
+    code: "IMPORT_ROW_SKIPPED_BY_USER",
+    problem: "Skipped by user — this item will not be imported.",
+    suggestedFix: "Edit the row and uncheck Skip to import it again.",
+  },
+];
+
+/** Bulk version of the per-row skip: marks every listed not-yet-executed row SKIP. */
+export async function skipImportPreviewRows(opts: { batchId: string; rowNumbers: number[]; actorId: string }) {
+  const { batchId, rowNumbers } = opts;
+  const [batch] = await db.select().from(productImportBatches).where(eq(productImportBatches.id, batchId));
+  if (!batch) throw new NotFoundError("Import preview batch not found.", "IMPORT_BATCH_NOT_FOUND");
+  if (batch.status === "COMPLETED" || batch.status === "ROLLED_BACK" || batch.status === "PROCESSING") {
+    throw new AppError("Rows can only be skipped before execution. Wait for a running import to finish or pause between chunks.", "IMPORT_ROW_NOT_EDITABLE", 409);
+  }
+  const wanted = new Set(rowNumbers);
+  const allRows = await db.select().from(productImportRows).where(eq(productImportRows.batchId, batchId));
+  const targets = allRows.filter(
+    (r) => wanted.has(r.rowNumber) && !r.productId && !r.variantId && (r.status === "VALID" || r.status === "ERROR"),
+  );
+  const updatedRows: (typeof allRows)[number][] = [];
+  await db.transaction(async (tx) => {
+    for (let offset = 0; offset < targets.length; offset += IMPORT_ROW_INSERT_CHUNK_SIZE) {
+      for (const r of targets.slice(offset, offset + IMPORT_ROW_INSERT_CHUNK_SIZE)) {
+        const [updated] = await tx
+          .update(productImportRows)
+          .set({ status: "VALID", action: "SKIP", issues: USER_SKIP_ISSUE })
+          .where(eq(productImportRows.id, r.id))
+          .returning();
+        if (updated) updatedRows.push(updated);
+      }
+    }
+  });
+  const updatedById = new Map(updatedRows.map((r) => [r.id, r]));
+  const refreshedRows = allRows.map((r) => updatedById.get(r.id) ?? r);
+  const started = refreshedRows.some((r) => ["CREATED", "UPDATED", "SKIPPED", "ROLLED_BACK"].includes(r.status));
+  const validRows = refreshedRows.filter((r) => r.status === "VALID").length;
+  const errorCount = refreshedRows.filter((r) => r.status === "ERROR").length;
+  const plannedCreates = refreshedRows.filter((r) => r.status === "VALID" && r.action === "CREATE").length;
+  const plannedUpdates = refreshedRows.filter((r) => r.status === "VALID" && r.action === "UPDATE").length;
+  const plannedSkips = refreshedRows.filter((r) => r.status === "VALID" && r.action === "SKIP").length;
+  const createdCount = started ? refreshedRows.filter((r) => r.status === "CREATED").length : plannedCreates;
+  const updatedCount = started ? refreshedRows.filter((r) => r.status === "UPDATED").length : plannedUpdates;
+  const skippedCount = started ? refreshedRows.filter((r) => r.status === "SKIPPED").length : plannedSkips;
+  await db
+    .update(productImportBatches)
+    .set({ totalRows: refreshedRows.length, validRows, createdCount, updatedCount, skippedCount, errorCount })
+    .where(eq(productImportBatches.id, batchId));
+  return {
+    rows: updatedRows.map((r) => ({ ...r, existingMatch: null })),
     totalRows: refreshedRows.length,
     validRows,
     plannedCreates,
@@ -2160,6 +2240,22 @@ export async function rollbackImportBatch(batchId: string, actorId: string) {
 
   clearCatalogCache();
   return getImportBatch(batchId);
+}
+
+/** Full batch + every row (no 1,000-row cap) for the history Review editor. */
+export async function getImportBatchForReview(batchId: string) {
+  const [row] = await db
+    .select({ batch: productImportBatches, actorName: users.name })
+    .from(productImportBatches)
+    .leftJoin(users, eq(users.id, productImportBatches.actorId))
+    .where(eq(productImportBatches.id, batchId));
+  if (!row) return null;
+  const rows = await db
+    .select()
+    .from(productImportRows)
+    .where(eq(productImportRows.batchId, batchId))
+    .orderBy(asc(productImportRows.rowNumber));
+  return { ...row.batch, actorName: row.actorName, rows };
 }
 
 export async function listImportBatches(limit = 30) {

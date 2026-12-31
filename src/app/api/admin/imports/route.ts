@@ -9,9 +9,11 @@ import { listTaxonomy } from "@/services/admin-catalog";
 import {
   executeProductImport,
   getImportBatch,
+  getImportBatchForReview,
   listImportBatches,
   previewProductImport,
   rollbackImportBatch,
+  skipImportPreviewRows,
   updateImportPreviewRow,
   type DuplicateMode,
   type ExecutionMode,
@@ -81,7 +83,7 @@ export async function GET(req: Request) {
     const batchId = url.searchParams.get("batchId");
     if (batchId) {
       const id = z.string().uuid().parse(batchId);
-      const batch = await getImportBatch(id);
+      const batch = url.searchParams.get("review") === "1" ? await getImportBatchForReview(id) : await getImportBatch(id);
       return NextResponse.json({ success: true, referenceId, batch }, { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } });
     }
     const batches = await listImportBatches(30);
@@ -180,8 +182,13 @@ export async function POST(req: Request) {
     // Execute/resume calls arrive in chunks for large batches, so this
     // action gets a higher allowance than file-upload previews.
     await enforceRateLimit(`import-execute:${actor.id}`, 180, 600);
-    const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string; rowNumber?: number; updates?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { action?: string; batchId?: string; rowNumber?: number; rowNumbers?: number[]; updates?: unknown };
     const batchId = z.string().uuid().parse(body.batchId);
+    if (body.action === "skipRows") {
+      const rowNumbers = z.array(z.number().int().positive()).min(1).max(10_000).parse(body.rowNumbers ?? []);
+      const result = await skipImportPreviewRows({ batchId, rowNumbers, actorId: actor.id });
+      return NextResponse.json({ success: true, referenceId, updatedRows: result.rows, counts: result }, { headers: { "X-Reference-Id": referenceId, "Cache-Control": "no-store" } });
+    }
     if (body.action === "updateRow") {
       const rowNumber = z.number().int().positive().parse(body.rowNumber);
       const updates = z
@@ -191,6 +198,7 @@ export async function POST(req: Request) {
           categoryId: z.string().trim().max(80).optional().nullable(),
           brandId: z.string().trim().max(80).optional().nullable(),
           subBrandId: z.string().trim().max(80).optional().nullable(),
+          skip: z.boolean().optional(),
         })
         .parse(body.updates ?? {});
       const result = await updateImportPreviewRow({ batchId, rowNumber, updates, actorId: actor.id });
