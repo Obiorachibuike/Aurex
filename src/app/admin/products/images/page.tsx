@@ -158,6 +158,7 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
         {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold-bright hover:underline">Source page <ExternalLink className="size-3.5" aria-hidden /></a> : null}
         {item.product ? <Link href={`/admin/products/${item.product.id}`} className="text-gold-bright hover:underline">Open product</Link> : <span className="text-muted">Not in the shop yet</span>}
         {item.manuallyMatched ? <span className="self-center rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-gold-bright">Matched manually</span> : null}
+        {item.nameMatched ? <span className="self-center rounded-full border border-line px-2 py-0.5 text-xs text-muted">Found by name &amp; category</span> : null}
       </div>
       {view === "confirmed" && item.product?.images ? <p className="mt-2 text-sm text-muted">This product already has {item.product.images} image(s). Approving adds this one after them.</p> : null}
       {editable ? (

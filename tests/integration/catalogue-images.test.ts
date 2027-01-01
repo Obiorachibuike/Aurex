@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, db } from "@/db";
-import { catalogueImageReviews, productImages, productVariants } from "@/db/schema";
+import { catalogueImageReviews, categories, productImages, productVariants } from "@/db/schema";
 import { readProgress } from "@/lib/catalogue-image/research";
 import { addImageToProductByLookup, decideCatalogueImage, listCatalogueImages, matchCatalogueImageToProduct, regenerateCatalogueImage, searchProductsForImageLookup } from "@/services/catalogue-images";
 import { makeProduct, makeUser, uniq } from "../helpers/fixtures";
@@ -127,5 +127,29 @@ describe("catalogue image review", () => {
     const after = await find("approved", second.sku);
     expect(after?.product ?? null).toBeNull();
     expect(after?.manuallyMatched).toBe(false);
+  });
+
+  it("treats a product with the same name and category as already in the shop", async () => {
+    const row = made[2]!;
+    const slug = row.category.toLowerCase().replace(/\s+/g, "-");
+    const [existingCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
+    if (!existingCat) await db.insert(categories).values({ name: row.category, slug });
+
+    // Same name, wrong category: still not in the shop.
+    await makeProduct({ name: row.name, category: "tools" });
+    expect((await find("confirmed", row.sku))?.product ?? null).toBeNull();
+
+    // Same name and category: found by name + category, and approval publishes there.
+    const target = await makeProduct({ name: row.name, category: slug });
+    await db.delete(productImages).where(eq(productImages.productId, target.product.id));
+    const found = await find("confirmed", row.sku);
+    expect(found?.product?.id).toBe(target.product.id);
+    expect(found?.nameMatched).toBe(true);
+    expect(found?.manuallyMatched).toBe(false);
+
+    await decideCatalogueImage(row.sku, "APPROVED", actorId);
+    const onTarget = await db.select({ url: productImages.url }).from(productImages).where(eq(productImages.productId, target.product.id)).orderBy(asc(productImages.sortOrder));
+    expect(onTarget.map((i) => i.url)).toEqual([row.outputFile]);
+    expect((await find("approved", row.sku))?.onProduct).toBe(true);
   });
 });
