@@ -1,14 +1,14 @@
-import { Check, ExternalLink, RefreshCw, X } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, RefreshCw, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { decideCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
+import { addProductImageByLookupAction, decideCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
 import { AdminHeader, SearchForm, Tabs } from "@/components/admin/bits";
 import { ReviewForm } from "@/components/admin/review-form";
 import { SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { cloudinaryConfigured } from "@/lib/cloudinary";
-import { listCatalogueImages, REVIEW_VIEWS, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
+import { listCatalogueImages, REVIEW_VIEWS, searchProductsForImageLookup, type ImageLookupProduct, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
 
 export const metadata: Metadata = { title: "Image review" };
 export const maxDuration = 60;
@@ -25,11 +25,15 @@ const HINTS: Record<ReviewView, string> = {
 };
 const BULK = "bulk-approve";
 
-export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
+export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const view = REVIEW_VIEWS.find((v) => v === sp.view) ?? "confirmed";
-  const res = await listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1 });
+  const lookup = sp.lookup?.trim() || undefined;
+  const [res, lookupData] = await Promise.all([
+    listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1 }),
+    lookup ? searchProductsForImageLookup(lookup) : Promise.resolve(null),
+  ]);
   const { counts, total } = res;
   const done = counts.approved + counts.existing;
   const percent = total ? Math.round((done / total) * 100) : 0;
@@ -44,6 +48,39 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
           <div className="h-full bg-gold" style={{ width: `${percent}%` }} />
         </div>
       </div>
+      <section className="card mb-6 p-4" aria-labelledby="image-lookup-h" data-testid="image-lookup-panel">
+        <h2 id="image-lookup-h" className="font-semibold">Add an image to a product by name or SKU</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          Looking for a product that isn&apos;t in the review queue below? Search the live catalog here and attach a photo
+          straight to the product — it goes on after any images it already has.
+        </p>
+        <form method="get" action="/admin/products/images" className="mt-3 flex flex-wrap gap-2">
+          <input type="hidden" name="view" value={view} />
+          <input type="search" name="lookup" defaultValue={lookup ?? ""} placeholder="Product name or SKU…" aria-label="Product name or SKU" className="input max-w-sm" />
+          <button className="btn btn-outline">Find product</button>
+          {lookup ? (
+            <Link href={href(view)} className="btn btn-outline">
+              Clear
+            </Link>
+          ) : null}
+        </form>
+        {!uploads ? <p className="mt-2 text-sm text-muted">Searching works, but adding photos needs the Cloudinary keys on this server.</p> : null}
+        {lookupData ? (
+          lookupData.products.length ? (
+            <>
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {lookupData.products.map((p) => (
+                  <LookupCard key={p.id} product={p} uploads={uploads} />
+                ))}
+              </ul>
+              {lookupData.truncated ? <p className="mt-3 text-sm text-muted">Showing the first 12 matches — add more of the name or SKU to narrow it down.</p> : null}
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-muted">No products match “{lookup}”. Check the spelling, or try a different name or SKU.</p>
+          )
+        ) : null}
+      </section>
+
       <Tabs current={href(view)} tabs={REVIEW_VIEWS.filter((v) => counts[v] || v === view || v === "confirmed").map((v) => [href(v), LABELS[v], counts[v]])} />
       <p className="mb-4 max-w-3xl text-sm text-muted">{HINTS[view]}</p>
       <SearchForm action="/admin/products/images" q={sp.q} placeholder="Search by name or SKU"><input type="hidden" name="view" value={view} /></SearchForm>
@@ -129,6 +166,56 @@ function ReviewCard({ item, uploads }: { item: ReviewItem; uploads: boolean }) {
           ) : null}
         </div>
       ) : null}
+    </li>
+  );
+}
+
+/** A live-catalog product found by name/SKU lookup, with a direct "add image" form. */
+function LookupCard({ product, uploads }: { product: ImageLookupProduct; uploads: boolean }) {
+  return (
+    <li className="card flex min-w-0 flex-col p-4" data-testid="image-lookup-card" data-product-id={product.id}>
+      <div className="min-w-0">
+        <h3 className="font-semibold break-words">{product.name}</h3>
+        <p className="mt-0.5 font-mono text-xs break-all text-faint">{product.skus.join(" · ") || "No SKU"}</p>
+        <p className="mt-1 text-xs text-muted">
+          {product.status} · {product.imageCount} image(s) now
+        </p>
+      </div>
+      {product.imageUrls.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {product.imageUrls.map((u) => (
+            <span key={u} className="block size-16 overflow-hidden rounded border border-line">
+              <ProductImage src={u} alt={`${product.name} current image`} sizes="64px" />
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <div className="mt-auto pt-4">
+        <ReviewForm action={addProductImageByLookupAction} className="grid gap-2">
+          <input type="hidden" name="productId" value={product.id} />
+          <div>
+            <label className="label" htmlFor={`lookup-photo-${product.id}`}>
+              Photo
+            </label>
+            <input id={`lookup-photo-${product.id}`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="input" disabled={!uploads} />
+            <p className="hint">JPEG, PNG or WebP, up to 5 MB.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor={`lookup-alt-${product.id}`}>
+              Caption (optional)
+            </label>
+            <input id={`lookup-alt-${product.id}`} name="alt" className="input" placeholder={product.name} maxLength={200} disabled={!uploads} />
+          </div>
+          <SubmitButton className="btn-sm justify-self-start" disabled={!uploads} pendingLabel="Adding…">
+            <ImagePlus className="size-4" aria-hidden /> Add image
+          </SubmitButton>
+        </ReviewForm>
+        <p className="mt-2 text-sm">
+          <Link href={`/admin/products/${product.id}`} className="text-gold-bright hover:underline">
+            Open product
+          </Link>
+        </p>
+      </div>
     </li>
   );
 }

@@ -3,8 +3,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { closeDb, db } from "@/db";
 import { catalogueImageReviews, productImages, productVariants } from "@/db/schema";
 import { readProgress } from "@/lib/catalogue-image/research";
-import { decideCatalogueImage, listCatalogueImages, regenerateCatalogueImage } from "@/services/catalogue-images";
-import { makeProduct, makeUser } from "../helpers/fixtures";
+import { addImageToProductByLookup, decideCatalogueImage, listCatalogueImages, regenerateCatalogueImage, searchProductsForImageLookup } from "@/services/catalogue-images";
+import { makeProduct, makeUser, uniq } from "../helpers/fixtures";
 
 afterAll(async () => closeDb());
 
@@ -67,5 +67,34 @@ describe("catalogue image review", () => {
     const rows = readProgress();
     await expect(decideCatalogueImage(rows.find((r) => r.generation === "no_photo")!.sku, "APPROVED", actorId)).rejects.toMatchObject({ code: "CATALOGUE_IMAGE_MISSING" });
     await expect(decideCatalogueImage(rows.find((r) => r.generation === "existing")!.sku, "REJECTED", actorId)).rejects.toMatchObject({ code: "CATALOGUE_IMAGE_EXISTING" });
+  });
+
+  it("finds products by name or SKU and adds an image directly to them", async () => {
+    const name = `Lookup Part ${uniq("lk")}`;
+    const made = await makeProduct({ name });
+    expect((await searchProductsForImageLookup(name)).products.map((p) => p.id)).toContain(made.product.id);
+    expect((await searchProductsForImageLookup(made.variant.sku.toLowerCase())).products.map((p) => p.id)).toContain(made.product.id);
+    expect((await searchProductsForImageLookup(`no-such-product-${uniq("zz")}`)).products).toEqual([]);
+
+    const before = (await searchProductsForImageLookup(made.variant.sku)).products.find((p) => p.id === made.product.id)!;
+    expect(before.imageCount).toBe(0);
+    expect(before.skus).toContain(made.variant.sku);
+
+    for (const key of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"]) vi.stubEnv(key, "test");
+    const url = "https://res.cloudinary.com/test/image/upload/v1/lookup.webp";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ secure_url: url, public_id: "aurex/products/lookup" })));
+    const photo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])], "part.png", { type: "image/png" });
+    const stored = await addImageToProductByLookup({ productId: made.product.id, photo, actorId });
+    expect(stored.url).toBe(url);
+    const rows = await db.select({ url: productImages.url, alt: productImages.alt }).from(productImages).where(eq(productImages.productId, made.product.id));
+    expect(rows).toEqual([{ url, alt: name }]);
+
+    const after = (await searchProductsForImageLookup(made.variant.sku)).products.find((p) => p.id === made.product.id)!;
+    expect(after.imageCount).toBe(1);
+    expect(after.imageUrls).toEqual([url]);
+
+    await expect(
+      addImageToProductByLookup({ productId: "00000000-0000-0000-0000-000000000000", photo, actorId }),
+    ).rejects.toMatchObject({ code: "PRODUCT_NOT_FOUND" });
   });
 });

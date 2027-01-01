@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { bool, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { bool, optStr, runAction, str, uuidOrNull, type ActionState } from "@/lib/action";
 import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { clearCatalogCache } from "@/services/catalog";
-import { decideCatalogueImage, regenerateCatalogueImage } from "@/services/catalogue-images";
+import { addImageToProductByLookup, decideCatalogueImage, regenerateCatalogueImage } from "@/services/catalogue-images";
 
 const refresh = () => {
   clearCatalogCache();
@@ -40,5 +40,20 @@ export async function regenerateCatalogueImageAction(_p: ActionState, fd: FormDa
     await regenerateCatalogueImage({ sku: str(fd, "sku"), title: str(fd, "title"), specs: str(fd, "specs"), lightPart: bool(fd, "lightPart"), photo: photo instanceof File && photo.size ? photo : null, actorId: actor.id });
     refresh();
     return { message: "New version made. Check it under Not confirmed, then approve it." };
+  }, { scope: "admin.catalogue-images", audience: "admin" });
+}
+
+/** Attaches an uploaded photo to a product found by name/SKU lookup on the Image Review page. */
+export async function addProductImageByLookupAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`catalogue-image-add:${actor.id}`, 60, 600);
+    const productId = uuidOrNull(fd, "productId");
+    if (!productId) throw new AppError("Missing product.", "PRODUCT_ID_MISSING", 400);
+    const photo = fd.get("photo");
+    if (!(photo instanceof File) || !photo.size) throw new AppError("Choose a photo to add.", "UPLOAD_FILE_MISSING", 400);
+    await addImageToProductByLookup({ productId, photo, alt: optStr(fd, "alt"), actorId: actor.id });
+    refresh();
+    return { message: "Image added to the product." };
   }, { scope: "admin.catalogue-images", audience: "admin" });
 }

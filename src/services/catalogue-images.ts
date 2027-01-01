@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, max } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, max } from "drizzle-orm";
 import { db } from "@/db";
 import { catalogueImageReviews, productImages, productVariants, products } from "@/db/schema";
 import { readPicks, readProgress, readSourcePhoto, renderPhoto, type ProgressRow } from "@/lib/catalogue-image/research";
@@ -141,4 +141,113 @@ export async function regenerateCatalogueImage(input: { sku: string; title: stri
   await db.insert(catalogueImageReviews).values({ sku: input.sku, ...next }).onConflictDoUpdate({ target: catalogueImageReviews.sku, set: next });
   await audit({ actorId: input.actorId, action: "catalogue_image.regenerate", entityType: "product_image", metadata: { sku: input.sku, url: stored.url, newPhoto: Boolean(input.photo) } });
   return stored.url;
+}
+
+export type ImageLookupProduct = {
+  id: string;
+  name: string;
+  status: string;
+  skus: string[];
+  imageCount: number;
+  imageUrls: string[];
+};
+
+/**
+ * Finds live products by name or SKU for the "add an image" lookup on the
+ * Image Review page — for products that are not part of the sourced-photo
+ * review queue at all. Case-insensitive partial match on both fields,
+ * capped at 12 results (truncated flags that more matched).
+ */
+export async function searchProductsForImageLookup(queryRaw: string): Promise<{ products: ImageLookupProduct[]; truncated: boolean }> {
+  const query = queryRaw.trim();
+  if (!query) return { products: [], truncated: false };
+  const pattern = `%${query}%`;
+  const [byName, bySku] = await Promise.all([
+    db
+      .select({ id: products.id, name: products.name, status: products.status })
+      .from(products)
+      .where(and(isNull(products.deletedAt), ilike(products.name, pattern)))
+      .orderBy(asc(products.name))
+      .limit(13),
+    db
+      .select({ id: products.id, name: products.name, status: products.status })
+      .from(products)
+      .innerJoin(productVariants, and(eq(productVariants.productId, products.id), isNull(productVariants.deletedAt)))
+      .where(and(isNull(products.deletedAt), ilike(productVariants.sku, pattern)))
+      .orderBy(asc(products.name))
+      .limit(13),
+  ]);
+  const merged = new Map<string, (typeof byName)[number]>();
+  for (const p of [...byName, ...bySku]) if (!merged.has(p.id)) merged.set(p.id, p);
+  const sorted = [...merged.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const truncated = sorted.length > 12;
+  const page = sorted.slice(0, 12);
+  if (!page.length) return { products: [], truncated: false };
+  const ids = page.map((p) => p.id);
+  const [variantRows, imageRows] = await Promise.all([
+    db
+      .select({ productId: productVariants.productId, sku: productVariants.sku })
+      .from(productVariants)
+      .where(and(inArray(productVariants.productId, ids), isNull(productVariants.deletedAt)))
+      .orderBy(asc(productVariants.productId), desc(productVariants.isDefault), asc(productVariants.createdAt)),
+    db
+      .select({ productId: productImages.productId, url: productImages.url })
+      .from(productImages)
+      .where(inArray(productImages.productId, ids))
+      .orderBy(asc(productImages.productId), asc(productImages.sortOrder)),
+  ]);
+  const skusByProduct = new Map<string, string[]>();
+  for (const v of variantRows) {
+    const arr = skusByProduct.get(v.productId) ?? [];
+    if (arr.length < 3) arr.push(v.sku);
+    skusByProduct.set(v.productId, arr);
+  }
+  const imagesByProduct = new Map<string, string[]>();
+  for (const im of imageRows) {
+    const arr = imagesByProduct.get(im.productId) ?? [];
+    arr.push(im.url);
+    imagesByProduct.set(im.productId, arr);
+  }
+  return {
+    truncated,
+    products: page.map((p) => ({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+      skus: skusByProduct.get(p.id) ?? [],
+      imageCount: imagesByProduct.get(p.id)?.length ?? 0,
+      imageUrls: (imagesByProduct.get(p.id) ?? []).slice(0, 3),
+    })),
+  };
+}
+
+/**
+ * Attaches an uploaded photo directly to a product found via the lookup
+ * above (name/SKU search), appended after its existing images. Unlike
+ * the review queue this publishes immediately — staff using the lookup
+ * have already identified the product themselves.
+ */
+export async function addImageToProductByLookup(input: { productId: string; photo: File; alt?: string; actorId: string }) {
+  const [product] = await db
+    .select({ id: products.id, name: products.name })
+    .from(products)
+    .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
+    .limit(1);
+  if (!product) throw new AppError("That product no longer exists.", "PRODUCT_NOT_FOUND", 404);
+  const stored = await uploadProductImage(input.photo);
+  await db.transaction(async (tx) => {
+    const [last] = await tx.select({ at: max(productImages.sortOrder) }).from(productImages).where(eq(productImages.productId, product.id));
+    await tx.insert(productImages).values({
+      productId: product.id,
+      url: stored.url,
+      alt: input.alt?.trim() || product.name,
+      publicId: stored.publicId,
+      sortOrder: (last?.at ?? -1) + 1,
+    });
+    await audit(
+      { actorId: input.actorId, action: "product_image.add_by_lookup", entityType: "product_image", entityId: product.id, metadata: { url: stored.url, publicId: stored.publicId } },
+      tx,
+    );
+  });
+  return stored;
 }
