@@ -211,6 +211,13 @@
       "when": 1798005830581,
       "tag": "0029_spotty_iceman",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798794509397,
+      "tag": "0030_catalogue_image_manual_match",
+      "breakpoints": true
     }
   ]
 }

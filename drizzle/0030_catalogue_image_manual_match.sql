@@ -1,0 +1,2 @@
+ALTER TABLE "catalogue_image_reviews" ADD COLUMN "matched_product_id" uuid;--> statement-breakpoint
+ALTER TABLE "catalogue_image_reviews" ADD CONSTRAINT "catalogue_image_reviews_matched_product_id_products_id_fk" FOREIGN KEY ("matched_product_id") REFERENCES "public"."products"("id") ON DELETE set null ON UPDATE no action;

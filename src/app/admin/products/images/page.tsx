@@ -1,7 +1,7 @@
 import { Check, ExternalLink, ImagePlus, RefreshCw, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addProductImageByLookupAction, decideCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
+import { addProductImageByLookupAction, decideCatalogueImageAction, matchCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
 import { AdminHeader, SearchForm, Tabs } from "@/components/admin/bits";
 import { ReviewForm } from "@/components/admin/review-form";
 import { SubmitButton } from "@/components/ui/action-form";
@@ -25,14 +25,17 @@ const HINTS: Record<ReviewView, string> = {
 };
 const BULK = "bulk-approve";
 
-export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string }> }) {
+export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string; matchSku?: string; matchQ?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const view = REVIEW_VIEWS.find((v) => v === sp.view) ?? "confirmed";
   const lookup = sp.lookup?.trim() || undefined;
-  const [res, lookupData] = await Promise.all([
+  const matchSku = sp.matchSku || undefined;
+  const matchQ = sp.matchQ?.trim() || undefined;
+  const [res, lookupData, matchData] = await Promise.all([
     listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1 }),
     lookup ? searchProductsForImageLookup(lookup) : Promise.resolve(null),
+    matchSku && matchQ ? searchProductsForImageLookup(matchQ) : Promise.resolve(null),
   ]);
   const { counts, total } = res;
   const done = counts.approved + counts.existing;
@@ -93,7 +96,18 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
       ) : null}
       {res.items.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {res.items.map((item) => <ReviewCard key={`${item.sku}:${item.imageUrl}`} item={item} uploads={uploads} />)}
+          {res.items.map((item) => (
+            <ReviewCard
+              key={`${item.sku}:${item.imageUrl}`}
+              item={item}
+              uploads={uploads}
+              matchCandidates={item.sku === matchSku && matchData ? matchData.products : undefined}
+              matchQuery={item.sku === matchSku ? matchQ : undefined}
+              matchOpen={item.sku === matchSku && Boolean(matchQ)}
+              queueQ={sp.q}
+              queuePage={res.page > 1 ? res.page : undefined}
+            />
+          ))}
         </ul>
       ) : <p className="panel py-10 text-center text-muted">Nothing here.</p>}
       <div className="mt-5"><Pagination page={res.page} pageCount={res.pageCount} hrefFor={(p) => href(view, p)} /></div>
@@ -101,7 +115,15 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   );
 }
 
-function ReviewCard({ item, uploads }: { item: ReviewItem; uploads: boolean }) {
+function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage }: {
+  item: ReviewItem;
+  uploads: boolean;
+  matchCandidates?: ImageLookupProduct[];
+  matchQuery?: string;
+  matchOpen?: boolean;
+  queueQ?: string;
+  queuePage?: number;
+}) {
   const { view, sku } = item;
   const editable = view !== "existing";
   return (
@@ -135,6 +157,8 @@ function ReviewCard({ item, uploads }: { item: ReviewItem; uploads: boolean }) {
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold-bright hover:underline">Source page <ExternalLink className="size-3.5" aria-hidden /></a> : null}
         {item.product ? <Link href={`/admin/products/${item.product.id}`} className="text-gold-bright hover:underline">Open product</Link> : <span className="text-muted">Not in the shop yet</span>}
+        {item.manuallyMatched ? <span className="self-center rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-gold-bright">Matched manually</span> : null}
+        {item.nameMatched ? <span className="self-center rounded-full border border-line px-2 py-0.5 text-xs text-muted">Found by name &amp; category</span> : null}
       </div>
       {view === "confirmed" && item.product?.images ? <p className="mt-2 text-sm text-muted">This product already has {item.product.images} image(s). Approving adds this one after them.</p> : null}
       {editable ? (
@@ -147,6 +171,57 @@ function ReviewCard({ item, uploads }: { item: ReviewItem; uploads: boolean }) {
               {view !== "rejected" ? <SubmitButton name="decision" value="REJECTED" className="btn-outline btn-sm"><X className="size-4" aria-hidden /> Reject</SubmitButton> : null}
             </ReviewForm>
           ) : null}
+          <details className="mt-3" open={matchOpen || undefined} data-testid="match-details">
+            <summary className="cursor-pointer text-sm text-gold-bright">
+              {item.manuallyMatched ? "Change matched product" : item.product ? "Match to a different product" : "Match to a product in the shop"}
+            </summary>
+            <div className="mt-2 grid gap-2">
+              {item.manuallyMatched && item.product ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>Matched to “{item.product.name}”.</span>
+                  <ReviewForm action={matchCatalogueImageAction} className="inline">
+                    <input type="hidden" name="sku" value={sku} />
+                    <input type="hidden" name="productId" value="" />
+                    <SubmitButton className="btn-outline btn-sm">Unmatch</SubmitButton>
+                  </ReviewForm>
+                </div>
+              ) : null}
+              <form method="get" action="/admin/products/images" className="flex flex-wrap gap-2">
+                <input type="hidden" name="view" value={view} />
+                {queueQ ? <input type="hidden" name="q" value={queueQ} /> : null}
+                {queuePage ? <input type="hidden" name="page" value={queuePage} /> : null}
+                <input type="hidden" name="matchSku" value={sku} />
+                <input type="search" name="matchQ" defaultValue={matchQuery ?? ""} placeholder="Search products by name or SKU…" aria-label={`Search products to match ${item.name}`} className="input max-w-xs" />
+                <button className="btn btn-outline btn-sm">Find</button>
+              </form>
+              {matchCandidates ? (
+                matchCandidates.length ? (
+                  <ul className="grid gap-2">
+                    {matchCandidates.map((c) => (
+                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                        <span className="min-w-0">
+                          <span className="font-medium break-words">{c.name}</span>{" "}
+                          <span className="font-mono text-xs text-faint">{c.skus[0] ?? ""}</span>
+                          <span className="text-muted"> · {c.imageCount} image(s)</span>
+                        </span>
+                        {item.product?.id === c.id ? (
+                          <span className="text-xs font-semibold text-success-ink">Matched</span>
+                        ) : (
+                          <ReviewForm action={matchCatalogueImageAction}>
+                            <input type="hidden" name="sku" value={sku} />
+                            <input type="hidden" name="productId" value={c.id} />
+                            <SubmitButton className="btn-sm">Match</SubmitButton>
+                          </ReviewForm>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">No products match “{matchQuery}”.</p>
+                )
+              ) : null}
+            </div>
+          </details>
           {uploads ? (
             <details className="mt-3">
               <summary className="cursor-pointer text-sm text-gold-bright">{item.imageUrl ? "Make a new version" : "Add a photo"}</summary>
