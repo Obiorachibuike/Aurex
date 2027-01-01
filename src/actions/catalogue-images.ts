@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { clearCatalogCache } from "@/services/catalog";
-import { addImageToProductByLookup, decideCatalogueImage, regenerateCatalogueImage } from "@/services/catalogue-images";
+import { addImageToProductByLookup, decideCatalogueImage, matchCatalogueImageToProduct, regenerateCatalogueImage } from "@/services/catalogue-images";
 
 const refresh = () => {
   clearCatalogCache();
@@ -55,5 +55,25 @@ export async function addProductImageByLookupAction(_p: ActionState, fd: FormDat
     await addImageToProductByLookup({ productId, photo, alt: optStr(fd, "alt"), actorId: actor.id });
     refresh();
     return { message: "Image added to the product." };
+  }, { scope: "admin.catalogue-images", audience: "admin" });
+}
+
+/** Matches a review item to a product in the shop by hand (empty productId unmatches). */
+export async function matchCatalogueImageAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`catalogue-image-match:${actor.id}`, 60, 600);
+    const sku = str(fd, "sku");
+    if (!sku) throw new AppError("Missing item.", "CATALOGUE_SKU_MISSING", 400);
+    const rawProductId = str(fd, "productId");
+    const productId = rawProductId ? uuidOrNull(fd, "productId") : null;
+    if (rawProductId && !productId) throw new AppError("Missing product.", "PRODUCT_ID_MISSING", 400);
+    const result = await matchCatalogueImageToProduct({ sku, productId, actorId: actor.id });
+    refresh();
+    return {
+      message: productId
+        ? `Matched to “${result.productName ?? "product"}”. Approve the image to add it there.`
+        : "Match removed — this item is back to its SKU product (if any).",
+    };
   }, { scope: "admin.catalogue-images", audience: "admin" });
 }

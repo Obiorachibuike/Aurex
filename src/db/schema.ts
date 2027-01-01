@@ -3951,6 +3951,8 @@ export const catalogueImageReviews = pgTable("catalogue_image_reviews", {
   fingerprint: text("fingerprint"),
   /** The address this workflow added to the product, so a replacement or rejection removes only that image. */
   publishedUrl: text("published_url"),
+  /** Staff-matched product in the shop when the SKU does not resolve to a product (or resolves wrongly). Null = fall back to the SKU owner. */
+  matchedProductId: uuid("matched_product_id").references(() => products.id, { onDelete: "set null" }),
   note: text("note"),
   reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
   reviewedAt: ts("reviewed_at"),

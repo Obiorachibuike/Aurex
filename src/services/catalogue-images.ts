@@ -19,6 +19,10 @@ export type ReviewItem = Pick<ProgressRow, "reference" | "sku" | "name" | "sourc
   product: { id: string; name: string; images: number } | null;
   /** True once the approved image is on the product. */
   onProduct: boolean;
+  /** Staff-matched product override, when set (see matchCatalogueImageToProduct). */
+  matchedProductId: string | null;
+  /** True when the effective product comes from a manual match rather than the SKU. */
+  manuallyMatched: boolean;
 };
 
 const PAGE_SIZE = 24;
@@ -53,10 +57,18 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
   const page = Math.min(Math.max(1, Math.trunc(opts.page || 1)), pageCount);
   const shown = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const owners = await productsBySku(shown.map((r) => r.sku));
-  const images = owners.size ? await db.select({ productId: productImages.productId, url: productImages.url }).from(productImages).where(inArray(productImages.productId, [...owners.values()].map((p) => p.id))) : [];
+  const matchedIds = [...new Set(shown.map((r) => decisions.get(r.sku)?.matchedProductId).filter((id): id is string => Boolean(id)))];
+  const matchedOwners = matchedIds.length
+    ? await db.select({ id: products.id, name: products.name }).from(products).where(and(inArray(products.id, matchedIds), isNull(products.deletedAt)))
+    : [];
+  const matchedById = new Map(matchedOwners.map((p) => [p.id, p]));
+  const ownerIds = [...new Set([...owners.values(), ...matchedOwners].map((p) => p.id))];
+  const images = ownerIds.length ? await db.select({ productId: productImages.productId, url: productImages.url }).from(productImages).where(inArray(productImages.productId, ownerIds)) : [];
   const items = shown.map((row): ReviewItem => {
     const d = decisions.get(row.sku);
-    const owner = owners.get(row.sku);
+    const skuOwner = owners.get(row.sku);
+    const matched = d?.matchedProductId ? matchedById.get(d.matchedProductId) ?? null : null;
+    const owner = matched ?? skuOwner;
     const own = images.filter((i) => i.productId === owner?.id);
     const imageUrl = d?.imageUrl ?? (row.generation === "existing" ? row.outputFile : bundledUrl(row));
     return {
@@ -65,6 +77,8 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       view: opts.view, imageUrl, hasSource: Boolean(row.sourceFile), staffNote: d?.note ?? null,
       product: owner ? { ...owner, images: own.length } : null,
       onProduct: own.some((i) => i.url === imageUrl),
+      matchedProductId: d?.matchedProductId ?? null,
+      manuallyMatched: Boolean(matched && matched.id !== skuOwner?.id),
     };
   });
   return { items, counts, total: rows.length, page, pageCount };
@@ -96,7 +110,13 @@ export async function decideCatalogueImage(sku: string, status: "APPROVED" | "RE
     const [d] = await tx.select().from(catalogueImageReviews).where(eq(catalogueImageReviews.sku, sku)).for("update");
     const url = d!.imageUrl ?? bundledUrl(row);
     if (status === "APPROVED" && !url) throw new AppError(`There is no image to approve for ${sku} yet.`, "CATALOGUE_IMAGE_MISSING", 409);
-    const [owner] = await tx.select({ id: products.id, name: products.name }).from(productVariants).innerJoin(products, eq(products.id, productVariants.productId)).where(and(eq(productVariants.sku, sku), isNull(productVariants.deletedAt))).limit(1);
+    const [skuOwner] = await tx.select({ id: products.id, name: products.name }).from(productVariants).innerJoin(products, eq(products.id, productVariants.productId)).where(and(eq(productVariants.sku, sku), isNull(productVariants.deletedAt))).limit(1);
+    // A staff manual match wins over the SKU owner when set.
+    let owner = skuOwner;
+    if (d!.matchedProductId) {
+      const [matched] = await tx.select({ id: products.id, name: products.name }).from(products).where(and(eq(products.id, d!.matchedProductId), isNull(products.deletedAt))).limit(1);
+      if (matched) owner = matched;
+    }
 
     let publishedUrl = d!.publishedUrl;
     if (owner && publishedUrl && (status === "REJECTED" || publishedUrl !== url)) {
@@ -112,7 +132,7 @@ export async function decideCatalogueImage(sku: string, status: "APPROVED" | "RE
       publishedUrl = url;
     }
     await tx.update(catalogueImageReviews).set({ status, publishedUrl, fingerprint: row.fingerprint, note: note ?? d!.note, reviewedBy: actorId, reviewedAt: new Date() }).where(eq(catalogueImageReviews.id, d!.id));
-    await audit({ actorId, action: `catalogue_image.${status === "APPROVED" ? "approve" : "reject"}`, entityType: "product_image", entityId: owner?.id ?? null, metadata: { sku, url }, reason: note ?? null }, tx);
+    await audit({ actorId, action: `catalogue_image.${status === "APPROVED" ? "approve" : "reject"}`, entityType: "product_image", entityId: owner?.id ?? null, metadata: { sku, url, matchedProductId: d!.matchedProductId }, reason: note ?? null }, tx);
     return { onProduct: status === "APPROVED" && Boolean(owner) };
   });
 }
@@ -250,4 +270,56 @@ export async function addImageToProductByLookup(input: { productId: string; phot
     );
   });
   return stored;
+}
+
+/**
+ * Manually matches a review item to a product in the shop (or clears the
+ * match). Many sourced-photo SKUs do not resolve to any product variant —
+ * the card then says "Not in the shop yet" — and some resolve to the
+ * wrong product. The match overrides SKU resolution everywhere this
+ * workflow publishes. If the image was already published on the previous
+ * product, re-matching (or unmatching) takes it back off that product
+ * first, exactly like a rejection would.
+ */
+export async function matchCatalogueImageToProduct(input: { sku: string; productId: string | null; actorId: string }) {
+  reviewable(input.sku);
+  return db.transaction(async (tx) => {
+    let productName: string | null = null;
+    if (input.productId) {
+      const [p] = await tx
+        .select({ id: products.id, name: products.name })
+        .from(products)
+        .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
+        .limit(1);
+      if (!p) throw new AppError("That product no longer exists.", "PRODUCT_NOT_FOUND", 404);
+      productName = p.name;
+    }
+    await tx.insert(catalogueImageReviews).values({ sku: input.sku }).onConflictDoNothing();
+    const [d] = await tx.select().from(catalogueImageReviews).where(eq(catalogueImageReviews.sku, input.sku)).for("update");
+    const [skuOwner] = await tx
+      .select({ id: products.id })
+      .from(productVariants)
+      .innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(eq(productVariants.sku, input.sku), isNull(productVariants.deletedAt)))
+      .limit(1);
+    const previousOwnerId = d!.matchedProductId ?? skuOwner?.id ?? null;
+    const nextOwnerId = input.productId ?? skuOwner?.id ?? null;
+    let publishedUrl = d!.publishedUrl;
+    if (publishedUrl && previousOwnerId && previousOwnerId !== nextOwnerId) {
+      await tx.delete(productImages).where(and(eq(productImages.productId, previousOwnerId), eq(productImages.url, publishedUrl)));
+      publishedUrl = null;
+    }
+    await tx.update(catalogueImageReviews).set({ matchedProductId: input.productId, publishedUrl }).where(eq(catalogueImageReviews.id, d!.id));
+    await audit(
+      {
+        actorId: input.actorId,
+        action: input.productId ? "catalogue_image.match" : "catalogue_image.unmatch",
+        entityType: "catalogue_image_review",
+        entityId: d!.id,
+        metadata: { sku: input.sku, productId: input.productId, previousProductId: previousOwnerId },
+      },
+      tx,
+    );
+    return { productId: input.productId, productName };
+  });
 }
