@@ -24,6 +24,7 @@ const HINTS: Record<ReviewView, string> = {
   existing: "These products had images before this work and were not changed.",
 };
 const BULK = "bulk-approve";
+const normCategory = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 
 export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string; matchSku?: string; matchQ?: string }> }) {
   await requireStaffPage("products.manage");
@@ -158,7 +159,11 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
         {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-gold-bright hover:underline">Source page <ExternalLink className="size-3.5" aria-hidden /></a> : null}
         {item.product ? <Link href={`/admin/products/${item.product.id}`} className="text-gold-bright hover:underline">Open product</Link> : <span className="text-muted">Not in the shop yet</span>}
         {item.manuallyMatched ? <span className="self-center rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-gold-bright">Matched manually</span> : null}
-        {item.nameMatched ? <span className="self-center rounded-full border border-line px-2 py-0.5 text-xs text-muted">Found by name &amp; category</span> : null}
+        {item.nameMatched ? (
+          <span className="self-center rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+            Found by name &amp; category{item.productCategoryName ? ` · ${item.productCategoryName}` : ""}
+          </span>
+        ) : null}
       </div>
       {view === "confirmed" && item.product?.images ? <p className="mt-2 text-sm text-muted">This product already has {item.product.images} image(s). Approving adds this one after them.</p> : null}
       {editable ? (
@@ -197,24 +202,39 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
               {matchCandidates ? (
                 matchCandidates.length ? (
                   <ul className="grid gap-2">
-                    {matchCandidates.map((c) => (
-                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
-                        <span className="min-w-0">
-                          <span className="font-medium break-words">{c.name}</span>{" "}
-                          <span className="font-mono text-xs text-faint">{c.skus[0] ?? ""}</span>
-                          <span className="text-muted"> · {c.imageCount} image(s)</span>
-                        </span>
-                        {item.product?.id === c.id ? (
-                          <span className="text-xs font-semibold text-success-ink">Matched</span>
-                        ) : (
-                          <ReviewForm action={matchCatalogueImageAction}>
-                            <input type="hidden" name="sku" value={sku} />
-                            <input type="hidden" name="productId" value={c.id} />
-                            <SubmitButton className="btn-sm">Match</SubmitButton>
-                          </ReviewForm>
-                        )}
-                      </li>
-                    ))}
+                    {matchCandidates.map((c) => {
+                      const categoryMismatch = normCategory(c.categoryName) !== normCategory(item.category);
+                      return (
+                        <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                          <span className="min-w-0">
+                            <span className="font-medium break-words">{c.name}</span>{" "}
+                            <span className="font-mono text-xs text-faint">{c.skus[0] ?? ""}</span>
+                            <span className="text-muted"> · {c.categoryName} · {c.imageCount} image(s)</span>
+                            {categoryMismatch ? (
+                              <span className="ml-2 rounded-full border border-warning/50 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning-ink">
+                                Different category — item is {item.category}
+                              </span>
+                            ) : null}
+                          </span>
+                          {item.product?.id === c.id ? (
+                            <span className="text-xs font-semibold text-success-ink">Matched</span>
+                          ) : (
+                            <ReviewForm action={matchCatalogueImageAction}>
+                              <input type="hidden" name="sku" value={sku} />
+                              <input type="hidden" name="productId" value={c.id} />
+                              <SubmitButton
+                                className="btn-sm"
+                                {...(categoryMismatch
+                                  ? { confirm: `“${c.name}” is in ${c.categoryName}, but this item belongs to ${item.category}. Match anyway?` }
+                                  : {})}
+                              >
+                                Match
+                              </SubmitButton>
+                            </ReviewForm>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="text-sm text-muted">No products match “{matchQuery}”.</p>
@@ -253,7 +273,7 @@ function LookupCard({ product, uploads }: { product: ImageLookupProduct; uploads
         <h3 className="font-semibold break-words">{product.name}</h3>
         <p className="mt-0.5 font-mono text-xs break-all text-faint">{product.skus.join(" · ") || "No SKU"}</p>
         <p className="mt-1 text-xs text-muted">
-          {product.status} · {product.imageCount} image(s) now
+          {product.status} · {product.categoryName} · {product.imageCount} image(s) now
         </p>
       </div>
       {product.imageUrls.length ? (

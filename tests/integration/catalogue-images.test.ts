@@ -79,6 +79,8 @@ describe("catalogue image review", () => {
     const before = (await searchProductsForImageLookup(made.variant.sku)).products.find((p) => p.id === made.product.id)!;
     expect(before.imageCount).toBe(0);
     expect(before.skus).toContain(made.variant.sku);
+    const [toolsCat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.slug, "tools"));
+    expect(before.categoryName).toBe(toolsCat!.name);
 
     for (const key of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"]) vi.stubEnv(key, "test");
     const url = "https://res.cloudinary.com/test/image/upload/v1/lookup.webp";
@@ -146,6 +148,8 @@ describe("catalogue image review", () => {
     expect(found?.product?.id).toBe(target.product.id);
     expect(found?.nameMatched).toBe(true);
     expect(found?.manuallyMatched).toBe(false);
+    expect(found?.category).toBe(row.category);
+    expect(found?.productCategoryName).toBe(row.category);
 
     await decideCatalogueImage(row.sku, "APPROVED", actorId);
     const onTarget = await db.select({ url: productImages.url }).from(productImages).where(eq(productImages.productId, target.product.id)).orderBy(asc(productImages.sortOrder));
