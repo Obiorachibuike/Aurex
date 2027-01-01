@@ -96,6 +96,26 @@ export async function bulkSetRetailPriceAction(_p: S, fd: FormData): Promise<S> 
   });
 }
 
+/**
+ * Inline quantity from the products table: sets a single-variant product's
+ * on-hand stock outright (recorded as a stock movement via adjustStock).
+ * Multi-variant products keep using the product page's per-variant editor.
+ */
+export async function setProductQuantityAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`product-quantity:${actor.id}`, 60, 600);
+    const variantId = uuid.parse(str(fd, "variantId"));
+    const quantity = int(fd, "quantity");
+    if (!Number.isFinite(quantity) || quantity < 0) throw new AppError("Enter a whole quantity of 0 or more.");
+    const row = await adjustStock({ variantId, mode: "SET", value: quantity, note: "Updated from the products table", actorId: actor.id });
+    await audit({ actorId: actor.id, action: "inventory.adjust", entityType: "variant", entityId: variantId, metadata: { mode: "SET", value: quantity, onHand: row.onHand, source: "PRODUCTS_TABLE" } });
+    clearCatalogCache();
+    revalidatePath("/", "layout");
+    return { message: `Quantity set to ${row.onHand}.` };
+  });
+}
+
 export async function adjustStockAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("inventory.manage");

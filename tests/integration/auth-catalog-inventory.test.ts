@@ -1,12 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { auditLogs, authTokens, brands, categories, inventoryMovements, notifications, priceHistory, products, productVariants, roles, userSessions, users } from "@/db/schema";
+import { auditLogs, authTokens, brands, categories, inventoryMovements, notifications, priceHistory, productImages, products, productVariants, roles, userSessions, users } from "@/db/schema";
 import { seedBase } from "@/db/seed/base";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
 import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
-import { bulkSetRetailPriceByScope, getProductForEdit, saveProduct, setProductStatus } from "@/services/admin-catalog";
+import { bulkSetRetailPriceByScope, getProductForEdit, listProductsAdmin, saveProduct, setProductStatus } from "@/services/admin-catalog";
 import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -351,5 +351,35 @@ describe("inventory adjustments", () => {
     await expect(bulkSetRetailPriceByScope({ retailPrice: 100, actorId: actor })).rejects.toMatchObject({ code: "BULK_PRICE_SCOPE_REQUIRED" });
     const noop = await bulkSetRetailPriceByScope({ brandId: brand!.id, retailPrice: 777_000, actorId: actor });
     expect(noop.variants).toBe(0);
+  });
+
+  it("sorts the admin product list, filters products without an image, and flags single-variant stock for inline edits", async () => {
+    const tag = uniq("srt");
+    const alpha = await makeProduct({ name: `${tag} Alpha`, stock: 30, retail: 300_000 });
+    const beta = await makeProduct({ name: `${tag} Beta`, stock: 5, retail: 100_000, status: "DRAFT" });
+    const gamma = await makeProduct({ name: `${tag} Gamma`, stock: 15, retail: 200_000 });
+    await db.update(products).set({ soldCount: 40 }).where(eq(products.id, alpha.product.id));
+    await db.update(products).set({ soldCount: 90 }).where(eq(products.id, beta.product.id));
+    await db.update(products).set({ soldCount: 10 }).where(eq(products.id, gamma.product.id));
+    await db.insert(productImages).values({ productId: gamma.product.id, url: `/img-${tag}.jpg`, sortOrder: 0 });
+
+    const ids = (rows: Awaited<ReturnType<typeof listProductsAdmin>>["rows"]) => rows.map((r) => r.id);
+    expect(ids((await listProductsAdmin({ q: tag, sort: "sales", dir: "desc", pageSize: 50 })).rows)).toEqual([beta.product.id, alpha.product.id, gamma.product.id]);
+    expect(ids((await listProductsAdmin({ q: tag, sort: "stock", dir: "asc", pageSize: 50 })).rows)).toEqual([beta.product.id, gamma.product.id, alpha.product.id]);
+    expect(ids((await listProductsAdmin({ q: tag, sort: "name", dir: "asc", pageSize: 50 })).rows)).toEqual([alpha.product.id, beta.product.id, gamma.product.id]);
+    expect(ids((await listProductsAdmin({ q: tag, sort: "price", dir: "asc", pageSize: 50 })).rows)).toEqual([beta.product.id, gamma.product.id, alpha.product.id]);
+    const byStatus = await listProductsAdmin({ q: tag, sort: "status", dir: "asc", pageSize: 50 });
+    expect(byStatus.rows[0]!.id).toBe(alpha.product.id); // ACTIVE sorts before DRAFT
+    expect(byStatus.rows[byStatus.rows.length - 1]!.id).toBe(beta.product.id);
+
+    const noImage = await listProductsAdmin({ q: tag, noImage: true, pageSize: 50 });
+    expect(noImage.total).toBe(2);
+    expect(ids(noImage.rows).sort()).toEqual([alpha.product.id, beta.product.id].sort());
+    const flags = Object.fromEntries(noImage.rows.map((r) => [r.id, r]));
+    expect(flags[alpha.product.id]!.hasImage).toBe(false);
+    expect(flags[alpha.product.id]!.stockEdit).toEqual({ variantId: alpha.variant.id, quantity: 30 });
+    expect(flags[beta.product.id]!.isLowStock).toBe(true); // 5 available against the default threshold of 5
+    const all = await listProductsAdmin({ q: tag, pageSize: 50 });
+    expect(all.rows.find((r) => r.id === gamma.product.id)!.hasImage).toBe(true);
   });
 });
