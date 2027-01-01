@@ -1,7 +1,7 @@
-import { Plus, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bulkSetRetailPriceAction, productStatusAction } from "@/actions/admin";
+import { bulkSetRetailPriceAction, productStatusAction, setProductQuantityAction } from "@/actions/admin";
 import { AdminHeader, SearchForm } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
@@ -12,13 +12,19 @@ import { ProductExport } from "@/components/admin/product-export";
 
 export const metadata: Metadata = { title: "Products" };
 const STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
+/** Sortable columns of the products table, with the direction a first click applies. */
+const SORTS = ["name", "status", "price", "stock", "sales"] as const;
+const SORT_DEFAULT_DIR: Record<(typeof SORTS)[number], "asc" | "desc"> = { name: "asc", status: "asc", price: "asc", stock: "asc", sales: "desc" };
 
-export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; page?: string }> }) {
+export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: string; sort?: string; dir?: string; page?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
+  const sort = SORTS.find((s) => s === sp.sort);
+  const dir = sort ? (sp.dir === "asc" || sp.dir === "desc" ? sp.dir : SORT_DEFAULT_DIR[sort]) : undefined;
+  const noImage = sp.noImage === "1";
   const [res, taxonomy] = await Promise.all([
-    listProductsAdmin({ q: sp.q, status, categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, page: Number(sp.page) || 1 }),
+    listProductsAdmin({ q: sp.q, status, categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, noImage, sort, dir, page: Number(sp.page) || 1 }),
     listTaxonomy(),
   ]);
   const categories = taxonomy.categories.filter((c) => c.isActive);
@@ -35,13 +41,29 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
     ...(sp.categoryId ? { categoryId: sp.categoryId } : {}),
     ...(sp.brandId ? { brandId: sp.brandId } : {}),
     ...(sp.subBrandId ? { subBrandId: sp.subBrandId } : {}),
+    ...(noImage ? { noImage: "1" } : {}),
+    ...(sort ? { sort } : {}),
+    ...(dir ? { dir } : {}),
   };
   const href = (page: number) => `/admin/products?${new URLSearchParams({ ...baseParams, page: String(page) })}`;
+  // Clicking the active column flips its direction; any other column starts at its default direction. Sorting returns to page 1.
+  const sortHref = (key: (typeof SORTS)[number]) => {
+    const nextDir = sort === key ? (dir === "asc" ? "desc" : "asc") : SORT_DEFAULT_DIR[key];
+    return `/admin/products?${new URLSearchParams({ ...baseParams, sort: key, dir: nextDir })}`;
+  };
+  const sortHeader = (label: string, key: (typeof SORTS)[number], className?: string) => (
+    <th key={key} className={className} aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : undefined}>
+      <Link href={sortHref(key)} className={`inline-flex items-center gap-1 hover:text-gold-bright ${sort === key ? "font-semibold text-gold-bright" : ""}`} data-testid={`sort-${key}`}>
+        {label}
+        {sort === key ? (dir === "asc" ? <ArrowUp className="size-3.5" aria-hidden /> : <ArrowDown className="size-3.5" aria-hidden />) : <ArrowUpDown className="size-3.5 opacity-40" aria-hidden />}
+      </Link>
+    </th>
+  );
   return (
     <>
       <AdminHeader
         title="Products"
-        description={`${res.total} product(s)`}
+        description={noImage ? `${res.total} product(s) without an image` : `${res.total} product(s)`}
         actions={
           <div className="flex flex-wrap gap-2">
             <ProductExport query={new URLSearchParams(baseParams).toString()} />
@@ -59,6 +81,9 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         <select name="categoryId" defaultValue={sp.categoryId ?? ""} aria-label="Category" className="input w-auto" data-testid="filter-category"><option value="">All categories</option>{categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select>
         <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
         <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
+        <select name="noImage" defaultValue={noImage ? "1" : ""} aria-label="Images" className="input w-auto" data-testid="filter-no-image"><option value="">All images</option><option value="1">Without an image</option></select>
+        {sort ? <input type="hidden" name="sort" value={sort} /> : null}
+        {dir ? <input type="hidden" name="dir" value={dir} /> : null}
       </SearchForm>
       <section className="card mb-5 p-4" aria-labelledby="bulk-price-h" data-testid="bulk-price-panel">
         <h2 id="bulk-price-h" className="font-semibold">Set one price for a category and/or brand</h2>
@@ -89,22 +114,36 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
           <SubmitButton confirm="Set this price on every product in the chosen category/brand?" pendingLabel="Updating prices…">Update prices</SubmitButton>
         </ActionForm>
       </section>
+      <p className="mb-3 max-w-3xl text-sm text-muted">
+        Click a column heading to sort (click again to reverse). Products with a single variant can have their quantity
+        set right in the table — low-stock items are highlighted. Filter by “Without an image” to find products still
+        needing a photo; the count above shows how many there are.
+      </p>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
-          <thead><tr><th>Product</th><th>Status</th><th className="text-right">Retail from</th><th className="text-right">Wholesale from</th><th className="text-right">Available</th><th className="text-right">Sold</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sortHeader("Product", "name")}{sortHeader("Status", "status")}{sortHeader("Retail from", "price", "text-right")}<th className="text-right">Wholesale from</th>{sortHeader("Available", "stock", "text-right")}{sortHeader("Sold", "sales", "text-right")}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {res.rows.map((p) => (
               <tr key={p.id} data-testid="admin-product-row">
                 <td>
                   <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:text-gold-bright">
                     <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-card"><ProductImage src={p.image} alt="" sizes="40px" /></span>
-                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category}{p.brand ? ` · ${p.brand}` : ""}{p.subBrand ? ` / ${p.subBrand}` : ""} · <span className="font-mono">{p.sku}</span></span></span>
+                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category}{p.brand ? ` · ${p.brand}` : ""}{p.subBrand ? ` / ${p.subBrand}` : ""} · <span className="font-mono">{p.sku}</span></span>{!p.hasImage ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No image — add one on the product page</span> : null}</span>
                   </Link>
                 </td>
                 <td><StatusBadge status={p.status} />{p.isDemo ? <span className="badge ml-1">Demo</span> : null}</td>
                 <td className="text-right tabular-nums">{p.minPrice != null ? formatMoney(p.minPrice) : "—"}</td>
                 <td className="text-right tabular-nums text-muted">{p.minWholesale != null ? formatMoney(p.minWholesale) : "—"}</td>
-                <td className="text-right"><span className={`badge ${p.available <= 0 ? "badge-red" : ""}`}>{p.available}</span></td>
+                <td className="text-right">
+                  <span className={`badge ${p.available <= 0 ? "badge-red" : p.isLowStock ? "badge-amber" : ""}`} title={p.isLowStock ? "Low stock" : undefined}>{p.available}</span>
+                  {p.stockEdit ? (
+                    <ActionForm action={setProductQuantityAction} className="mt-1 flex items-center justify-end gap-1">
+                      <input type="hidden" name="variantId" value={p.stockEdit.variantId} />
+                      <input type="number" name="quantity" min="0" step="1" required defaultValue={p.stockEdit.quantity} aria-label={`Quantity for ${p.name}`} className="input w-20 py-1 text-right tabular-nums" data-testid="row-quantity" />
+                      <SubmitButton className="btn-outline btn-sm">Set</SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </td>
                 <td className="text-right tabular-nums text-muted">{p.soldCount}</td>
                 <td>
                   <div className="flex justify-end gap-1">
@@ -117,7 +156,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {!res.rows.length ? <tr><td colSpan={7} className="py-10 text-center text-muted">No products match.</td></tr> : null}
+            {!res.rows.length ? <tr><td colSpan={7} className="py-10 text-center text-muted">{noImage ? "Every product has an image." : "No products match."}</td></tr> : null}
           </tbody>
         </table>
       </div>

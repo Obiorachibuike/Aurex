@@ -268,7 +268,10 @@ export async function deleteProduct(productId: string, actorId: string | null): 
   clearCatalogCache();
 }
 
-export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; brandId?: string; subBrandId?: string; page?: number; pageSize?: number }) {
+/** Columns the admin products table can be sorted by. */
+export type AdminProductSort = "name" | "status" | "price" | "stock" | "sales" | "newest";
+
+export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: boolean; sort?: AdminProductSort; dir?: "asc" | "desc"; page?: number; pageSize?: number }) {
   const pageSize = Math.min(filter.pageSize ?? 25, 100);
   const page = Math.max(1, filter.page ?? 1);
   const q = filter.q?.trim();
@@ -278,9 +281,25 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     filter.categoryId ? eq(products.categoryId, filter.categoryId) : undefined,
     filter.brandId ? eq(products.brandId, filter.brandId) : undefined,
     filter.subBrandId ? eq(products.subBrandId, filter.subBrandId) : undefined,
+    filter.noImage ? sql`not exists (select 1 from ${productImages} i where i.product_id = ${products.id})` : undefined,
     q ? or(ilike(products.name, `%${escapeLike(q)}%`), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${`%${escapeLike(q)}%`})`) : undefined,
   );
   const [{ count } = { count: 0 }] = await db.select({ count: sql<number>`count(*)::int` }).from(products).where(where);
+  const priceExpr = sql<number | null>`(select min(v.retail_price)::int from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`;
+  const stockExpr = sql<number>`coalesce((select sum(greatest(inv.on_hand - inv.reserved, 0))::int from ${productVariants} v join ${inventory} inv on inv.variant_id = v.id where v.product_id = ${products.id} and v.deleted_at is null), 0)`;
+  const dirFn = (c: Parameters<typeof asc>[0]) => (filter.dir === "asc" ? asc(c) : desc(c));
+  const primarySort =
+    filter.sort === "name" ? dirFn(sql`lower(${products.name})`)
+    : filter.sort === "status" ? dirFn(sql`${products.status}::text`)
+    : filter.sort === "sales" ? dirFn(products.soldCount)
+    : filter.sort === "price" ? dirFn(sql`coalesce(${priceExpr}, 0)`)
+    : filter.sort === "stock" ? dirFn(stockExpr)
+    : filter.sort === "newest" ? dirFn(products.createdAt)
+    : null;
+  // Name then id tiebreaks keep pagination stable when the sort key ties.
+  const orderBy = primarySort
+    ? [primarySort, ...(filter.sort === "name" ? [] : [asc(sql`lower(${products.name})`)]), asc(products.id)]
+    : [desc(products.updatedAt)];
   const rows = await db
     .select({
       id: products.id, name: products.name, slug: products.slug, status: products.status, isFeatured: products.isFeatured, isDemo: products.isDemo, soldCount: products.soldCount, updatedAt: products.updatedAt,
@@ -289,19 +308,50 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
       subBrand: subBrands.name,
       image: sql<string | null>`(select url from ${productImages} i where i.product_id = ${products.id} order by i.sort_order limit 1)`,
       sku: sql<string | null>`(select string_agg(v.sku, ', ' order by v.is_default desc) from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`,
-      minPrice: sql<number | null>`(select min(v.retail_price)::int from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`,
+      minPrice: priceExpr,
       minWholesale: sql<number | null>`(select min(v.wholesale_price)::int from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`,
-      available: sql<number>`coalesce((select sum(greatest(inv.on_hand - inv.reserved, 0))::int from ${productVariants} v join ${inventory} inv on inv.variant_id = v.id where v.product_id = ${products.id} and v.deleted_at is null), 0)`,
+      available: stockExpr,
     })
     .from(products)
     .innerJoin(categories, eq(categories.id, products.categoryId))
     .leftJoin(brands, eq(brands.id, products.brandId))
     .leftJoin(subBrands, eq(subBrands.id, products.subBrandId))
     .where(where)
-    .orderBy(desc(products.updatedAt))
+    .orderBy(...orderBy)
     .limit(pageSize)
     .offset((page - 1) * pageSize);
-  return { rows, total: Number(count), page, pageSize, pageCount: Math.max(1, Math.ceil(Number(count) / pageSize)) };
+  // Inline stock editing + low-stock flag for the visible page, batched:
+  // a product with exactly one live variant exposes that variant's on-hand
+  // quantity so staff can set it straight from the table; availability at
+  // or below the combined reorder thresholds reads as low stock.
+  const productIds = rows.map((r) => r.id);
+  const variantRows = productIds.length
+    ? await db
+        .select({ productId: productVariants.productId, id: productVariants.id, isDefault: productVariants.isDefault, onHand: inventory.onHand, lowStockThreshold: inventory.lowStockThreshold })
+        .from(productVariants)
+        .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
+        .where(and(inArray(productVariants.productId, productIds), isNull(productVariants.deletedAt)))
+    : [];
+  type VariantInfo = { count: number; threshold: number; firstId: string; firstOnHand: number; defaultId?: string; defaultOnHand?: number };
+  const infoByProduct = new Map<string, VariantInfo>();
+  for (const v of variantRows) {
+    const info = infoByProduct.get(v.productId) ?? { count: 0, threshold: 0, firstId: v.id, firstOnHand: v.onHand ?? 0 };
+    info.count += 1;
+    info.threshold += v.lowStockThreshold ?? 5;
+    if (v.isDefault) { info.defaultId = v.id; info.defaultOnHand = v.onHand ?? 0; }
+    infoByProduct.set(v.productId, info);
+  }
+  const enriched = rows.map((r) => {
+    const info = infoByProduct.get(r.id);
+    const single = info && info.count === 1 ? info : null;
+    return {
+      ...r,
+      hasImage: r.image != null,
+      isLowStock: Boolean(info) && r.available <= info!.threshold,
+      stockEdit: single ? { variantId: single.defaultId ?? single.firstId, quantity: single.defaultOnHand ?? single.firstOnHand } : null,
+    };
+  });
+  return { rows: enriched, total: Number(count), page, pageSize, pageCount: Math.max(1, Math.ceil(Number(count) / pageSize)) };
 }
 
 export async function getProductForEdit(productId: string) {
