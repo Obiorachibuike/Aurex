@@ -3953,6 +3953,8 @@ export const catalogueImageReviews = pgTable("catalogue_image_reviews", {
   publishedUrl: text("published_url"),
   /** Staff-matched product in the shop when the SKU does not resolve to a product (or resolves wrongly). Null = fall back to the SKU owner. */
   matchedProductId: uuid("matched_product_id").references(() => products.id, { onDelete: "set null" }),
+  /** Staff-edited product name used for display and shop name+category matching instead of the catalogue row's name. Null = catalogue name. */
+  nameOverride: text("name_override"),
   note: text("note"),
   reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
   reviewedAt: ts("reviewed_at"),

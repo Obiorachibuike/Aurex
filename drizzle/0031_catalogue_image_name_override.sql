@@ -1,0 +1,1 @@
+ALTER TABLE "catalogue_image_reviews" ADD COLUMN "name_override" text;

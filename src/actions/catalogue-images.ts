@@ -1,12 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { bool, optStr, runAction, str, uuidOrNull, type ActionState } from "@/lib/action";
+import { bool, kobo, optStr, runAction, str, uuidOrNull, type ActionState } from "@/lib/action";
 import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { clearCatalogCache } from "@/services/catalog";
-import { addImageToProductByLookup, decideCatalogueImage, matchCatalogueImageToProduct, regenerateCatalogueImage } from "@/services/catalogue-images";
+import {
+  addImageToProductByLookup,
+  createProductForCatalogueImage,
+  decideCatalogueImage,
+  matchCatalogueImageToProduct,
+  regenerateCatalogueImage,
+  setCatalogueImageName,
+} from "@/services/catalogue-images";
 
 const refresh = () => {
   clearCatalogCache();
@@ -75,5 +82,41 @@ export async function matchCatalogueImageAction(_p: ActionState, fd: FormData): 
         ? `Matched to “${result.productName ?? "product"}”. Approve the image to add it there.`
         : "Match removed — this item is back to its SKU product (if any).",
     };
+  }, { scope: "admin.catalogue-images", audience: "admin" });
+}
+
+/** Sets (or clears) the staff-edited name so the card can find its shop product by name + category. */
+export async function editCatalogueImageNameAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`catalogue-image-rename:${actor.id}`, 60, 600);
+    const sku = str(fd, "sku");
+    if (!sku) throw new AppError("Missing item.", "CATALOGUE_SKU_MISSING", 400);
+    const result = await setCatalogueImageName({ sku, name: str(fd, "name"), actorId: actor.id });
+    refresh();
+    return {
+      message: result.matchedProductName
+        ? `Name saved — now matches “${result.matchedProductName}” in the shop.`
+        : "Name saved. Still no product with this name + category — check the spelling or create the product below.",
+    };
+  }, { scope: "admin.catalogue-images", audience: "admin" });
+}
+
+/** Creates the shop product for an item that matches nothing yet, linked so approval publishes onto it. */
+export async function createProductForCatalogueImageAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`catalogue-image-create:${actor.id}`, 60, 600);
+    const sku = str(fd, "sku");
+    if (!sku) throw new AppError("Missing item.", "CATALOGUE_SKU_MISSING", 400);
+    const name = str(fd, "name");
+    if (!name) throw new AppError("Enter a product name.", "PRODUCT_NAME_REQUIRED", 400);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    if (!categoryId) throw new AppError("Choose the category this product belongs to.", "CATEGORY_REQUIRED", 400);
+    const price = kobo(fd, "retailPrice");
+    if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
+    const result = await createProductForCatalogueImage({ sku, name, categoryId, variantSku: str(fd, "variantSku") || sku, retailPriceMinor: price, actorId: actor.id });
+    refresh();
+    return { message: `“${result.name}” created in ${result.categoryName} as a draft. Approve the image to add it.` };
   }, { scope: "admin.catalogue-images", audience: "admin" });
 }

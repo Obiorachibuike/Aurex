@@ -1,12 +1,13 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, max } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
-import { catalogueImageReviews, categories, productImages, productVariants, products } from "@/db/schema";
+import { slugify } from "@/lib/utils";
+import { catalogueImageReviews, categories, inventory, productImages, productVariants, products } from "@/db/schema";
 import { readPicks, readProgress, readSourcePhoto, renderPhoto, type ProgressRow } from "@/lib/catalogue-image/research";
 import { formatTitle, parseSpecLine } from "@/lib/catalogue-image/spec-line";
 import { cloudinaryConfigured, sniffImageType, uploadProductImage } from "@/lib/cloudinary";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
-import { normalizeProductName } from "./product-name";
+import { normalizeProductName, reserveProductName } from "./product-name";
 
 export const REVIEW_VIEWS = ["confirmed", "unconfirmed", "no_photo", "approved", "rejected", "failed", "existing"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
@@ -30,6 +31,10 @@ export type ReviewItem = Pick<ProgressRow, "reference" | "sku" | "name" | "sourc
   category: string;
   /** Category the resolved shop product actually sits in — shown so staff can verify the fetch before approving. */
   productCategoryName: string | null;
+  /** Name as written on the catalogue row, before any staff edit. */
+  catalogueName: string;
+  /** True when staff renamed the item to match the shop product's name. */
+  nameEdited: boolean;
 };
 
 const PAGE_SIZE = 24;
@@ -70,7 +75,8 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
   for (const row of rows) {
     const view = viewOf(row, decisions.get(row.sku));
     counts[view]++;
-    if (view === opts.view && (!q || `${row.name} ${row.sku} ${row.title}`.toLowerCase().includes(q))) matching.push(row);
+    const effectiveName = decisions.get(row.sku)?.nameOverride || row.name;
+    if (view === opts.view && (!q || `${effectiveName} ${row.sku} ${row.title}`.toLowerCase().includes(q))) matching.push(row);
   }
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.trunc(opts.page || 1)), pageCount);
@@ -116,7 +122,7 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       for (const r of unresolved) {
         const catId = catIdByHint.get(normalizeProductName(r.category));
         if (!catId) continue;
-        const hits = groups.get(`${catId}|${normalizeProductName(r.name)}`) ?? [];
+        const hits = groups.get(`${catId}|${normalizeProductName(decisions.get(r.sku)?.nameOverride || r.name)}`) ?? [];
         if (hits.length === 1) nameMatchedById.set(r.sku, hits[0]!);
       }
     }
@@ -131,9 +137,11 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
     const owner = matched ?? skuOwner ?? nameOwner;
     const own = images.filter((i) => i.productId === owner?.id);
     const imageUrl = d?.imageUrl ?? (row.generation === "existing" ? row.outputFile : bundledUrl(row));
+    const effectiveName = d?.nameOverride || row.name;
     return {
-      reference: row.reference, sku: row.sku, name: row.name, sourceUrl: row.sourceUrl, notes: row.notes,
-      title: d?.title ?? (row.title || row.name), specs: d?.specs ?? row.specs, category: row.category,
+      reference: row.reference, sku: row.sku, name: effectiveName, sourceUrl: row.sourceUrl, notes: row.notes,
+      catalogueName: row.name, nameEdited: Boolean(d?.nameOverride),
+      title: d?.title ?? (row.title || effectiveName), specs: d?.specs ?? row.specs, category: row.category,
       view: opts.view, imageUrl, hasSource: Boolean(row.sourceFile), staffNote: d?.note ?? null,
       product: owner ? { id: owner.id, name: owner.name, images: own.length } : null,
       onProduct: own.some((i) => i.url === imageUrl),
@@ -223,7 +231,7 @@ export async function decideCatalogueImage(sku: string, status: "APPROVED" | "RE
     const url = d!.imageUrl ?? bundledUrl(row);
     if (status === "APPROVED" && !url) throw new AppError(`There is no image to approve for ${sku} yet.`, "CATALOGUE_IMAGE_MISSING", 409);
     // Effective product: manual match, else SKU owner, else unique name + category.
-    const { owner, source: ownerSource } = await resolveCatalogueOwner(tx, { sku, name: row.name, category: row.category, matchedProductId: d!.matchedProductId });
+    const { owner, source: ownerSource } = await resolveCatalogueOwner(tx, { sku, name: d!.nameOverride || row.name, category: row.category, matchedProductId: d!.matchedProductId });
 
     let publishedUrl = d!.publishedUrl;
     if (owner && publishedUrl && (status === "REJECTED" || publishedUrl !== url)) {
@@ -411,10 +419,11 @@ export async function matchCatalogueImageToProduct(input: { sku: string; product
     }
     await tx.insert(catalogueImageReviews).values({ sku: input.sku }).onConflictDoNothing();
     const [d] = await tx.select().from(catalogueImageReviews).where(eq(catalogueImageReviews.sku, input.sku)).for("update");
+    const effectiveName = d!.nameOverride || row.name;
     const previousOwnerId =
-      (await resolveCatalogueOwner(tx, { sku: input.sku, name: row.name, category: row.category, matchedProductId: d!.matchedProductId })).owner?.id ?? null;
+      (await resolveCatalogueOwner(tx, { sku: input.sku, name: effectiveName, category: row.category, matchedProductId: d!.matchedProductId })).owner?.id ?? null;
     const nextOwnerId =
-      (await resolveCatalogueOwner(tx, { sku: input.sku, name: row.name, category: row.category, matchedProductId: input.productId })).owner?.id ?? null;
+      (await resolveCatalogueOwner(tx, { sku: input.sku, name: effectiveName, category: row.category, matchedProductId: input.productId })).owner?.id ?? null;
     let publishedUrl = d!.publishedUrl;
     if (publishedUrl && previousOwnerId && previousOwnerId !== nextOwnerId) {
       await tx.delete(productImages).where(and(eq(productImages.productId, previousOwnerId), eq(productImages.url, publishedUrl)));
@@ -432,5 +441,103 @@ export async function matchCatalogueImageToProduct(input: { sku: string; product
       tx,
     );
     return { productId: input.productId, productName };
+  });
+}
+
+/** Categories in the shop, for the create-product form's category picker. */
+export async function listShopCategories() {
+  return db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.name));
+}
+
+/**
+ * Staff-edited name for a review item. The catalogue name often differs
+ * slightly from the shop product's name, which defeats the name +
+ * category check; setting the shop's exact name makes the card resolve
+ * automatically. Blank clears the edit back to the catalogue name.
+ * Returns the effective name and the product it now resolves to (if any).
+ */
+export async function setCatalogueImageName(input: { sku: string; name: string; actorId: string }) {
+  const row = reviewable(input.sku);
+  const trimmed = input.name.trim();
+  if (trimmed.length > 200) throw new AppError("Product names can be at most 200 characters.", "PRODUCT_NAME_TOO_LONG", 400);
+  const nameOverride = trimmed || null;
+  await db.transaction(async (tx) => {
+    await tx.insert(catalogueImageReviews).values({ sku: input.sku }).onConflictDoNothing();
+    await tx.update(catalogueImageReviews).set({ nameOverride }).where(eq(catalogueImageReviews.sku, input.sku));
+    await audit(
+      { actorId: input.actorId, action: "catalogue_image.rename", entityType: "catalogue_image_review", entityId: null, metadata: { sku: input.sku, nameOverride, catalogueName: row.name } },
+      tx,
+    );
+  });
+  const effectiveName = nameOverride ?? row.name;
+  const [d] = await db
+    .select({ matchedProductId: catalogueImageReviews.matchedProductId })
+    .from(catalogueImageReviews)
+    .where(eq(catalogueImageReviews.sku, input.sku));
+  const { owner } = await resolveCatalogueOwner(db, { sku: input.sku, name: effectiveName, category: row.category, matchedProductId: d?.matchedProductId ?? null });
+  return { name: effectiveName, matchedProductName: owner?.name ?? null };
+}
+
+/**
+ * Creates the shop product for a review item that matches nothing yet —
+ * a draft product (name + chosen category) with one default variant
+ * (the item's SKU unless changed, at the given retail price) and zero
+ * stock, linked to the item so approval publishes onto it. Staff finish
+ * pricing/publishing on the product page. Duplicate name in the chosen
+ * category is rejected by the shop's name guard; a taken variant SKU is
+ * reported with a pointer to manual matching instead.
+ */
+export async function createProductForCatalogueImage(input: {
+  sku: string;
+  name: string;
+  categoryId: string;
+  variantSku: string;
+  retailPriceMinor: number;
+  actorId: string;
+}) {
+  reviewable(input.sku);
+  const name = input.name.trim();
+  if (!name) throw new AppError("Enter a product name.", "PRODUCT_NAME_REQUIRED", 400);
+  if (name.length > 200) throw new AppError("Product names can be at most 200 characters.", "PRODUCT_NAME_TOO_LONG", 400);
+  const variantSku = input.variantSku.trim().toUpperCase();
+  if (!variantSku) throw new AppError("Enter a variant SKU.", "VARIANT_SKU_REQUIRED", 400);
+  if (!Number.isInteger(input.retailPriceMinor) || input.retailPriceMinor <= 0) {
+    throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const [category] = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
+  if (!category) throw new AppError("That category no longer exists.", "CATEGORY_NOT_FOUND", 404);
+  const [skuTaken] = await db
+    .select({ id: productVariants.id })
+    .from(productVariants)
+    .where(and(eq(productVariants.sku, variantSku), isNull(productVariants.deletedAt)))
+    .limit(1);
+  if (skuTaken) {
+    throw new AppError(`SKU ${variantSku} is already used by another variant — match this image to that product instead.`, "CATALOGUE_SKU_EXISTS", 409);
+  }
+
+  return db.transaction(async (tx) => {
+    await reserveProductName(tx, name, category.id, null, null);
+    const base = slugify(name) || "product";
+    let slug = base;
+    for (let n = 2; n < 500; n++) {
+      const [found] = await tx.select({ id: products.id }).from(products).where(eq(products.slug, slug)).limit(1);
+      if (!found) break;
+      slug = `${base}-${n}`;
+    }
+    const [product] = await tx.insert(products).values({ name, slug, categoryId: category.id }).returning({ id: products.id });
+    const [variant] = await tx
+      .insert(productVariants)
+      .values({ productId: product!.id, sku: variantSku, retailPrice: input.retailPriceMinor, isDefault: true })
+      .returning({ id: productVariants.id });
+    await tx.insert(inventory).values({ variantId: variant!.id, onHand: 0 });
+    await tx
+      .insert(catalogueImageReviews)
+      .values({ sku: input.sku, matchedProductId: product!.id })
+      .onConflictDoUpdate({ target: catalogueImageReviews.sku, set: { matchedProductId: product!.id } });
+    await audit(
+      { actorId: input.actorId, action: "catalogue_image.create_product", entityType: "product", entityId: product!.id, metadata: { sku: input.sku, name, category: category.name, variantSku } },
+      tx,
+    );
+    return { productId: product!.id, name, categoryName: category.name };
   });
 }

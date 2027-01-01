@@ -3,7 +3,16 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { closeDb, db } from "@/db";
 import { catalogueImageReviews, categories, productImages, productVariants } from "@/db/schema";
 import { readProgress } from "@/lib/catalogue-image/research";
-import { addImageToProductByLookup, decideCatalogueImage, listCatalogueImages, matchCatalogueImageToProduct, regenerateCatalogueImage, searchProductsForImageLookup } from "@/services/catalogue-images";
+import {
+  addImageToProductByLookup,
+  createProductForCatalogueImage,
+  decideCatalogueImage,
+  listCatalogueImages,
+  matchCatalogueImageToProduct,
+  regenerateCatalogueImage,
+  searchProductsForImageLookup,
+  setCatalogueImageName,
+} from "@/services/catalogue-images";
 import { makeProduct, makeUser, uniq } from "../helpers/fixtures";
 
 afterAll(async () => closeDb());
@@ -172,5 +181,58 @@ describe("catalogue image review", () => {
     expect(none.items).toEqual([]);
     // The dropdown options stay stable while a filter is active.
     expect(none.categories).toEqual([{ name: "Power Flex Cables", count: expected }]);
+  });
+
+  it("lets staff edit the name so the card finds the shop product, and clear it back", async () => {
+    const row = made[3]!;
+    const slug = row.category.toLowerCase().replace(/\s+/g, "-");
+    const [existingCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
+    if (!existingCat) await db.insert(categories).values({ name: row.category, slug });
+    const target = await makeProduct({ name: `Renamed Part ${uniq("rn")}`, category: slug });
+    expect((await find("confirmed", row.sku))?.product ?? null).toBeNull();
+
+    const renamed = await setCatalogueImageName({ sku: row.sku, name: target.product.name, actorId });
+    expect(renamed.matchedProductName).toBe(target.product.name);
+    const item = await find("confirmed", row.sku);
+    expect(item?.name).toBe(target.product.name);
+    expect(item?.catalogueName).toBe(row.name);
+    expect(item?.nameEdited).toBe(true);
+    expect(item?.product?.id).toBe(target.product.id);
+    expect(item?.nameMatched).toBe(true);
+
+    await setCatalogueImageName({ sku: row.sku, name: "", actorId });
+    const cleared = await find("confirmed", row.sku);
+    expect(cleared?.name).toBe(row.name);
+    expect(cleared?.nameEdited).toBe(false);
+    expect(cleared?.product ?? null).toBeNull();
+  });
+
+  it("creates the shop product from a card when no match exists, then approval publishes onto it", async () => {
+    const row = made[4]!;
+    const slug = row.category.toLowerCase().replace(/\s+/g, "-");
+    const [existingCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
+    let categoryId = existingCat?.id;
+    if (!categoryId) {
+      const [created] = await db.insert(categories).values({ name: row.category, slug }).returning({ id: categories.id });
+      categoryId = created!.id;
+    }
+    expect((await find("confirmed", row.sku))?.product ?? null).toBeNull();
+
+    const created = await createProductForCatalogueImage({ sku: row.sku, name: row.name, categoryId: categoryId!, variantSku: row.sku, retailPriceMinor: 850_000, actorId });
+    expect(created.categoryName).toBe(row.category);
+    expect((await find("confirmed", row.sku))?.product?.id).toBe(created.productId);
+
+    await decideCatalogueImage(row.sku, "APPROVED", actorId);
+    const onProduct = await db.select({ url: productImages.url }).from(productImages).where(eq(productImages.productId, created.productId)).orderBy(asc(productImages.sortOrder));
+    expect(onProduct.map((i) => i.url)).toEqual([row.outputFile]);
+
+    // Taken variant SKU: refused with a pointer to manual matching.
+    await expect(
+      createProductForCatalogueImage({ sku: made[5]!.sku, name: made[5]!.name, categoryId: categoryId!, variantSku: row.sku, retailPriceMinor: 100_000, actorId }),
+    ).rejects.toMatchObject({ code: "CATALOGUE_SKU_EXISTS" });
+    // Duplicate name in the category: refused by the shop's name guard.
+    await expect(
+      createProductForCatalogueImage({ sku: made[5]!.sku, name: row.name, categoryId: categoryId!, variantSku: "FRESH-SKU-001", retailPriceMinor: 100_000, actorId }),
+    ).rejects.toMatchObject({ code: "PRODUCT_NAME_DUPLICATE" });
   });
 });
