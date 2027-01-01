@@ -1,10 +1,11 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, db } from "@/db";
-import { catalogueImageReviews, categories, productImages, productVariants } from "@/db/schema";
+import { brands, catalogueImageReviews, categories, inventory, productImages, products, productVariants } from "@/db/schema";
 import { readProgress } from "@/lib/catalogue-image/research";
 import {
   addImageToProductByLookup,
+  bulkCreateMissingProducts,
   createProductForCatalogueImage,
   decideCatalogueImage,
   listCatalogueImages,
@@ -218,8 +219,17 @@ describe("catalogue image review", () => {
     }
     expect((await find("confirmed", row.sku))?.product ?? null).toBeNull();
 
-    const created = await createProductForCatalogueImage({ sku: row.sku, name: row.name, categoryId: categoryId!, variantSku: row.sku, retailPriceMinor: 850_000, actorId });
+    const [brand] = await db.insert(brands).values({ name: `Create Brand ${uniq("cb")}`, slug: uniq("cb") }).returning({ id: brands.id });
+    const created = await createProductForCatalogueImage({ sku: row.sku, name: row.name, categoryId: categoryId!, brandId: brand!.id, variantSku: row.sku, retailPriceMinor: 850_000, compareAtPriceMinor: 1_200_000, quantity: 7, actorId });
     expect(created.categoryName).toBe(row.category);
+    // Created live (active) by default, in the chosen brand.
+    expect(created.status).toBe("ACTIVE");
+    const [createdRow] = await db.select({ status: products.status, brandId: products.brandId }).from(products).where(eq(products.id, created.productId));
+    expect(createdRow).toMatchObject({ status: "ACTIVE", brandId: brand!.id });
+    const [createdVariant] = await db.select({ id: productVariants.id, retailPrice: productVariants.retailPrice, compareAtPrice: productVariants.compareAtPrice }).from(productVariants).where(eq(productVariants.productId, created.productId));
+    expect(createdVariant).toMatchObject({ retailPrice: 850_000, compareAtPrice: 1_200_000 });
+    const [createdStock] = await db.select({ onHand: inventory.onHand }).from(inventory).where(eq(inventory.variantId, createdVariant!.id));
+    expect(createdStock!.onHand).toBe(7);
     expect((await find("confirmed", row.sku))?.product?.id).toBe(created.productId);
 
     await decideCatalogueImage(row.sku, "APPROVED", actorId);
@@ -230,9 +240,55 @@ describe("catalogue image review", () => {
     await expect(
       createProductForCatalogueImage({ sku: made[5]!.sku, name: made[5]!.name, categoryId: categoryId!, variantSku: row.sku, retailPriceMinor: 100_000, actorId }),
     ).rejects.toMatchObject({ code: "CATALOGUE_SKU_EXISTS" });
-    // Duplicate name in the category: refused by the shop's name guard.
+    // Duplicate name in the category + brand: refused by the shop's name guard.
     await expect(
-      createProductForCatalogueImage({ sku: made[5]!.sku, name: row.name, categoryId: categoryId!, variantSku: "FRESH-SKU-001", retailPriceMinor: 100_000, actorId }),
+      createProductForCatalogueImage({ sku: made[5]!.sku, name: row.name, categoryId: categoryId!, brandId: brand!.id, variantSku: "FRESH-SKU-001", retailPriceMinor: 100_000, actorId }),
     ).rejects.toMatchObject({ code: "PRODUCT_NAME_DUPLICATE" });
+
+    // Draft opt-out: staff can still create a hidden product when they tick the box.
+    const draft = await createProductForCatalogueImage({ sku: made[5]!.sku, name: `${made[5]!.name} ${uniq("dr")}`, categoryId: categoryId!, variantSku: made[5]!.sku, retailPriceMinor: 100_000, status: "DRAFT", actorId });
+    expect(draft.status).toBe("DRAFT");
+    const [draftRow] = await db.select({ status: products.status }).from(products).where(eq(products.id, draft.productId));
+    expect(draftRow!.status).toBe("DRAFT");
+  });
+
+  it("bulk-creates missing products at one price, live, and reports the ones it skips", async () => {
+    const [rowA, rowB] = [made[6]!, made[7]!];
+    const slug = rowA.category.toLowerCase().replace(/\s+/g, "-");
+    const [existingCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
+    let categoryId = existingCat?.id;
+    if (!categoryId) {
+      const [createdCat] = await db.insert(categories).values({ name: rowA.category, slug }).returning({ id: categories.id });
+      categoryId = createdCat!.id;
+    }
+    const [brand] = await db.insert(brands).values({ name: `Bulk Brand ${uniq("bb")}`, slug: uniq("bb") }).returning({ id: brands.id });
+    expect((await find("confirmed", rowA.sku))?.product ?? null).toBeNull();
+
+    // One price + category + brand creates the product (live) in one go.
+    const bulk = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: categoryId!, brandId: brand!.id, compareAtPriceMinor: 900_000, quantity: 3, q: rowA.sku, actorId });
+    expect(bulk.created).toContainEqual({ sku: rowA.sku, name: rowA.name });
+    const productId = (await find("confirmed", rowA.sku))?.product?.id;
+    expect(productId).toBeTruthy();
+    const [createdRow] = await db.select({ status: products.status, brandId: products.brandId }).from(products).where(eq(products.id, productId!));
+    expect(createdRow).toMatchObject({ status: "ACTIVE", brandId: brand!.id });
+    const [variant] = await db.select({ id: productVariants.id, retailPrice: productVariants.retailPrice, compareAtPrice: productVariants.compareAtPrice }).from(productVariants).where(eq(productVariants.productId, productId!));
+    expect(variant!.retailPrice).toBe(500_000);
+    expect(variant!.compareAtPrice).toBe(900_000);
+    const [bulkStock] = await db.select({ onHand: inventory.onHand }).from(inventory).where(eq(inventory.variantId, variant!.id));
+    expect(bulkStock!.onHand).toBe(3);
+
+    // Re-running over the same scope creates nothing twice.
+    const again = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: categoryId!, brandId: brand!.id, q: rowA.sku, actorId });
+    expect(again.created.map((c) => c.sku)).not.toContain(rowA.sku);
+    expect(again.skipped.map((s) => s.sku)).not.toContain(rowA.sku);
+
+    // A name already used in the chosen category is skipped with the reason named.
+    await makeProduct({ name: rowB.name, category: "tools" });
+    const [toolsCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, "tools"));
+    const blocked = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: toolsCat!.id, q: rowB.sku, actorId });
+    expect(blocked.created.map((c) => c.sku)).not.toContain(rowB.sku);
+    expect(blocked.skipped).toContainEqual(expect.objectContaining({ sku: rowB.sku }));
+    expect(blocked.skipped.find((s) => s.sku === rowB.sku)!.reason.length).toBeGreaterThan(0);
+    expect((await find("confirmed", rowB.sku))?.product ?? null).toBeNull();
   });
 });
