@@ -79,6 +79,8 @@ describe("catalogue image review", () => {
     const before = (await searchProductsForImageLookup(made.variant.sku)).products.find((p) => p.id === made.product.id)!;
     expect(before.imageCount).toBe(0);
     expect(before.skus).toContain(made.variant.sku);
+    const [toolsCat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.slug, "tools"));
+    expect(before.categoryName).toBe(toolsCat!.name);
 
     for (const key of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"]) vi.stubEnv(key, "test");
     const url = "https://res.cloudinary.com/test/image/upload/v1/lookup.webp";
@@ -146,10 +148,29 @@ describe("catalogue image review", () => {
     expect(found?.product?.id).toBe(target.product.id);
     expect(found?.nameMatched).toBe(true);
     expect(found?.manuallyMatched).toBe(false);
+    expect(found?.category).toBe(row.category);
+    expect(found?.productCategoryName).toBe(row.category);
 
     await decideCatalogueImage(row.sku, "APPROVED", actorId);
     const onTarget = await db.select({ url: productImages.url }).from(productImages).where(eq(productImages.productId, target.product.id)).orderBy(asc(productImages.sortOrder));
     expect(onTarget.map((i) => i.url)).toEqual([row.outputFile]);
     expect((await find("approved", row.sku))?.onProduct).toBe(true);
+  });
+
+  it("lists categories and filters the queue by category", async () => {
+    const expected = readProgress().filter((r) => r.category === "Power Flex Cables").length;
+    const all = await listCatalogueImages({ view: "confirmed" });
+    expect(all.categories).toEqual([{ name: "Power Flex Cables", count: expected }]);
+    expect(all.items.every((i) => i.category === "Power Flex Cables")).toBe(true);
+
+    const filtered = await listCatalogueImages({ view: "confirmed", category: "Power Flex Cables" });
+    expect(filtered.total).toBe(expected);
+    expect(filtered.items.length).toBeGreaterThan(0);
+
+    const none = await listCatalogueImages({ view: "confirmed", category: "No Such Category" });
+    expect(none.total).toBe(0);
+    expect(none.items).toEqual([]);
+    // The dropdown options stay stable while a filter is active.
+    expect(none.categories).toEqual([{ name: "Power Flex Cables", count: expected }]);
   });
 });

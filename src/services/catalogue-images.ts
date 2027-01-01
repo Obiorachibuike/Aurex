@@ -26,6 +26,10 @@ export type ReviewItem = Pick<ProgressRow, "reference" | "sku" | "name" | "sourc
   manuallyMatched: boolean;
   /** True when the effective product was found by unique name + category (no SKU/manual match). */
   nameMatched: boolean;
+  /** Category named by the catalogue row (e.g. "Power Flex Cables"). */
+  category: string;
+  /** Category the resolved shop product actually sits in — shown so staff can verify the fetch before approving. */
+  productCategoryName: string | null;
 };
 
 const PAGE_SIZE = 24;
@@ -45,8 +49,20 @@ function viewOf(row: ProgressRow, d: Decision | undefined): ReviewView {
   return row.generation === "failed" ? "failed" : "no_photo";
 }
 
-export async function listCatalogueImages(opts: { view: ReviewView; q?: string; page?: number }) {
-  const rows = readProgress();
+export async function listCatalogueImages(opts: { view: ReviewView; q?: string; page?: number; category?: string }) {
+  const allRows = readProgress();
+  // Category choices for the filter dropdown (counts across the whole
+  // queue, unaffected by the active filter so the list stays stable).
+  const categoryCounts = new Map<string, number>();
+  for (const r of allRows) {
+    if (!r.category.trim()) continue;
+    categoryCounts.set(r.category, (categoryCounts.get(r.category) ?? 0) + 1);
+  }
+  const categoryOptions = [...categoryCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const wantedCategory = opts.category ? normalizeProductName(opts.category) : "";
+  const rows = wantedCategory ? allRows.filter((r) => normalizeProductName(r.category) === wantedCategory) : allRows;
   const decisions = new Map((await db.select().from(catalogueImageReviews)).map((d) => [d.sku, d]));
   const counts = Object.fromEntries(REVIEW_VIEWS.map((v) => [v, 0])) as Record<ReviewView, number>;
   const q = opts.q?.trim().toLowerCase();
@@ -62,9 +78,11 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
   const owners = await productsBySku(shown.map((r) => r.sku));
   const matchedIds = [...new Set(shown.map((r) => decisions.get(r.sku)?.matchedProductId).filter((id): id is string => Boolean(id)))];
   const matchedOwners = matchedIds.length
-    ? await db.select({ id: products.id, name: products.name }).from(products).where(and(inArray(products.id, matchedIds), isNull(products.deletedAt)))
+    ? await db.select({ id: products.id, name: products.name, categoryId: products.categoryId }).from(products).where(and(inArray(products.id, matchedIds), isNull(products.deletedAt)))
     : [];
   const matchedById = new Map(matchedOwners.map((p) => [p.id, p]));
+  const allCats = shown.length ? await db.select({ id: categories.id, name: categories.name, slug: categories.slug }).from(categories) : [];
+  const catNameById = new Map(allCats.map((c) => [c.id, c.name]));
   // Fallback for items with no manual/SKU owner: a unique product with
   // the same normalised name in the catalogue row's category already
   // exists in the shop (name + category check).
@@ -72,9 +90,9 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
     const d = decisions.get(r.sku);
     return !(d?.matchedProductId && matchedById.has(d.matchedProductId)) && !owners.has(r.sku);
   });
-  const nameMatchedById = new Map<string, { id: string; name: string }>();
+  const nameMatchedById = new Map<string, { id: string; name: string; categoryId: string }>();
   if (unresolved.length) {
-    const cats = await db.select({ id: categories.id, name: categories.name, slug: categories.slug }).from(categories);
+    const cats = allCats;
     const catIdByHint = new Map<string, string>();
     for (const c of cats) {
       const byName = normalizeProductName(c.name);
@@ -88,7 +106,7 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
         .select({ id: products.id, name: products.name, categoryId: products.categoryId })
         .from(products)
         .where(and(inArray(products.categoryId, neededCatIds), isNull(products.deletedAt)));
-      const groups = new Map<string, { id: string; name: string }[]>();
+      const groups = new Map<string, { id: string; name: string; categoryId: string }[]>();
       for (const p of pool) {
         const key = `${p.categoryId}|${normalizeProductName(p.name)}`;
         const arr = groups.get(key) ?? [];
@@ -115,24 +133,25 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
     const imageUrl = d?.imageUrl ?? (row.generation === "existing" ? row.outputFile : bundledUrl(row));
     return {
       reference: row.reference, sku: row.sku, name: row.name, sourceUrl: row.sourceUrl, notes: row.notes,
-      title: d?.title ?? (row.title || row.name), specs: d?.specs ?? row.specs,
+      title: d?.title ?? (row.title || row.name), specs: d?.specs ?? row.specs, category: row.category,
       view: opts.view, imageUrl, hasSource: Boolean(row.sourceFile), staffNote: d?.note ?? null,
-      product: owner ? { ...owner, images: own.length } : null,
+      product: owner ? { id: owner.id, name: owner.name, images: own.length } : null,
       onProduct: own.some((i) => i.url === imageUrl),
       matchedProductId: d?.matchedProductId ?? null,
       manuallyMatched: Boolean(matched && matched.id !== skuOwner?.id),
       nameMatched: Boolean(!matched && !skuOwner && nameOwner),
+      productCategoryName: owner ? catNameById.get(owner.categoryId) ?? null : null,
     };
   });
-  return { items, counts, total: rows.length, page, pageCount };
+  return { items, counts, total: rows.length, page, pageCount, categories: categoryOptions };
 }
 
 async function productsBySku(skus: string[]) {
-  if (!skus.length) return new Map<string, { id: string; name: string }>();
-  const found = await db.select({ sku: productVariants.sku, id: products.id, name: products.name }).from(productVariants)
+  if (!skus.length) return new Map<string, { id: string; name: string; categoryId: string }>();
+  const found = await db.select({ sku: productVariants.sku, id: products.id, name: products.name, categoryId: products.categoryId }).from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))
     .where(and(inArray(productVariants.sku, skus), isNull(productVariants.deletedAt)));
-  return new Map(found.map((p) => [p.sku, { id: p.id, name: p.name }]));
+  return new Map(found.map((p) => [p.sku, { id: p.id, name: p.name, categoryId: p.categoryId }]));
 }
 
 type CatalogueOwner = { id: string; name: string };
@@ -255,6 +274,8 @@ export type ImageLookupProduct = {
   id: string;
   name: string;
   status: string;
+  /** Category the product actually sits in — shown before matching/adding so images are not misplaced across categories. */
+  categoryName: string;
   skus: string[];
   imageCount: number;
   imageUrls: string[];
@@ -272,14 +293,16 @@ export async function searchProductsForImageLookup(queryRaw: string): Promise<{ 
   const pattern = `%${query}%`;
   const [byName, bySku] = await Promise.all([
     db
-      .select({ id: products.id, name: products.name, status: products.status })
+      .select({ id: products.id, name: products.name, status: products.status, categoryName: categories.name })
       .from(products)
+      .innerJoin(categories, eq(categories.id, products.categoryId))
       .where(and(isNull(products.deletedAt), ilike(products.name, pattern)))
       .orderBy(asc(products.name))
       .limit(13),
     db
-      .select({ id: products.id, name: products.name, status: products.status })
+      .select({ id: products.id, name: products.name, status: products.status, categoryName: categories.name })
       .from(products)
+      .innerJoin(categories, eq(categories.id, products.categoryId))
       .innerJoin(productVariants, and(eq(productVariants.productId, products.id), isNull(productVariants.deletedAt)))
       .where(and(isNull(products.deletedAt), ilike(productVariants.sku, pattern)))
       .orderBy(asc(products.name))
@@ -322,6 +345,7 @@ export async function searchProductsForImageLookup(queryRaw: string): Promise<{ 
       id: p.id,
       name: p.name,
       status: p.status,
+      categoryName: p.categoryName,
       skus: skusByProduct.get(p.id) ?? [],
       imageCount: imagesByProduct.get(p.id)?.length ?? 0,
       imageUrls: (imagesByProduct.get(p.id) ?? []).slice(0, 3),
@@ -373,14 +397,17 @@ export async function matchCatalogueImageToProduct(input: { sku: string; product
   const row = reviewable(input.sku);
   return db.transaction(async (tx) => {
     let productName: string | null = null;
+    let productCategoryName: string | null = null;
     if (input.productId) {
       const [p] = await tx
-        .select({ id: products.id, name: products.name })
+        .select({ id: products.id, name: products.name, categoryName: categories.name })
         .from(products)
+        .innerJoin(categories, eq(categories.id, products.categoryId))
         .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
         .limit(1);
       if (!p) throw new AppError("That product no longer exists.", "PRODUCT_NOT_FOUND", 404);
       productName = p.name;
+      productCategoryName = p.categoryName;
     }
     await tx.insert(catalogueImageReviews).values({ sku: input.sku }).onConflictDoNothing();
     const [d] = await tx.select().from(catalogueImageReviews).where(eq(catalogueImageReviews.sku, input.sku)).for("update");
@@ -400,7 +427,7 @@ export async function matchCatalogueImageToProduct(input: { sku: string; product
         action: input.productId ? "catalogue_image.match" : "catalogue_image.unmatch",
         entityType: "catalogue_image_review",
         entityId: d!.id,
-        metadata: { sku: input.sku, productId: input.productId, previousProductId: previousOwnerId },
+        metadata: { sku: input.sku, productId: input.productId, productCategoryName, previousProductId: previousOwnerId },
       },
       tx,
     );
