@@ -26,28 +26,29 @@ const HINTS: Record<ReviewView, string> = {
 const BULK = "bulk-approve";
 const normCategory = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 
-export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string; matchSku?: string; matchQ?: string }> }) {
+export default async function CatalogueImagesAdmin({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; lookup?: string; matchSku?: string; matchQ?: string; category?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const view = REVIEW_VIEWS.find((v) => v === sp.view) ?? "confirmed";
   const lookup = sp.lookup?.trim() || undefined;
   const matchSku = sp.matchSku || undefined;
   const matchQ = sp.matchQ?.trim() || undefined;
+  const category = sp.category?.trim() || undefined;
   const [res, lookupData, matchData] = await Promise.all([
-    listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1 }),
+    listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1, category }),
     lookup ? searchProductsForImageLookup(lookup) : Promise.resolve(null),
     matchSku && matchQ ? searchProductsForImageLookup(matchQ) : Promise.resolve(null),
   ]);
   const { counts, total } = res;
   const done = counts.approved + counts.existing;
   const percent = total ? Math.round((done / total) * 100) : 0;
-  const href = (v: ReviewView, page?: number) => `/admin/products/images?${new URLSearchParams({ view: v, ...(page && sp.q ? { q: sp.q } : {}), ...(page ? { page: String(page) } : {}) })}`;
+  const href = (v: ReviewView, page?: number) => `/admin/products/images?${new URLSearchParams({ view: v, ...(category ? { category } : {}), ...(page && sp.q ? { q: sp.q } : {}), ...(page ? { page: String(page) } : {}) })}`;
   const uploads = cloudinaryConfigured();
   return (
     <>
       <AdminHeader title="Image review" description="Product photos found for the price list. Customers see an image only after it is approved." actions={<Link href="/admin/products" className="btn btn-outline">All products</Link>} />
       <div className="card mb-6 p-4">
-        <p className="text-sm"><strong className="tabular-nums">{done} of {total}</strong> products have an approved image</p>
+        <p className="text-sm"><strong className="tabular-nums">{done} of {total}</strong> products have an approved image{category ? <> in <strong>{category}</strong></> : null}</p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Products with an approved image" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
           <div className="h-full bg-gold" style={{ width: `${percent}%` }} />
         </div>
@@ -87,7 +88,28 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
 
       <Tabs current={href(view)} tabs={REVIEW_VIEWS.filter((v) => counts[v] || v === view || v === "confirmed").map((v) => [href(v), LABELS[v], counts[v]])} />
       <p className="mb-4 max-w-3xl text-sm text-muted">{HINTS[view]}</p>
-      <SearchForm action="/admin/products/images" q={sp.q} placeholder="Search by name or SKU"><input type="hidden" name="view" value={view} /></SearchForm>
+      <SearchForm action="/admin/products/images" q={sp.q} placeholder="Search by name or SKU"><input type="hidden" name="view" value={view} />{category ? <input type="hidden" name="category" value={category} /> : null}</SearchForm>
+      <form method="get" action="/admin/products/images" className="mb-4 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="view" value={view} />
+        {sp.q ? <input type="hidden" name="q" value={sp.q} /> : null}
+        <div>
+          <label htmlFor="image-category-filter" className="label">Category</label>
+          <select id="image-category-filter" name="category" defaultValue={category ?? ""} className="input max-w-xs" data-testid="image-category-filter">
+            <option value="">All categories</option>
+            {res.categories.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.name} ({c.count})
+              </option>
+            ))}
+          </select>
+        </div>
+        <button className="btn btn-outline">Filter</button>
+        {category ? (
+          <Link href={`/admin/products/images?view=${view}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`} className="btn btn-outline">
+            Clear category
+          </Link>
+        ) : null}
+      </form>
       {!uploads && view !== "existing" ? <p className="mb-4 max-w-3xl rounded-lg border border-line px-3.5 py-2.5 text-sm">You can approve and reject here. Making a new version needs the Cloudinary keys on this server.</p> : null}
       {view === "confirmed" && res.items.length ? (
         <ReviewForm action={decideCatalogueImageAction} id={BULK} className="mb-4">
@@ -107,6 +129,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
               matchOpen={item.sku === matchSku && Boolean(matchQ)}
               queueQ={sp.q}
               queuePage={res.page > 1 ? res.page : undefined}
+              categoryFilter={category}
             />
           ))}
         </ul>
@@ -116,7 +139,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   );
 }
 
-function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage }: {
+function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage, categoryFilter }: {
   item: ReviewItem;
   uploads: boolean;
   matchCandidates?: ImageLookupProduct[];
@@ -124,6 +147,7 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
   matchOpen?: boolean;
   queueQ?: string;
   queuePage?: number;
+  categoryFilter?: string;
 }) {
   const { view, sku } = item;
   const editable = view !== "existing";
@@ -134,6 +158,11 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
         <div className="min-w-0">
           <h2 className="font-semibold break-words">{item.name}</h2>
           <p className="font-mono text-xs break-all text-faint">{item.reference} · {sku}</p>
+          <p className="mt-1.5">
+            <span className="inline-block rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-muted" data-testid="card-category">
+              Category: {item.category}
+            </span>
+          </p>
         </div>
       </div>
       {item.imageUrl ? (
@@ -193,6 +222,7 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
               ) : null}
               <form method="get" action="/admin/products/images" className="flex flex-wrap gap-2">
                 <input type="hidden" name="view" value={view} />
+                {categoryFilter ? <input type="hidden" name="category" value={categoryFilter} /> : null}
                 {queueQ ? <input type="hidden" name="q" value={queueQ} /> : null}
                 {queuePage ? <input type="hidden" name="page" value={queuePage} /> : null}
                 <input type="hidden" name="matchSku" value={sku} />

@@ -49,8 +49,20 @@ function viewOf(row: ProgressRow, d: Decision | undefined): ReviewView {
   return row.generation === "failed" ? "failed" : "no_photo";
 }
 
-export async function listCatalogueImages(opts: { view: ReviewView; q?: string; page?: number }) {
-  const rows = readProgress();
+export async function listCatalogueImages(opts: { view: ReviewView; q?: string; page?: number; category?: string }) {
+  const allRows = readProgress();
+  // Category choices for the filter dropdown (counts across the whole
+  // queue, unaffected by the active filter so the list stays stable).
+  const categoryCounts = new Map<string, number>();
+  for (const r of allRows) {
+    if (!r.category.trim()) continue;
+    categoryCounts.set(r.category, (categoryCounts.get(r.category) ?? 0) + 1);
+  }
+  const categoryOptions = [...categoryCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const wantedCategory = opts.category ? normalizeProductName(opts.category) : "";
+  const rows = wantedCategory ? allRows.filter((r) => normalizeProductName(r.category) === wantedCategory) : allRows;
   const decisions = new Map((await db.select().from(catalogueImageReviews)).map((d) => [d.sku, d]));
   const counts = Object.fromEntries(REVIEW_VIEWS.map((v) => [v, 0])) as Record<ReviewView, number>;
   const q = opts.q?.trim().toLowerCase();
@@ -131,7 +143,7 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       productCategoryName: owner ? catNameById.get(owner.categoryId) ?? null : null,
     };
   });
-  return { items, counts, total: rows.length, page, pageCount };
+  return { items, counts, total: rows.length, page, pageCount, categories: categoryOptions };
 }
 
 async function productsBySku(skus: string[]) {
