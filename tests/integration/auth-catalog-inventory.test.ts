@@ -1,12 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { auditLogs, authTokens, categories, inventoryMovements, notifications, roles, userSessions, users } from "@/db/schema";
+import { auditLogs, authTokens, brands, categories, inventoryMovements, notifications, priceHistory, products, productVariants, roles, userSessions, users } from "@/db/schema";
 import { seedBase } from "@/db/seed/base";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
 import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
-import { getProductForEdit, saveProduct, setProductStatus } from "@/services/admin-catalog";
+import { bulkSetRetailPriceByScope, getProductForEdit, saveProduct, setProductStatus } from "@/services/admin-catalog";
 import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -314,5 +314,42 @@ describe("inventory adjustments", () => {
     const found = await searchProducts({ q: `Out ${tag}` }, RETAIL_CONTEXT);
     expect(found.items[0]?.inStock).toBe(false);
     expect((await searchProducts({ q: `Out ${tag}`, inStockOnly: true }, RETAIL_CONTEXT)).total).toBe(0);
+  });
+
+  it("sets one retail price across a category/brand scope only", async () => {
+    const actor = (await makeUser({})).id;
+    const [toolsCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, "tools"));
+    const otherSlug = uniq("cat");
+    await db.insert(categories).values({ name: `Scope Cat ${otherSlug}`, slug: otherSlug });
+    const [brand] = await db.insert(brands).values({ name: `Scope Brand ${uniq("sb")}`, slug: uniq("sb") }).returning({ id: brands.id });
+
+    const branded = await makeProduct({ category: "tools", retail: 100_000 });
+    await db.update(products).set({ brandId: brand!.id }).where(eq(products.id, branded.product.id));
+    const unbranded = await makeProduct({ category: "tools", retail: 200_000 });
+    const outsider = await makeProduct({ category: otherSlug, retail: 300_000 });
+    const priceOf = async (variantId: string) =>
+      (await db.select({ retailPrice: productVariants.retailPrice }).from(productVariants).where(eq(productVariants.id, variantId)))[0]!.retailPrice;
+
+    // Category scope: both tools products change, the other category does not.
+    const byCategory = await bulkSetRetailPriceByScope({ categoryId: toolsCat!.id, retailPrice: 555_000, actorId: actor });
+    expect(await priceOf(branded.variant.id)).toBe(555_000);
+    expect(await priceOf(unbranded.variant.id)).toBe(555_000);
+    expect(await priceOf(outsider.variant.id)).toBe(300_000);
+    expect(byCategory.products).toBeGreaterThanOrEqual(2);
+    expect(byCategory.variants).toBeGreaterThanOrEqual(2);
+
+    // Brand scope: only the branded product changes.
+    await bulkSetRetailPriceByScope({ brandId: brand!.id, retailPrice: 777_000, actorId: actor });
+    expect(await priceOf(branded.variant.id)).toBe(777_000);
+    expect(await priceOf(unbranded.variant.id)).toBe(555_000);
+
+    // A price history row was recorded for the branded variant.
+    const history = await db.select({ retailPrice: priceHistory.retailPrice }).from(priceHistory).where(eq(priceHistory.variantId, branded.variant.id)).orderBy(desc(priceHistory.createdAt));
+    expect(history[0]!.retailPrice).toBe(777_000);
+
+    // No scope at all is refused, and re-applying the same price changes nothing.
+    await expect(bulkSetRetailPriceByScope({ retailPrice: 100, actorId: actor })).rejects.toMatchObject({ code: "BULK_PRICE_SCOPE_REQUIRED" });
+    const noop = await bulkSetRetailPriceByScope({ brandId: brand!.id, retailPrice: 777_000, actorId: actor });
+    expect(noop.variants).toBe(0);
   });
 });

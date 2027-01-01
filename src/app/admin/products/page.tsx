@@ -1,7 +1,7 @@
 import { Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { productStatusAction } from "@/actions/admin";
+import { bulkSetRetailPriceAction, productStatusAction } from "@/actions/admin";
 import { AdminHeader, SearchForm } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
@@ -60,6 +60,35 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
         <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
       </SearchForm>
+      <section className="card mb-5 p-4" aria-labelledby="bulk-price-h" data-testid="bulk-price-panel">
+        <h2 id="bulk-price-h" className="font-semibold">Set one price for a category and/or brand</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          Applies the price below to every product in the chosen category and/or brand only — the rest of the catalog
+          is untouched. Leave a field on “Any” to not limit by it; at least one of category/brand must be chosen.
+          Variants already at this price are left as they are.
+        </p>
+        <ActionForm action={bulkSetRetailPriceAction} className="mt-3 flex flex-wrap items-end gap-3">
+          <div>
+            <label className="label" htmlFor="bulk-price-category">Category</label>
+            <select id="bulk-price-category" name="categoryId" className="input" defaultValue={sp.categoryId ?? ""}>
+              <option value="">Any category</option>
+              {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-price-brand">Brand</label>
+            <select id="bulk-price-brand" name="brandId" className="input" defaultValue={sp.brandId ?? ""}>
+              <option value="">Any brand</option>
+              {brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-price-retail">New retail price (₦)</label>
+            <input id="bulk-price-retail" name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
+          </div>
+          <SubmitButton confirm="Set this price on every product in the chosen category/brand?" pendingLabel="Updating prices…">Update prices</SubmitButton>
+        </ActionForm>
+      </section>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Product</th><th>Status</th><th className="text-right">Retail from</th><th className="text-right">Wholesale from</th><th className="text-right">Available</th><th className="text-right">Sold</th><th><span className="sr-only">Actions</span></th></tr></thead>

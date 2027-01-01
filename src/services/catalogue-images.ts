@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, max } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { slugify } from "@/lib/utils";
-import { catalogueImageReviews, categories, inventory, productImages, productVariants, products } from "@/db/schema";
+import { brands, catalogueImageReviews, categories, inventory, productImages, productVariants, products } from "@/db/schema";
 import { readPicks, readProgress, readSourcePhoto, renderPhoto, type ProgressRow } from "@/lib/catalogue-image/research";
 import { formatTitle, parseSpecLine } from "@/lib/catalogue-image/spec-line";
 import { cloudinaryConfigured, sniffImageType, uploadProductImage } from "@/lib/cloudinary";
@@ -449,6 +449,11 @@ export async function listShopCategories() {
   return db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.name));
 }
 
+/** Brands in the shop, for the create-product forms' brand picker. */
+export async function listShopBrands() {
+  return db.select({ id: brands.id, name: brands.name }).from(brands).where(eq(brands.isActive, true)).orderBy(asc(brands.name));
+}
+
 /**
  * Staff-edited name for a review item. The catalogue name often differs
  * slightly from the shop product's name, which defeats the name +
@@ -480,19 +485,22 @@ export async function setCatalogueImageName(input: { sku: string; name: string; 
 
 /**
  * Creates the shop product for a review item that matches nothing yet —
- * a draft product (name + chosen category) with one default variant
- * (the item's SKU unless changed, at the given retail price) and zero
- * stock, linked to the item so approval publishes onto it. Staff finish
- * pricing/publishing on the product page. Duplicate name in the chosen
- * category is rejected by the shop's name guard; a taken variant SKU is
- * reported with a pointer to manual matching instead.
+ * a live product by default (staff can tick “draft” instead) in the
+ * chosen category/brand, with one default variant (the item's SKU
+ * unless changed, at the given retail price) and zero stock, linked to
+ * the item so approval publishes onto it. Duplicate name in the chosen
+ * category/brand is rejected by the shop's name guard; a taken variant
+ * SKU is reported with a pointer to manual matching instead.
  */
 export async function createProductForCatalogueImage(input: {
   sku: string;
   name: string;
   categoryId: string;
+  brandId?: string | null;
   variantSku: string;
   retailPriceMinor: number;
+  /** Live on the shop by default so a created product can take its photo and sell immediately. */
+  status?: "ACTIVE" | "DRAFT";
   actorId: string;
 }) {
   reviewable(input.sku);
@@ -516,7 +524,7 @@ export async function createProductForCatalogueImage(input: {
   }
 
   return db.transaction(async (tx) => {
-    await reserveProductName(tx, name, category.id, null, null);
+    await reserveProductName(tx, name, category.id, input.brandId ?? null, null);
     const base = slugify(name) || "product";
     let slug = base;
     for (let n = 2; n < 500; n++) {
@@ -524,7 +532,7 @@ export async function createProductForCatalogueImage(input: {
       if (!found) break;
       slug = `${base}-${n}`;
     }
-    const [product] = await tx.insert(products).values({ name, slug, categoryId: category.id }).returning({ id: products.id });
+    const [product] = await tx.insert(products).values({ name, slug, categoryId: category.id, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE" }).returning({ id: products.id });
     const [variant] = await tx
       .insert(productVariants)
       .values({ productId: product!.id, sku: variantSku, retailPrice: input.retailPriceMinor, isDefault: true })
@@ -535,9 +543,76 @@ export async function createProductForCatalogueImage(input: {
       .values({ sku: input.sku, matchedProductId: product!.id })
       .onConflictDoUpdate({ target: catalogueImageReviews.sku, set: { matchedProductId: product!.id } });
     await audit(
-      { actorId: input.actorId, action: "catalogue_image.create_product", entityType: "product", entityId: product!.id, metadata: { sku: input.sku, name, category: category.name, variantSku } },
+      { actorId: input.actorId, action: "catalogue_image.create_product", entityType: "product", entityId: product!.id, metadata: { sku: input.sku, name, category: category.name, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", variantSku, priceKobo: input.retailPriceMinor } },
       tx,
     );
-    return { productId: product!.id, name, categoryName: category.name };
+    return { productId: product!.id, name, categoryName: category.name, status: input.status ?? "ACTIVE" };
   });
+}
+
+/**
+ * One-shot bulk create: every still-unmatched catalogue item in scope
+ * (the queue's category/search filters, when given) gets its shop
+ * product at the single price entered — catalogue items in this shop
+ * share a price per category, so staff should not have to open each
+ * card. Cards that already have a product are left alone; an item that
+ * cannot be created (name already in use in the chosen category/brand,
+ * SKU taken) is reported with the reason named instead of failing the
+ * whole run. Created products are live (active) unless staff asked for
+ * drafts, each with its catalogue SKU as the variant SKU and zero stock.
+ */
+export async function bulkCreateMissingProducts(input: {
+  retailPriceMinor: number;
+  categoryId: string;
+  brandId?: string | null;
+  status?: "ACTIVE" | "DRAFT";
+  /** Queue category filter (catalogue category name), when staff narrowed the queue. */
+  catalogueCategory?: string;
+  /** Queue search text, when staff narrowed the queue by search. */
+  q?: string;
+  actorId: string;
+}): Promise<{ created: Array<{ sku: string; name: string }>; skipped: Array<{ sku: string; name: string; reason: string }> }> {
+  if (!Number.isInteger(input.retailPriceMinor) || input.retailPriceMinor <= 0) {
+    throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const created: Array<{ sku: string; name: string }> = [];
+  const skipped: Array<{ sku: string; name: string; reason: string }> = [];
+  const seen = new Set<string>();
+  for (const view of REVIEW_VIEWS) {
+    // Rows that already had images are not reviewable and never need a product created here.
+    if (view === "existing") continue;
+    let page = 1;
+    for (;;) {
+      const res = await listCatalogueImages({ view, page, category: input.catalogueCategory, q: input.q });
+      for (const item of res.items) {
+        if (item.product || seen.has(item.sku)) continue;
+        seen.add(item.sku);
+        try {
+          await createProductForCatalogueImage({
+            sku: item.sku,
+            name: item.name,
+            categoryId: input.categoryId,
+            brandId: input.brandId ?? null,
+            variantSku: item.sku,
+            retailPriceMinor: input.retailPriceMinor,
+            status: input.status,
+            actorId: input.actorId,
+          });
+          created.push({ sku: item.sku, name: item.name });
+        } catch (e) {
+          skipped.push({ sku: item.sku, name: item.name, reason: e instanceof Error ? e.message : "Could not create this product." });
+        }
+      }
+      if (page >= res.pageCount) break;
+      page++;
+    }
+  }
+  await audit({
+    actorId: input.actorId,
+    action: "catalogue_image.bulk_create_products",
+    entityType: "catalogue_image_review",
+    entityId: null,
+    metadata: { created: created.length, skipped: skipped.length, priceKobo: input.retailPriceMinor, categoryId: input.categoryId, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", catalogueCategory: input.catalogueCategory ?? null },
+  });
+  return { created, skipped };
 }

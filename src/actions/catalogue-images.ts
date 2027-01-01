@@ -8,6 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { clearCatalogCache } from "@/services/catalog";
 import {
   addImageToProductByLookup,
+  bulkCreateMissingProducts,
   createProductForCatalogueImage,
   decideCatalogueImage,
   matchCatalogueImageToProduct,
@@ -115,8 +116,39 @@ export async function createProductForCatalogueImageAction(_p: ActionState, fd: 
     if (!categoryId) throw new AppError("Choose the category this product belongs to.", "CATEGORY_REQUIRED", 400);
     const price = kobo(fd, "retailPrice");
     if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
-    const result = await createProductForCatalogueImage({ sku, name, categoryId, variantSku: str(fd, "variantSku") || sku, retailPriceMinor: price, actorId: actor.id });
+    const result = await createProductForCatalogueImage({ sku, name, categoryId, brandId: uuidOrNull(fd, "brandId"), status: fd.get("asDraft") === "on" ? "DRAFT" : "ACTIVE", variantSku: str(fd, "variantSku") || sku, retailPriceMinor: price, actorId: actor.id });
     refresh();
-    return { message: `“${result.name}” created in ${result.categoryName} as a draft. Approve the image to add it.` };
+    return { message: result.status === "ACTIVE" ? `“${result.name}” created in ${result.categoryName} and is live. Approve the image to add it.` : `“${result.name}” created in ${result.categoryName} as a draft. Approve the image to add it.` };
+  }, { scope: "admin.catalogue-images", audience: "admin" });
+}
+
+/**
+ * Bulk create: one price + category (and optional brand) for every card in
+ * the current queue scope (category filter / search, passed as hidden
+ * fields) that still has no shop product. Products are live unless staff
+ * ticked “drafts”. The result names the skips and why.
+ */
+export async function bulkCreateProductsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`catalogue-image-bulk-create:${actor.id}`, 10, 600);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    if (!categoryId) throw new AppError("Choose the category the new products belong to.", "CATEGORY_REQUIRED", 400);
+    const price = kobo(fd, "retailPrice");
+    if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
+    const { created, skipped } = await bulkCreateMissingProducts({
+      retailPriceMinor: price,
+      categoryId,
+      brandId: uuidOrNull(fd, "brandId"),
+      status: fd.get("asDraft") === "on" ? "DRAFT" : "ACTIVE",
+      catalogueCategory: optStr(fd, "queueCategory"),
+      q: optStr(fd, "queueQ"),
+      actorId: actor.id,
+    });
+    refresh();
+    const skipNote = skipped.length
+      ? ` Skipped ${skipped.length}: ${skipped.slice(0, 5).map((s) => `${s.sku} — ${s.reason}`).join("; ")}${skipped.length > 5 ? `; and ${skipped.length - 5} more` : ""}.`
+      : "";
+    return { message: `Created ${created.length} product${created.length === 1 ? "" : "s"}${fd.get("asDraft") === "on" ? " as drafts" : " (live)"}.${skipNote}` };
   }, { scope: "admin.catalogue-images", audience: "admin" });
 }

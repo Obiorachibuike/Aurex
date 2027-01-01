@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   addProductImageByLookupAction,
+  bulkCreateProductsAction,
   createProductForCatalogueImageAction,
   decideCatalogueImageAction,
   editCatalogueImageNameAction,
@@ -15,7 +16,7 @@ import { SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { cloudinaryConfigured } from "@/lib/cloudinary";
-import { listCatalogueImages, listShopCategories, REVIEW_VIEWS, searchProductsForImageLookup, type ImageLookupProduct, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
+import { listCatalogueImages, listShopBrands, listShopCategories, REVIEW_VIEWS, searchProductsForImageLookup, type ImageLookupProduct, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
 
 export const metadata: Metadata = { title: "Image review" };
 export const maxDuration = 60;
@@ -41,17 +42,20 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   const matchSku = sp.matchSku || undefined;
   const matchQ = sp.matchQ?.trim() || undefined;
   const category = sp.category?.trim() || undefined;
-  const [res, lookupData, matchData, shopCategories] = await Promise.all([
+  const [res, lookupData, matchData, shopCategories, shopBrands] = await Promise.all([
     listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1, category }),
     lookup ? searchProductsForImageLookup(lookup) : Promise.resolve(null),
     matchSku && matchQ ? searchProductsForImageLookup(matchQ) : Promise.resolve(null),
     listShopCategories(),
+    listShopBrands(),
   ]);
   const { counts, total } = res;
   const done = counts.approved + counts.existing;
   const percent = total ? Math.round((done / total) * 100) : 0;
   const href = (v: ReviewView, page?: number) => `/admin/products/images?${new URLSearchParams({ view: v, ...(category ? { category } : {}), ...(page && sp.q ? { q: sp.q } : {}), ...(page ? { page: String(page) } : {}) })}`;
   const uploads = cloudinaryConfigured();
+  // Bulk-create category prefilled from the queue's category filter where the shop has a matching category.
+  const bulkCategoryDefault = category ? (shopCategories.find((c) => normCategory(c.name) === normCategory(category))?.id ?? "") : "";
   return (
     <>
       <AdminHeader title="Image review" description="Product photos found for the price list. Customers see an image only after it is approved." actions={<Link href="/admin/products" className="btn btn-outline">All products</Link>} />
@@ -92,6 +96,45 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
             <p className="mt-3 text-sm text-muted">No products match “{lookup}”. Check the spelling, or try a different name or SKU.</p>
           )
         ) : null}
+      </section>
+
+      <section className="card mb-6 p-4" aria-labelledby="bulk-create-h" data-testid="bulk-create-panel">
+        <h2 id="bulk-create-h" className="font-semibold">Create all missing products at once</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          Every card in this queue that has no shop product yet{category ? <> in <strong>{category}</strong></> : null}
+          {sp.q ? <> matching “<strong>{sp.q}</strong>”</> : null} gets its product created here at one price — live, with
+          zero stock — instead of opening each card. Cards that already have a product are left alone, and anything
+          that cannot be created is named in the result. Use the queue&apos;s category filter and search below to limit
+          which cards this covers.
+        </p>
+        <ReviewForm action={bulkCreateProductsAction} className="mt-3 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="queueCategory" value={category ?? ""} />
+          <input type="hidden" name="queueQ" value={sp.q ?? ""} />
+          <div>
+            <label className="label" htmlFor="bulk-create-category">Category for the new products</label>
+            <select id="bulk-create-category" name="categoryId" className="input" defaultValue={bulkCategoryDefault} required>
+              <option value="" disabled>Choose a category…</option>
+              {shopCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-create-brand">Brand (optional)</label>
+            <select id="bulk-create-brand" name="brandId" className="input" defaultValue="">
+              <option value="">No brand</option>
+              {shopBrands.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-create-price">Retail price each (₦)</label>
+            <input id="bulk-create-price" name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
+          </div>
+          <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="asDraft" className="size-4" /> Create as drafts instead of live</label>
+          <SubmitButton className="btn-gold" confirm="Create a shop product for every card in this queue view that does not have one yet, at this price?" pendingLabel="Creating products…"><Plus className="size-4" aria-hidden /> Create missing products</SubmitButton>
+        </ReviewForm>
       </section>
 
       <Tabs current={href(view)} tabs={REVIEW_VIEWS.filter((v) => counts[v] || v === view || v === "confirmed").map((v) => [href(v), LABELS[v], counts[v]])} />
@@ -139,6 +182,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
               queuePage={res.page > 1 ? res.page : undefined}
               categoryFilter={category}
               shopCategories={shopCategories}
+              shopBrands={shopBrands}
             />
           ))}
         </ul>
@@ -148,7 +192,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   );
 }
 
-function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage, categoryFilter, shopCategories }: {
+function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage, categoryFilter, shopCategories, shopBrands }: {
   item: ReviewItem;
   uploads: boolean;
   matchCandidates?: ImageLookupProduct[];
@@ -158,6 +202,7 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
   queuePage?: number;
   categoryFilter?: string;
   shopCategories: { id: string; name: string }[];
+  shopBrands: { id: string; name: string }[];
 }) {
   const { view, sku } = item;
   const editable = view !== "existing";
@@ -331,6 +376,19 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
                   <p className="hint">Prefilled from this item&apos;s category where possible — check it is the category this product belongs to.</p>
                 </div>
                 <div>
+                  <label className="label" htmlFor={`create-brand-${sku}`}>
+                    Brand (optional)
+                  </label>
+                  <select id={`create-brand-${sku}`} name="brandId" className="input" defaultValue="">
+                    <option value="">No brand</option>
+                    {shopBrands.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="label" htmlFor={`create-variant-sku-${sku}`}>
                     Variant SKU
                   </label>
@@ -341,8 +399,9 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
                     Retail price (₦)
                   </label>
                   <input id={`create-price-${sku}`} name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
-                  <p className="hint">Created as a draft with zero stock — set the final price and publish from the product page when ready.</p>
+                  <p className="hint">Created live with zero stock, ready to take this image. Tick below to create it as a draft instead.</p>
                 </div>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="asDraft" className="size-4" /> Create as a draft (hidden from the shop)</label>
                 <SubmitButton className="btn-gold btn-sm justify-self-start" pendingLabel="Creating…">
                   <Plus className="size-4" aria-hidden /> Create product
                 </SubmitButton>

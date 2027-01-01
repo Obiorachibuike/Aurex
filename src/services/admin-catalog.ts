@@ -207,6 +207,56 @@ export async function setProductStatus(productId: string, status: "DRAFT" | "ACT
   clearCatalogCache();
 }
 
+/**
+ * One-shot retail price for a slice of the catalog: every variant of every
+ * live (non-deleted) product in the chosen category and/or brand gets the
+ * same price, and nothing outside that scope is touched. At least one of
+ * category/brand must be chosen so a price can never land on the whole
+ * catalog by accident. Variants already at the price are left alone (no
+ * price-history noise). Returns how many products were in scope and how
+ * many variants actually changed price.
+ */
+export async function bulkSetRetailPriceByScope(input: {
+  categoryId?: string | null;
+  brandId?: string | null;
+  /** Integer minor units (kobo). */
+  retailPrice: number;
+  actorId: string;
+}): Promise<{ products: number; variants: number }> {
+  if (!input.categoryId && !input.brandId) {
+    throw new AppError("Choose a category and/or a brand to limit the price change to.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+  }
+  if (!Number.isInteger(input.retailPrice) || input.retailPrice <= 0) {
+    throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const scope = and(
+    isNull(products.deletedAt),
+    input.categoryId ? eq(products.categoryId, input.categoryId) : undefined,
+    input.brandId ? eq(products.brandId, input.brandId) : undefined,
+  );
+  const inScope = await db.select({ id: products.id }).from(products).where(scope);
+  if (!inScope.length) return { products: 0, variants: 0 };
+  const result = await db.transaction(async (tx) => {
+    const variants = await tx
+      .select({ id: productVariants.id, wholesalePrice: productVariants.wholesalePrice })
+      .from(productVariants)
+      .innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(scope, isNull(productVariants.deletedAt), ne(productVariants.retailPrice, input.retailPrice)));
+    if (variants.length) {
+      const ids = variants.map((v) => v.id);
+      await tx.update(productVariants).set({ retailPrice: input.retailPrice }).where(inArray(productVariants.id, ids));
+      await tx.insert(priceHistory).values(variants.map((v) => ({ variantId: v.id, retailPrice: input.retailPrice, wholesalePrice: v.wholesalePrice, changedBy: input.actorId })));
+    }
+    await audit(
+      { actorId: input.actorId, action: "product.bulk_set_price", entityType: "product", entityId: null, metadata: { categoryId: input.categoryId ?? null, brandId: input.brandId ?? null, retailPrice: input.retailPrice, products: inScope.length, variants: variants.length } },
+      tx,
+    );
+    return { products: inScope.length, variants: variants.length };
+  });
+  clearCatalogCache();
+  return result;
+}
+
 /** Soft delete: the product disappears from the store and admin lists but order history is preserved. */
 export async function deleteProduct(productId: string, actorId: string | null): Promise<void> {
   await db.transaction(async (tx) => {

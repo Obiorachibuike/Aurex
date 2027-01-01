@@ -6,9 +6,10 @@ import { z } from "zod";
 import { bool, int, kobo, optDate, optInt, optStr, runAction, str, uuidOrNull, type ActionState } from "@/lib/action";
 import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
+import { formatMoney } from "@/lib/utils";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
@@ -72,6 +73,26 @@ export async function productStatusAction(_p: S, fd: FormData): Promise<S> {
     else await setProductStatus(id, status, actor.id);
     revalidatePath("/", "layout");
     return { message: status === "DELETE" ? "Product deleted" : status === "ARCHIVED" ? "Product archived" : status === "ACTIVE" ? "Product published" : "Product moved to drafts" };
+  });
+}
+
+/** Set one retail price on every product in the chosen category and/or brand — and nothing outside that scope. */
+export async function bulkSetRetailPriceAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`bulk-price:${actor.id}`, 30, 600);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    const brandId = uuidOrNull(fd, "brandId");
+    if (!categoryId && !brandId) throw new AppError("Choose a category and/or a brand so the price only applies there.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+    const price = kobo(fd, "retailPrice");
+    if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
+    const { products, variants } = await bulkSetRetailPriceByScope({ categoryId, brandId, retailPrice: price, actorId: actor.id });
+    revalidatePath("/", "layout");
+    return {
+      message: variants
+        ? `Set ${formatMoney(price)} on ${variants} variant${variants === 1 ? "" : "s"} across ${products} product${products === 1 ? "" : "s"} in the chosen category/brand.`
+        : "No products in that category/brand needed a price change.",
+    };
   });
 }
 
