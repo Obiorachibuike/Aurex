@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, db } from "@/db";
-import { brands, catalogueImageReviews, categories, productImages, products, productVariants } from "@/db/schema";
+import { brands, catalogueImageReviews, categories, inventory, productImages, products, productVariants } from "@/db/schema";
 import { readProgress } from "@/lib/catalogue-image/research";
 import {
   addImageToProductByLookup,
@@ -220,12 +220,16 @@ describe("catalogue image review", () => {
     expect((await find("confirmed", row.sku))?.product ?? null).toBeNull();
 
     const [brand] = await db.insert(brands).values({ name: `Create Brand ${uniq("cb")}`, slug: uniq("cb") }).returning({ id: brands.id });
-    const created = await createProductForCatalogueImage({ sku: row.sku, name: row.name, categoryId: categoryId!, brandId: brand!.id, variantSku: row.sku, retailPriceMinor: 850_000, actorId });
+    const created = await createProductForCatalogueImage({ sku: row.sku, name: row.name, categoryId: categoryId!, brandId: brand!.id, variantSku: row.sku, retailPriceMinor: 850_000, compareAtPriceMinor: 1_200_000, quantity: 7, actorId });
     expect(created.categoryName).toBe(row.category);
     // Created live (active) by default, in the chosen brand.
     expect(created.status).toBe("ACTIVE");
     const [createdRow] = await db.select({ status: products.status, brandId: products.brandId }).from(products).where(eq(products.id, created.productId));
     expect(createdRow).toMatchObject({ status: "ACTIVE", brandId: brand!.id });
+    const [createdVariant] = await db.select({ id: productVariants.id, retailPrice: productVariants.retailPrice, compareAtPrice: productVariants.compareAtPrice }).from(productVariants).where(eq(productVariants.productId, created.productId));
+    expect(createdVariant).toMatchObject({ retailPrice: 850_000, compareAtPrice: 1_200_000 });
+    const [createdStock] = await db.select({ onHand: inventory.onHand }).from(inventory).where(eq(inventory.variantId, createdVariant!.id));
+    expect(createdStock!.onHand).toBe(7);
     expect((await find("confirmed", row.sku))?.product?.id).toBe(created.productId);
 
     await decideCatalogueImage(row.sku, "APPROVED", actorId);
@@ -261,14 +265,17 @@ describe("catalogue image review", () => {
     expect((await find("confirmed", rowA.sku))?.product ?? null).toBeNull();
 
     // One price + category + brand creates the product (live) in one go.
-    const bulk = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: categoryId!, brandId: brand!.id, q: rowA.sku, actorId });
+    const bulk = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: categoryId!, brandId: brand!.id, compareAtPriceMinor: 900_000, quantity: 3, q: rowA.sku, actorId });
     expect(bulk.created).toContainEqual({ sku: rowA.sku, name: rowA.name });
     const productId = (await find("confirmed", rowA.sku))?.product?.id;
     expect(productId).toBeTruthy();
     const [createdRow] = await db.select({ status: products.status, brandId: products.brandId }).from(products).where(eq(products.id, productId!));
     expect(createdRow).toMatchObject({ status: "ACTIVE", brandId: brand!.id });
-    const [variant] = await db.select({ retailPrice: productVariants.retailPrice }).from(productVariants).where(eq(productVariants.productId, productId!));
+    const [variant] = await db.select({ id: productVariants.id, retailPrice: productVariants.retailPrice, compareAtPrice: productVariants.compareAtPrice }).from(productVariants).where(eq(productVariants.productId, productId!));
     expect(variant!.retailPrice).toBe(500_000);
+    expect(variant!.compareAtPrice).toBe(900_000);
+    const [bulkStock] = await db.select({ onHand: inventory.onHand }).from(inventory).where(eq(inventory.variantId, variant!.id));
+    expect(bulkStock!.onHand).toBe(3);
 
     // Re-running over the same scope creates nothing twice.
     const again = await bulkCreateMissingProducts({ retailPriceMinor: 500_000, categoryId: categoryId!, brandId: brand!.id, q: rowA.sku, actorId });

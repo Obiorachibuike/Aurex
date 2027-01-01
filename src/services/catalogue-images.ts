@@ -8,6 +8,7 @@ import { cloudinaryConfigured, sniffImageType, uploadProductImage } from "@/lib/
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 import { normalizeProductName, reserveProductName } from "./product-name";
+import { seedOpeningMovementTx } from "./inventory-ledger";
 
 export const REVIEW_VIEWS = ["confirmed", "unconfirmed", "no_photo", "approved", "rejected", "failed", "existing"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
@@ -485,10 +486,11 @@ export async function setCatalogueImageName(input: { sku: string; name: string; 
 
 /**
  * Creates the shop product for a review item that matches nothing yet —
- * a live product by default (staff can tick “draft” instead) in the
+ * a live product by default (staff can choose draft instead) in the
  * chosen category/brand, with one default variant (the item's SKU
- * unless changed, at the given retail price) and zero stock, linked to
- * the item so approval publishes onto it. Duplicate name in the chosen
+ * unless changed, at the given retail price), an optional price
+ * before, and the chosen starting quantity (zero by default), linked
+ * to the item so approval publishes onto it. Duplicate name in the chosen
  * category/brand is rejected by the shop's name guard; a taken variant
  * SKU is reported with a pointer to manual matching instead.
  */
@@ -499,6 +501,10 @@ export async function createProductForCatalogueImage(input: {
   brandId?: string | null;
   variantSku: string;
   retailPriceMinor: number;
+  /** Optional "price before" shown struck through next to the retail price. */
+  compareAtPriceMinor?: number | null;
+  /** Starting stock for the new variant. Defaults to 0. */
+  quantity?: number;
   /** Live on the shop by default so a created product can take its photo and sell immediately. */
   status?: "ACTIVE" | "DRAFT";
   actorId: string;
@@ -511,6 +517,14 @@ export async function createProductForCatalogueImage(input: {
   if (!variantSku) throw new AppError("Enter a variant SKU.", "VARIANT_SKU_REQUIRED", 400);
   if (!Number.isInteger(input.retailPriceMinor) || input.retailPriceMinor <= 0) {
     throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const compareAtPriceMinor = input.compareAtPriceMinor ?? null;
+  if (compareAtPriceMinor !== null && (!Number.isInteger(compareAtPriceMinor) || compareAtPriceMinor <= 0)) {
+    throw new AppError("Enter a price before above ₦0, or leave it blank.", "INVALID_PRICE", 400);
+  }
+  const quantity = input.quantity ?? 0;
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 1_000_000) {
+    throw new AppError("Quantity must be a whole number between 0 and 1,000,000.", "INVALID_QUANTITY", 400);
   }
   const [category] = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
   if (!category) throw new AppError("That category no longer exists.", "CATEGORY_NOT_FOUND", 404);
@@ -535,15 +549,16 @@ export async function createProductForCatalogueImage(input: {
     const [product] = await tx.insert(products).values({ name, slug, categoryId: category.id, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE" }).returning({ id: products.id });
     const [variant] = await tx
       .insert(productVariants)
-      .values({ productId: product!.id, sku: variantSku, retailPrice: input.retailPriceMinor, isDefault: true })
+      .values({ productId: product!.id, sku: variantSku, retailPrice: input.retailPriceMinor, compareAtPrice: compareAtPriceMinor, isDefault: true })
       .returning({ id: productVariants.id });
-    await tx.insert(inventory).values({ variantId: variant!.id, onHand: 0 });
+    await tx.insert(inventory).values({ variantId: variant!.id, onHand: quantity });
+    if (quantity > 0) await seedOpeningMovementTx(tx, { variantId: variant!.id, quantity, actorId: input.actorId, source: "CATALOGUE_IMAGE_CREATE" });
     await tx
       .insert(catalogueImageReviews)
       .values({ sku: input.sku, matchedProductId: product!.id })
       .onConflictDoUpdate({ target: catalogueImageReviews.sku, set: { matchedProductId: product!.id } });
     await audit(
-      { actorId: input.actorId, action: "catalogue_image.create_product", entityType: "product", entityId: product!.id, metadata: { sku: input.sku, name, category: category.name, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", variantSku, priceKobo: input.retailPriceMinor } },
+      { actorId: input.actorId, action: "catalogue_image.create_product", entityType: "product", entityId: product!.id, metadata: { sku: input.sku, name, category: category.name, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", variantSku, priceKobo: input.retailPriceMinor, compareAtPriceKobo: compareAtPriceMinor, quantity } },
       tx,
     );
     return { productId: product!.id, name, categoryName: category.name, status: input.status ?? "ACTIVE" };
@@ -558,13 +573,18 @@ export async function createProductForCatalogueImage(input: {
  * card. Cards that already have a product are left alone; an item that
  * cannot be created (name already in use in the chosen category/brand,
  * SKU taken) is reported with the reason named instead of failing the
- * whole run. Created products are live (active) unless staff asked for
- * drafts, each with its catalogue SKU as the variant SKU and zero stock.
+ * whole run. Created products are live (active) unless staff chose
+ * drafts, each with its catalogue SKU as the variant SKU, the shared
+ * price-before (when given) and the shared starting quantity.
  */
 export async function bulkCreateMissingProducts(input: {
   retailPriceMinor: number;
   categoryId: string;
   brandId?: string | null;
+  /** Shared "price before" for every created variant, when given. */
+  compareAtPriceMinor?: number | null;
+  /** Shared starting stock for every created variant. Defaults to 0. */
+  quantity?: number;
   status?: "ACTIVE" | "DRAFT";
   /** Queue category filter (catalogue category name), when staff narrowed the queue. */
   catalogueCategory?: string;
@@ -574,6 +594,14 @@ export async function bulkCreateMissingProducts(input: {
 }): Promise<{ created: Array<{ sku: string; name: string }>; skipped: Array<{ sku: string; name: string; reason: string }> }> {
   if (!Number.isInteger(input.retailPriceMinor) || input.retailPriceMinor <= 0) {
     throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const compareAtPriceMinor = input.compareAtPriceMinor ?? null;
+  if (compareAtPriceMinor !== null && (!Number.isInteger(compareAtPriceMinor) || compareAtPriceMinor <= 0)) {
+    throw new AppError("Enter a price before above ₦0, or leave it blank.", "INVALID_PRICE", 400);
+  }
+  const quantity = input.quantity ?? 0;
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 1_000_000) {
+    throw new AppError("Quantity must be a whole number between 0 and 1,000,000.", "INVALID_QUANTITY", 400);
   }
   const created: Array<{ sku: string; name: string }> = [];
   const skipped: Array<{ sku: string; name: string; reason: string }> = [];
@@ -595,6 +623,8 @@ export async function bulkCreateMissingProducts(input: {
             brandId: input.brandId ?? null,
             variantSku: item.sku,
             retailPriceMinor: input.retailPriceMinor,
+            compareAtPriceMinor,
+            quantity,
             status: input.status,
             actorId: input.actorId,
           });
@@ -612,7 +642,7 @@ export async function bulkCreateMissingProducts(input: {
     action: "catalogue_image.bulk_create_products",
     entityType: "catalogue_image_review",
     entityId: null,
-    metadata: { created: created.length, skipped: skipped.length, priceKobo: input.retailPriceMinor, categoryId: input.categoryId, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", catalogueCategory: input.catalogueCategory ?? null },
+    metadata: { created: created.length, skipped: skipped.length, priceKobo: input.retailPriceMinor, compareAtPriceKobo: compareAtPriceMinor, quantity, categoryId: input.categoryId, brandId: input.brandId ?? null, status: input.status ?? "ACTIVE", catalogueCategory: input.catalogueCategory ?? null },
   });
   return { created, skipped };
 }

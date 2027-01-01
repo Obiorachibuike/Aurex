@@ -102,8 +102,8 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
         <h2 id="bulk-create-h" className="font-semibold">Create all missing products at once</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Every card in this queue that has no shop product yet{category ? <> in <strong>{category}</strong></> : null}
-          {sp.q ? <> matching “<strong>{sp.q}</strong>”</> : null} gets its product created here at one price — live, with
-          zero stock — instead of opening each card. Cards that already have a product are left alone, and anything
+          {sp.q ? <> matching “<strong>{sp.q}</strong>”</> : null} gets its product created here at one price — with the price-before, quantity and status you set
+          below (live and zero stock by default) — instead of opening each card. Cards that already have a product are left alone, and anything
           that cannot be created is named in the result. Use the queue&apos;s category filter and search below to limit
           which cards this covers.
         </p>
@@ -132,7 +132,21 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
             <label className="label" htmlFor="bulk-create-price">Retail price each (₦)</label>
             <input id="bulk-create-price" name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
           </div>
-          <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="asDraft" className="size-4" /> Create as drafts instead of live</label>
+          <div>
+            <label className="label" htmlFor="bulk-create-compare">Price before each (₦, optional)</label>
+            <input id="bulk-create-compare" name="compareAtPrice" className="input" inputMode="decimal" placeholder="e.g. 12000" />
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-create-quantity">Quantity each (optional)</label>
+            <input id="bulk-create-quantity" name="quantity" type="number" min="0" step="1" className="input" inputMode="numeric" placeholder="0" />
+          </div>
+          <div>
+            <label className="label" htmlFor="bulk-create-status">Status</label>
+            <select id="bulk-create-status" name="status" className="input" defaultValue="ACTIVE">
+              <option value="ACTIVE">Active — live</option>
+              <option value="DRAFT">Draft — hidden</option>
+            </select>
+          </div>
           <SubmitButton className="btn-gold" confirm="Create a shop product for every card in this queue view that does not have one yet, at this price?" pendingLabel="Creating products…"><Plus className="size-4" aria-hidden /> Create missing products</SubmitButton>
         </ReviewForm>
       </section>
@@ -399,9 +413,31 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
                     Retail price (₦)
                   </label>
                   <input id={`create-price-${sku}`} name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
-                  <p className="hint">Created live with zero stock, ready to take this image. Tick below to create it as a draft instead.</p>
+                  <p className="hint">Created live by default, ready to take this image — adjust the fields below if needed.</p>
                 </div>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="asDraft" className="size-4" /> Create as a draft (hidden from the shop)</label>
+                <div>
+                  <label className="label" htmlFor={`create-compare-${sku}`}>
+                    Price before (₦, optional)
+                  </label>
+                  <input id={`create-compare-${sku}`} name="compareAtPrice" className="input" inputMode="decimal" placeholder="e.g. 12000" />
+                  <p className="hint">The old price shown struck through — leave blank when there is no discount.</p>
+                </div>
+                <div>
+                  <label className="label" htmlFor={`create-quantity-${sku}`}>
+                    Quantity (optional)
+                  </label>
+                  <input id={`create-quantity-${sku}`} name="quantity" type="number" min="0" step="1" className="input" inputMode="numeric" placeholder="0" />
+                  <p className="hint">Stock to start with. Leave blank for zero.</p>
+                </div>
+                <div>
+                  <label className="label" htmlFor={`create-status-${sku}`}>
+                    Status
+                  </label>
+                  <select id={`create-status-${sku}`} name="status" className="input" defaultValue="ACTIVE">
+                    <option value="ACTIVE">Active — live in the shop</option>
+                    <option value="DRAFT">Draft — hidden from the shop</option>
+                  </select>
+                </div>
                 <SubmitButton className="btn-gold btn-sm justify-self-start" pendingLabel="Creating…">
                   <Plus className="size-4" aria-hidden /> Create product
                 </SubmitButton>
