@@ -1,14 +1,21 @@
-import { Check, ExternalLink, ImagePlus, RefreshCw, X } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Plus, RefreshCw, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addProductImageByLookupAction, decideCatalogueImageAction, matchCatalogueImageAction, regenerateCatalogueImageAction } from "@/actions/catalogue-images";
+import {
+  addProductImageByLookupAction,
+  createProductForCatalogueImageAction,
+  decideCatalogueImageAction,
+  editCatalogueImageNameAction,
+  matchCatalogueImageAction,
+  regenerateCatalogueImageAction,
+} from "@/actions/catalogue-images";
 import { AdminHeader, SearchForm, Tabs } from "@/components/admin/bits";
 import { ReviewForm } from "@/components/admin/review-form";
 import { SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { cloudinaryConfigured } from "@/lib/cloudinary";
-import { listCatalogueImages, REVIEW_VIEWS, searchProductsForImageLookup, type ImageLookupProduct, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
+import { listCatalogueImages, listShopCategories, REVIEW_VIEWS, searchProductsForImageLookup, type ImageLookupProduct, type ReviewItem, type ReviewView } from "@/services/catalogue-images";
 
 export const metadata: Metadata = { title: "Image review" };
 export const maxDuration = 60;
@@ -34,10 +41,11 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   const matchSku = sp.matchSku || undefined;
   const matchQ = sp.matchQ?.trim() || undefined;
   const category = sp.category?.trim() || undefined;
-  const [res, lookupData, matchData] = await Promise.all([
+  const [res, lookupData, matchData, shopCategories] = await Promise.all([
     listCatalogueImages({ view, q: sp.q, page: Number(sp.page) || 1, category }),
     lookup ? searchProductsForImageLookup(lookup) : Promise.resolve(null),
     matchSku && matchQ ? searchProductsForImageLookup(matchQ) : Promise.resolve(null),
+    listShopCategories(),
   ]);
   const { counts, total } = res;
   const done = counts.approved + counts.existing;
@@ -130,6 +138,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
               queueQ={sp.q}
               queuePage={res.page > 1 ? res.page : undefined}
               categoryFilter={category}
+              shopCategories={shopCategories}
             />
           ))}
         </ul>
@@ -139,7 +148,7 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
   );
 }
 
-function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage, categoryFilter }: {
+function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, queueQ, queuePage, categoryFilter, shopCategories }: {
   item: ReviewItem;
   uploads: boolean;
   matchCandidates?: ImageLookupProduct[];
@@ -148,9 +157,11 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
   queueQ?: string;
   queuePage?: number;
   categoryFilter?: string;
+  shopCategories: { id: string; name: string }[];
 }) {
   const { view, sku } = item;
   const editable = view !== "existing";
+  const createDefaultCategoryId = shopCategories.find((c) => normCategory(c.name) === normCategory(item.category))?.id ?? "";
   return (
     <li className="card flex min-w-0 flex-col p-4" data-testid="catalogue-review-card" data-sku={sku}>
       <div className="flex items-start gap-3">
@@ -163,6 +174,7 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
               Category: {item.category}
             </span>
           </p>
+          {item.nameEdited ? <p className="mt-1 text-xs text-muted">Catalogue name: {item.catalogueName}</p> : null}
         </div>
       </div>
       {item.imageUrl ? (
@@ -205,6 +217,25 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
               {view !== "rejected" ? <SubmitButton name="decision" value="REJECTED" className="btn-outline btn-sm"><X className="size-4" aria-hidden /> Reject</SubmitButton> : null}
             </ReviewForm>
           ) : null}
+          <details className="mt-3" data-testid="edit-name-details">
+            <summary className="cursor-pointer text-sm text-gold-bright">Edit name to match the shop</summary>
+            <ReviewForm action={editCatalogueImageNameAction} className="mt-2 grid gap-2">
+              <input type="hidden" name="sku" value={sku} />
+              <div>
+                <label className="label" htmlFor={`edit-name-${sku}`}>
+                  Product name in the shop
+                </label>
+                <input id={`edit-name-${sku}`} name="name" className="input" defaultValue={item.name} maxLength={200} />
+                <p className="hint">
+                  Use the exact name of the product in the shop (same category) so this card finds it automatically. Catalogue name: {item.catalogueName} — leave blank to go back to
+                  it.
+                </p>
+              </div>
+              <SubmitButton className="btn-outline btn-sm justify-self-start" pendingLabel="Saving…">
+                Save name
+              </SubmitButton>
+            </ReviewForm>
+          </details>
           <details className="mt-3" open={matchOpen || undefined} data-testid="match-details">
             <summary className="cursor-pointer text-sm text-gold-bright">
               {item.manuallyMatched ? "Change matched product" : item.product ? "Match to a different product" : "Match to a product in the shop"}
@@ -272,6 +303,52 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
               ) : null}
             </div>
           </details>
+          {!item.product ? (
+            <details className="mt-3" data-testid="create-product-details">
+              <summary className="cursor-pointer text-sm text-gold-bright">Create the product in the shop</summary>
+              <ReviewForm action={createProductForCatalogueImageAction} className="mt-2 grid gap-2">
+                <input type="hidden" name="sku" value={sku} />
+                <div>
+                  <label className="label" htmlFor={`create-name-${sku}`}>
+                    Product name
+                  </label>
+                  <input id={`create-name-${sku}`} name="name" className="input" defaultValue={item.name} maxLength={200} required />
+                </div>
+                <div>
+                  <label className="label" htmlFor={`create-category-${sku}`}>
+                    Category
+                  </label>
+                  <select id={`create-category-${sku}`} name="categoryId" className="input" defaultValue={createDefaultCategoryId} required>
+                    <option value="" disabled>
+                      Choose a category…
+                    </option>
+                    {shopCategories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="hint">Prefilled from this item&apos;s category where possible — check it is the category this product belongs to.</p>
+                </div>
+                <div>
+                  <label className="label" htmlFor={`create-variant-sku-${sku}`}>
+                    Variant SKU
+                  </label>
+                  <input id={`create-variant-sku-${sku}`} name="variantSku" className="input" defaultValue={sku} required />
+                </div>
+                <div>
+                  <label className="label" htmlFor={`create-price-${sku}`}>
+                    Retail price (₦)
+                  </label>
+                  <input id={`create-price-${sku}`} name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
+                  <p className="hint">Created as a draft with zero stock — set the final price and publish from the product page when ready.</p>
+                </div>
+                <SubmitButton className="btn-gold btn-sm justify-self-start" pendingLabel="Creating…">
+                  <Plus className="size-4" aria-hidden /> Create product
+                </SubmitButton>
+              </ReviewForm>
+            </details>
+          ) : null}
           {uploads ? (
             <details className="mt-3">
               <summary className="cursor-pointer text-sm text-gold-bright">{item.imageUrl ? "Make a new version" : "Add a photo"}</summary>

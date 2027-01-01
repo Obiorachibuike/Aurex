@@ -218,6 +218,13 @@
       "when": 1798794509397,
       "tag": "0030_catalogue_image_manual_match",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798816458645,
+      "tag": "0031_catalogue_image_name_override",
+      "breakpoints": true
     }
   ]
 }
