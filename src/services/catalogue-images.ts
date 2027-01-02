@@ -36,7 +36,38 @@ export type ReviewItem = Pick<ProgressRow, "reference" | "sku" | "name" | "sourc
   catalogueName: string;
   /** True when staff renamed the item to match the shop product's name. */
   nameEdited: boolean;
+  /** "Did you mean…?" name-similarity suggestions, only when no product resolved yet. */
+  suggestions: { id: string; name: string; skus: string[]; categoryName: string | null; imageCount: number }[];
 };
+
+/**
+ * Scores candidate products against an unmatched catalogue item by
+ * token overlap between the item's name/title and each product name
+ * (plus a substring bonus and a same-category nudge). Pure and
+ * exported for tests; the caller decides the candidate pool.
+ */
+export function scoreCatalogueSuggestions(
+  pool: { id: string; name: string; categoryId: string }[],
+  wantedName: string,
+  wantedTitle: string,
+  wantedCategoryId: string | null,
+): { id: string; name: string; categoryId: string; score: number }[] {
+  const tokenize = (s: string) => [...new Set(normalizeProductName(s).split(/[^a-z0-9]+/).filter((t) => t.length >= 3))];
+  const wanted = new Set([...tokenize(wantedName), ...tokenize(wantedTitle)]);
+  if (!wanted.size) return [];
+  const wantedNorm = normalizeProductName(wantedName);
+  return pool
+    .map((p) => {
+      const shared = tokenize(p.name).filter((t) => wanted.has(t)).length;
+      const pNorm = normalizeProductName(p.name);
+      const bonus = wantedNorm && (pNorm.includes(wantedNorm) || wantedNorm.includes(pNorm)) ? 2 : 0;
+      return { id: p.id, name: p.name, categoryId: p.categoryId, score: shared + bonus + (wantedCategoryId && p.categoryId === wantedCategoryId ? 0.5 : 0), shared, bonus };
+    })
+    .filter((s) => s.shared >= 2 || s.bonus > 0)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .slice(0, 3)
+    .map(({ id, name, categoryId, score }) => ({ id, name, categoryId, score }));
+}
 
 const PAGE_SIZE = 24;
 const bundledUrl = (row: ProgressRow) => (row.generation === "generated" ? row.outputFile : null);
@@ -98,6 +129,7 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
     return !(d?.matchedProductId && matchedById.has(d.matchedProductId)) && !owners.has(r.sku);
   });
   const nameMatchedById = new Map<string, { id: string; name: string; categoryId: string }>();
+  let suggestionPool: { id: string; name: string; categoryId: string }[] = [];
   if (unresolved.length) {
     const cats = allCats;
     const catIdByHint = new Map<string, string>();
@@ -108,11 +140,13 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       }
     }
     const neededCatIds = [...new Set(unresolved.map((r) => catIdByHint.get(normalizeProductName(r.category))).filter((id): id is string => Boolean(id)))];
+    const pool = await db
+      .select({ id: products.id, name: products.name, categoryId: products.categoryId })
+      .from(products)
+      .where(and(neededCatIds.length ? inArray(products.categoryId, neededCatIds) : undefined, isNull(products.deletedAt)))
+      .limit(5000);
+    suggestionPool = pool;
     if (neededCatIds.length) {
-      const pool = await db
-        .select({ id: products.id, name: products.name, categoryId: products.categoryId })
-        .from(products)
-        .where(and(inArray(products.categoryId, neededCatIds), isNull(products.deletedAt)));
       const groups = new Map<string, { id: string; name: string; categoryId: string }[]>();
       for (const p of pool) {
         const key = `${p.categoryId}|${normalizeProductName(p.name)}`;
@@ -128,7 +162,33 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       }
     }
   }
-  const ownerIds = [...new Set([...owners.values(), ...matchedOwners, ...nameMatchedById.values()].map((p) => p.id))];
+  // "Did you mean…?" suggestions for items still unresolved after the
+  // exact name+category check: token-overlap scoring over the pool
+  // (hinted categories when known, else the whole catalogue).
+  const suggestionsBySku = new Map<string, { id: string; name: string; categoryId: string; score: number }[]>();
+  if (unresolved.length && suggestionPool.length) {
+    const hint = new Map<string, string>();
+    for (const c of allCats) {
+      const byName = normalizeProductName(c.name);
+      for (const key of [byName, c.slug, byName.replace(/\s+/g, "-")]) if (!hint.has(key)) hint.set(key, c.id);
+    }
+    for (const r of unresolved) {
+      const scored = scoreCatalogueSuggestions(
+        suggestionPool,
+        decisions.get(r.sku)?.nameOverride || r.name,
+        r.title ?? "",
+        hint.get(normalizeProductName(r.category)) ?? null,
+      );
+      if (scored.length) suggestionsBySku.set(r.sku, scored);
+    }
+  }
+  const suggestionIds = [...new Set([...suggestionsBySku.values()].flat().map((s) => s.id))];
+  const suggestionSkus = suggestionIds.length
+    ? await db.select({ productId: productVariants.productId, sku: productVariants.sku }).from(productVariants).where(and(inArray(productVariants.productId, suggestionIds), isNull(productVariants.deletedAt)))
+    : [];
+  const skusByProduct = new Map<string, string[]>();
+  for (const v of suggestionSkus) skusByProduct.set(v.productId, [...(skusByProduct.get(v.productId) ?? []), v.sku]);
+  const ownerIds = [...new Set([...owners.values(), ...matchedOwners, ...nameMatchedById.values(), ...suggestionIds.map((id) => ({ id }))].map((p) => p.id))];
   const images = ownerIds.length ? await db.select({ productId: productImages.productId, url: productImages.url }).from(productImages).where(inArray(productImages.productId, ownerIds)) : [];
   const items = shown.map((row): ReviewItem => {
     const d = decisions.get(row.sku);
@@ -150,6 +210,13 @@ export async function listCatalogueImages(opts: { view: ReviewView; q?: string; 
       manuallyMatched: Boolean(matched && matched.id !== skuOwner?.id),
       nameMatched: Boolean(!matched && !skuOwner && nameOwner),
       productCategoryName: owner ? catNameById.get(owner.categoryId) ?? null : null,
+      suggestions: (suggestionsBySku.get(row.sku) ?? []).map((s) => ({
+        id: s.id,
+        name: s.name,
+        skus: skusByProduct.get(s.id) ?? [],
+        categoryName: catNameById.get(s.categoryId) ?? null,
+        imageCount: images.filter((i) => i.productId === s.id).length,
+      })),
     };
   });
   return { items, counts, total: rows.length, page, pageCount, categories: categoryOptions };
@@ -526,7 +593,7 @@ export async function createProductForCatalogueImage(input: {
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > 1_000_000) {
     throw new AppError("Quantity must be a whole number between 0 and 1,000,000.", "INVALID_QUANTITY", 400);
   }
-  const [category] = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
+  const [category] = await db.select({ id: categories.id, name: categories.name, lowStockThreshold: categories.lowStockThreshold }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
   if (!category) throw new AppError("That category no longer exists.", "CATEGORY_NOT_FOUND", 404);
   const [skuTaken] = await db
     .select({ id: productVariants.id })
@@ -551,7 +618,7 @@ export async function createProductForCatalogueImage(input: {
       .insert(productVariants)
       .values({ productId: product!.id, sku: variantSku, retailPrice: input.retailPriceMinor, compareAtPrice: compareAtPriceMinor, isDefault: true })
       .returning({ id: productVariants.id });
-    await tx.insert(inventory).values({ variantId: variant!.id, onHand: quantity });
+    await tx.insert(inventory).values({ variantId: variant!.id, onHand: quantity, lowStockThreshold: category.lowStockThreshold ?? 5 });
     if (quantity > 0) await seedOpeningMovementTx(tx, { variantId: variant!.id, quantity, actorId: input.actorId, source: "CATALOGUE_IMAGE_CREATE" });
     await tx
       .insert(catalogueImageReviews)

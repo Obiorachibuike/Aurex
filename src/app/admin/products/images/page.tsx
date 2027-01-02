@@ -326,6 +326,37 @@ function ReviewCard({ item, uploads, matchCandidates, matchQuery, matchOpen, que
                   </ReviewForm>
                 </div>
               ) : null}
+              {!item.product && item.suggestions.length ? (
+                <div data-testid="catalogue-suggestions">
+                  <p className="text-sm font-medium">Did you mean…?</p>
+                  <ul className="mt-1 grid gap-2">
+                    {item.suggestions.map((s) => {
+                      const categoryMismatch = s.categoryName ? normCategory(s.categoryName) !== normCategory(item.category) : false;
+                      return (
+                        <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/40 bg-gold/5 px-3 py-2 text-sm">
+                          <span className="min-w-0">
+                            <span className="font-medium break-words">{s.name}</span>{" "}
+                            <span className="font-mono text-xs text-faint">{s.skus[0] ?? ""}</span>{" "}
+                            <span className="text-muted"> · {s.categoryName ?? "—"} · {s.imageCount} image(s)</span>
+                            {categoryMismatch ? (
+                              <span className="ml-2 rounded-full border border-warning/50 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning-ink">
+                                Different category — item is {item.category}
+                              </span>
+                            ) : null}
+                          </span>
+                          <ReviewForm action={matchCatalogueImageAction}>
+                            <input type="hidden" name="sku" value={sku} />
+                            <input type="hidden" name="productId" value={s.id} />
+                            <SubmitButton className="btn-sm" {...(categoryMismatch ? { confirm: `“${s.name}” is in ${s.categoryName}, but this item belongs to ${item.category}. Match anyway?` } : {})}>
+                              Match
+                            </SubmitButton>
+                          </ReviewForm>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
               <form method="get" action="/admin/products/images" className="flex flex-wrap gap-2">
                 <input type="hidden" name="view" value={view} />
                 {categoryFilter ? <input type="hidden" name="category" value={categoryFilter} /> : null}

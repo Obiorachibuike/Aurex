@@ -21,7 +21,7 @@ export type ProductFormValue = {
   specs: { key: string; value: string }[]; images: { url: string; alt: string; publicId?: string | null }[]; deviceIds: string[]; variants: VariantForm[];
 };
 
-export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", costPrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "5", attributes: [] };
+export const EMPTY_VARIANT: VariantForm = { sku: "", barcode: "", name: "Standard", retailPrice: "", compareAtPrice: "", wholesalePrice: "", costPrice: "", minWholesaleQty: "1", stock: "0", lowStockThreshold: "", attributes: [] };
 export const EMPTY_PRODUCT: ProductFormValue = { name: "", description: "", categoryId: "", brandId: "", subBrandId: "", qualityGrade: "", warrantyMonths: "0", warrantyInfo: "", status: "DRAFT", isFeatured: false, isUniversal: false, specs: [], images: [], deviceIds: [], variants: [EMPTY_VARIANT] };
 
 export function ProductForm({ productId, initial, categories, brands, subBrands = [], devices, uploadsEnabled }: { productId?: string; initial: ProductFormValue; categories: Opt[]; brands: BrandOpt[]; subBrands?: SubBrandOpt[]; devices: Device[]; uploadsEnabled: boolean }) {
@@ -280,7 +280,7 @@ export function ProductForm({ productId, initial, categories, brands, subBrands 
                   <input id={`v-st-${i}`} type="number" min={0} value={x.stock} disabled={!!x.id} onChange={(e) => setVariant(i, { stock: e.target.value })} className="input disabled:opacity-60" />
                   {x.id ? <p className="hint">Change stock from Inventory so every movement is logged.</p> : null}
                 </div>
-                <div><label className="label" htmlFor={`v-lt-${i}`}>Low-stock alert at</label><input id={`v-lt-${i}`} type="number" min={0} value={x.lowStockThreshold} onChange={(e) => setVariant(i, { lowStockThreshold: e.target.value })} className="input" /></div>
+                <div><label className="label" htmlFor={`v-lt-${i}`}>Low-stock alert at</label><input id={`v-lt-${i}`} type="number" min={0} value={x.lowStockThreshold} onChange={(e) => setVariant(i, { lowStockThreshold: e.target.value })} className="input" placeholder="Category default" /></div>
               </div>
               <div className="mt-3">
                 <p className="label">Variant attributes (optional)</p>

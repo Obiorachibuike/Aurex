@@ -9,7 +9,7 @@ import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/utils";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, attachImagesBySku, bulkGenerateProductDescriptions, bulkRestockProducts, bulkSetRetailPriceByScope, bulkSetWholesaleByScope, bulkUpdateProducts, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, attachImagesBySku, bulkAdjustRetailByScope, bulkGenerateProductDescriptions, bulkRestockProducts, bulkSetRetailPriceByScope, bulkSetWholesaleByScope, bulkUpdateProducts, deleteSavedView, publishCompleteDraftsByScope, saveSavedView, sendAttentionDigest, setCategoryLowStockThreshold, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
@@ -53,7 +53,7 @@ export async function saveProductAction(_p: S, fd: FormData): Promise<S> {
       costPrice: toKobo(v.costPrice),
       minWholesaleQty: Number(v.minWholesaleQty) || 1,
       stock: v.stock === "" || v.stock === undefined ? 0 : Number(v.stock),
-      lowStockThreshold: v.lowStockThreshold === "" || v.lowStockThreshold === undefined ? 5 : Number(v.lowStockThreshold),
+      lowStockThreshold: v.lowStockThreshold === "" || v.lowStockThreshold === undefined ? undefined : Number(v.lowStockThreshold),
     }));
     const saved = await saveProduct({ ...(raw as object), variants } as ProductInput, actor.id, id);
     if (!id) createdId = saved.id;
@@ -87,7 +87,8 @@ export async function bulkSetRetailPriceAction(_p: S, fd: FormData): Promise<S> 
     const price = kobo(fd, "retailPrice");
     if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
     const publishDrafts = fd.get("publishDrafts") === "on";
-    const { products, variants, published } = await bulkSetRetailPriceByScope({ categoryId, brandId, retailPrice: price, publishDrafts, actorId: actor.id });
+    const publishCompleteOnly = publishDrafts && fd.get("publishCompleteOnly") === "on";
+    const { products, variants, published } = await bulkSetRetailPriceByScope({ categoryId, brandId, retailPrice: price, publishDrafts, publishCompleteOnly, actorId: actor.id });
     revalidatePath("/", "layout");
     const base = variants
       ? `Set ${formatMoney(price)} on ${variants} variant${variants === 1 ? "" : "s"} across ${products} product${products === 1 ? "" : "s"} in the chosen category/brand.`
@@ -153,6 +154,85 @@ export async function bulkSetWholesaleAction(_p: S, fd: FormData): Promise<S> {
       res.skippedAboveRetail ? `${res.skippedAboveRetail} skipped (cost + markup would meet/exceed retail)` : null,
     ].filter(Boolean).join("; ");
     return { message: res.variants ? `Set wholesale (cost + ${markup}%) on ${res.variants} variant${res.variants === 1 ? "" : "s"} across ${res.products} product${res.products === 1 ? "" : "s"}.${notes ? ` ${notes}.` : ""}` : `No wholesale prices needed changing in that scope.${notes ? ` ${notes}.` : ""}` };
+  });
+}
+
+/** Percentage price adjustment (±%) for a category/brand scope — e.g. +10% after a supplier price rise. */
+export async function bulkAdjustPricesAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`bulk-adjust:${actor.id}`, 30, 600);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    const brandId = uuidOrNull(fd, "brandId");
+    if (!categoryId && !brandId) throw new AppError("Choose a category and/or a brand so the adjustment only applies there.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+    const percent = Number(str(fd, "percentAdjustment").replace(/[+% ]/g, ""));
+    if (!Number.isFinite(percent) || percent <= -100 || percent > 1000) throw new AppError("Enter a percentage between −99 and +1000 (e.g. 10 for +10%, -5 for −5%).", "INVALID_PERCENT", 400);
+    const adjustWholesale = fd.get("adjustWholesale") === "on";
+    const res = await bulkAdjustRetailByScope({ categoryId, brandId, percent, adjustWholesale, actorId: actor.id });
+    revalidatePath("/", "layout");
+    const label = percent > 0 ? `+${percent}%` : `${percent}%`;
+    return { message: res.variants ? `Adjusted ${res.variants} variant${res.variants === 1 ? "" : "s"} across ${res.products} product${res.products === 1 ? "" : "s"} by ${label}${adjustWholesale ? " (wholesale adjusted too)" : ""}.${res.skippedPlaceholder ? ` ${res.skippedPlaceholder} ₦1-placeholder variant${res.skippedPlaceholder === 1 ? "" : "s"} skipped.` : ""}` : `No priced variants needed adjusting in that scope.${res.skippedPlaceholder ? ` ${res.skippedPlaceholder} ₦1-placeholder variant${res.skippedPlaceholder === 1 ? "" : "s"} skipped.` : ""}` };
+  });
+}
+
+/** Publish only complete drafts (priced + photographed + described) in a category/brand scope. */
+export async function publishCompleteDraftsAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`publish-complete:${actor.id}`, 30, 600);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    const brandId = uuidOrNull(fd, "brandId");
+    if (!categoryId && !brandId) throw new AppError("Choose a category and/or a brand so publishing only applies there.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+    const res = await publishCompleteDraftsByScope({ categoryId, brandId, actorId: actor.id });
+    revalidatePath("/", "layout");
+    if (!res.drafts) return { message: "No drafts in that scope to publish." };
+    return { message: res.published ? `Published ${res.published} complete draft${res.published === 1 ? "" : "s"} (${res.drafts - res.published} still incomplete — needs a price, photo or description).` : `None of the ${res.drafts} draft${res.drafts === 1 ? "" : "s"} in that scope is complete yet (each needs a price above ₦1, a photo and a description).` };
+  });
+}
+
+/** Sets a category's default low-stock alert threshold, optionally rewriting existing variants too. */
+export async function setCategoryThresholdAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`category-threshold:${actor.id}`, 30, 600);
+    const categoryId = uuid.parse(str(fd, "categoryId"));
+    const raw = str(fd, "threshold");
+    const threshold = raw === "" ? null : optInt(fd, "threshold");
+    if (raw !== "" && (threshold === null || threshold < 0)) throw new AppError("Enter a whole threshold of 0 or more, or leave it blank to clear to the global default of 5.", "INVALID_THRESHOLD", 400);
+    const res = await setCategoryLowStockThreshold({ categoryId, threshold, applyToExisting: fd.get("applyToExisting") === "on", actorId: actor.id });
+    revalidatePath("/", "layout");
+    return { message: threshold === null ? "Category threshold cleared — new variants will use the global default of 5." : `New variants in this category will alert at ${threshold}.${res.variantsUpdated ? ` Updated ${res.variantsUpdated} existing variant${res.variantsUpdated === 1 ? "" : "s"} too.` : ""}` };
+  });
+}
+
+/** Emails the live needs-attention counts to product-managing staff (once per recipient per day). */
+export async function sendAttentionDigestAction(_p: S, _fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`attention-digest:${actor.id}`, 6, 600);
+    const res = await sendAttentionDigest({ actorId: actor.id, actorEmail: actor.email });
+    revalidatePath("/admin");
+    return { message: res.sent ? `Digest queued for ${res.sent} recipient${res.sent === 1 ? "" : "s"} across ${res.queues} queue${res.queues === 1 ? "" : "s"} (sent once per person per day).` : "No recipients configured for the digest." };
+  });
+}
+
+/** Saves a named products-table filter bookmark for the signed-in staff member. */
+export async function saveSavedViewAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    const view = await saveSavedView({ userId: actor.id, name: str(fd, "name"), params: str(fd, "params") });
+    revalidatePath("/admin/products");
+    return { message: `Saved view “${view.name}”.` };
+  });
+}
+
+/** Deletes one of the signed-in staff member's saved views. */
+export async function deleteSavedViewAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    const res = await deleteSavedView({ userId: actor.id, id: uuid.parse(str(fd, "id")) });
+    revalidatePath("/admin/products");
+    return { message: res.deleted ? "Saved view deleted." : "That saved view no longer exists." };
   });
 }
 
@@ -259,6 +339,7 @@ export async function saveCategoryAction(_p: S, fd: FormData): Promise<S> {
       parentId: optStr(fd, "parentId") ?? null,
       imageUrl: optStr(fd, "imageUrl"),
       skuPrefix: optStr(fd, "skuPrefix"),
+      lowStockThreshold: optInt(fd, "lowStockThreshold"),
       sortOrder: str(fd, "sortOrder") || 0,
       isActive: bool(fd, "isActive"),
     }, actor.id, optStr(fd, "id"));

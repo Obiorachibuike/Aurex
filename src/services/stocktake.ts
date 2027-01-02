@@ -47,8 +47,14 @@ export async function listStocktakeSheet(categoryId?: string | null): Promise<St
     .then((rows) => rows.map((r) => ({ ...r, onHand: r.onHand ?? 0, reserved: r.reserved ?? 0 })));
 }
 
-/** Minimal CSV reader: quoted fields, escaped quotes, CRLF or LF. */
+/**
+ * Minimal delimited-text reader: quoted fields (CSV mode), escaped
+ * quotes, CRLF or LF. The delimiter auto-detects: a tab in the first
+ * non-empty line means spreadsheet paste (TSV), otherwise comma CSV.
+ */
 export function parseCsv(text: string): string[][] {
+  const firstLine = text.replace(/^\uFEFF/, "").split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
+  const delimiter = firstLine.includes("\t") ? "\t" : ",";
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -61,9 +67,9 @@ export function parseCsv(text: string): string[][] {
         if (src[i + 1] === '"') { field += '"'; i++; }
         else quoted = false;
       } else field += ch;
-    } else if (ch === '"') {
+    } else if (ch === '"' && (field === "" || delimiter === ",")) {
       quoted = true;
-    } else if (ch === ",") {
+    } else if (ch === delimiter) {
       row.push(field); field = "";
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && src[i + 1] === "\n") i++;
@@ -190,4 +196,83 @@ export async function applyStocktake(input: { rows: { variantId: string; sku: st
   await audit({ actorId: input.actorId, action: "inventory.stocktake", entityType: "inventory", entityId: null, metadata: { applied, unchanged, failed: failed.length, day } });
   clearCatalogCache();
   return { applied, unchanged, failed };
+}
+
+/**
+ * Parses a goods-receiving paste: one “SKU, quantity” per line
+ * (comma/tab/space separated, header row optional) — the quick way to
+ * book in a delivery that arrived without a purchase order.
+ */
+export function parseSkuQtyLines(text: string): { rows: { sku: string; quantity: number }[]; invalid: { sku: string; raw: string }[] } {
+  const rows: { sku: string; quantity: number }[] = [];
+  const invalid: { sku: string; raw: string }[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const parts = trimmed.split(/[,\t]+|\s+/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    const [skuRaw, qtyRaw] = parts as [string, string];
+    if (skuRaw.toUpperCase() === "SKU") continue; // pasted header row
+    const sku = skuRaw.toUpperCase();
+    const qty = Number(qtyRaw.replace(/[, ]/g, ""));
+    if (!Number.isInteger(qty) || qty <= 0) { invalid.push({ sku, raw: qtyRaw }); continue; }
+    rows.push({ sku, quantity: qty });
+  }
+  if (rows.length > 1000) throw new AppError("That list has over 1,000 rows — split the delivery and run again.", "RECEIVE_TOO_LARGE", 400);
+  return { rows, invalid };
+}
+
+/** Books a received list into stock as DELTA (+quantity) COUNT-style movements, per SKU. */
+export async function receiveStockBySku(input: { rows: { sku: string; quantity: number }[]; actorId: string }): Promise<{ received: number; units: number; failed: { sku: string; reason: string }[] }> {
+  const bySku = new Map<string, number>();
+  for (const r of input.rows) {
+    const sku = r.sku.trim().toUpperCase();
+    if (sku) bySku.set(sku, (bySku.get(sku) ?? 0) + r.quantity);
+  }
+  const skus = [...bySku.keys()].slice(0, 1000);
+  const variants = skus.length
+    ? await db
+        .select({ sku: productVariants.sku, variantId: productVariants.id })
+        .from(productVariants)
+        .innerJoin(products, eq(products.id, productVariants.productId))
+        .where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt), inArray(sql<string>`upper(${productVariants.sku})`, skus)))
+    : [];
+  const found = new Map(variants.map((v) => [v.sku.trim().toUpperCase(), v.variantId]));
+  const day = new Date().toISOString().slice(0, 10);
+  let received = 0, units = 0;
+  const failed: { sku: string; reason: string }[] = [];
+  for (const sku of skus) {
+    const variantId = found.get(sku);
+    const quantity = bySku.get(sku)!;
+    if (!variantId) { failed.push({ sku, reason: "SKU not found" }); continue; }
+    try {
+      await adjustStock({ variantId, mode: "DELTA", value: quantity, note: `Goods received ${day} (paste list, no PO)`, actorId: input.actorId });
+      received += 1;
+      units += quantity;
+    } catch (e) {
+      failed.push({ sku, reason: e instanceof Error ? e.message : "could not receive" });
+    }
+  }
+  if (received) await audit({ actorId: input.actorId, action: "inventory.receive_paste", entityType: "inventory", entityId: null, metadata: { received, units, failed: failed.length, day } });
+  clearCatalogCache();
+  return { received, units, failed };
+}
+
+/** Finds one variant by SKU or barcode (case-insensitive SKU) — the stocktake scanner's lookup. */
+export async function findVariantByCode(codeRaw: string) {
+  const code = codeRaw.trim();
+  if (!code || code.length > 120) return null;
+  const [row] = await db
+    .select({ variantId: productVariants.id, sku: productVariants.sku, productName: products.name, variantName: productVariants.name, onHand: inventory.onHand, reserved: inventory.reserved })
+    .from(productVariants)
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
+    .where(and(
+      isNull(productVariants.deletedAt),
+      isNull(products.deletedAt),
+      sql`(upper(${productVariants.sku}) = upper(${code}) or ${productVariants.barcode} = ${code})`,
+    ))
+    .limit(1);
+  if (!row) return null;
+  return { ...row, onHand: row.onHand ?? 0, reserved: row.reserved ?? 0 };
 }

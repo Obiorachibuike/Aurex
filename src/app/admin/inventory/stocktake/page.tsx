@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeader, Section } from "@/components/admin/bits";
+import { BarcodeStocktake } from "@/components/admin/barcode-stocktake";
 import { StocktakeForm } from "@/components/admin/stocktake-form";
 import { requireStaffPage } from "@/lib/auth/session";
 import { listRequestTaxonomy } from "@/services/product-requests";
@@ -88,6 +89,17 @@ export default async function StocktakePage({ searchParams }: { searchParams: Pr
               the movement history shows exactly what the stocktake changed. A count below the units reserved by
               unpaid orders is refused for that row and reported — release or fulfil those orders first.
             </p>
+          </div>
+        </Section>
+
+        <Section title="3 · Or count at the shelves with a phone camera" className="xl:col-span-2">
+          <div className="p-5">
+            <p className="mb-3 max-w-3xl text-sm text-muted">
+              Scan a barcode (or type the SKU), enter what you counted, and queue it — the queue is kept on this
+              device until you apply, so a dropped connection mid-count loses nothing. Applying uses the same
+              counted-quantity path as the spreadsheet above.
+            </p>
+            <BarcodeStocktake />
           </div>
         </Section>
       </div>

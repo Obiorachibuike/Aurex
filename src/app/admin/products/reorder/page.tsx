@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { AdminHeader } from "@/components/admin/bits";
+import { setCategoryThresholdAction } from "@/actions/admin";
+import { AdminHeader, Section } from "@/components/admin/bits";
+import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { requireStaffPage } from "@/lib/auth/session";
-import { listReorderReport } from "@/services/admin-catalog";
+import { listReorderReport, listTaxonomy } from "@/services/admin-catalog";
 
 export const metadata: Metadata = { title: "Reorder list" };
 
@@ -15,7 +17,8 @@ const csvCell = (input: unknown) => {
 
 export default async function ReorderReportPage() {
   await requireStaffPage("products.manage");
-  const rows = await listReorderReport();
+  const [rows, taxonomy] = await Promise.all([listReorderReport(), listTaxonomy()]);
+  const categories = taxonomy.categories.filter((c) => c.isActive);
   const csv = [
     ["product", "category", "brand", "variant_sku", "variant", "available", "on_hand", "reserved", "reorder_level", "order_quantity"].join(","),
     ...rows.map((r) => [r.productName, r.category, r.brand ?? "", r.sku, r.variantName, r.available, r.onHand, r.reserved, r.lowStockThreshold, r.reorderQuantity].map(csvCell).join(",")),
@@ -82,6 +85,42 @@ export default async function ReorderReportPage() {
             ) : null}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-6">
+        <Section title="Reorder alert level by category">
+          <div className="p-5">
+            <p className="mb-3 max-w-3xl text-sm text-muted">
+              Each variant alerts at its own level (shown above). New variants inherit their category’s default
+              below — set cables to 50 and screens to 2 once, and stop editing every variant by hand. Categories
+              without a default use the global 5. “Apply to existing variants” also rewrites the level on stock
+              already in the category.
+            </p>
+            <ActionForm action={setCategoryThresholdAction} className="flex flex-wrap items-end gap-3" data-testid="category-threshold-form">
+              <div>
+                <label className="label" htmlFor="threshold-category">Category</label>
+                <select id="threshold-category" name="categoryId" className="input" required data-testid="threshold-category">
+                  <option value="">Choose a category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} (default: {c.lowStockThreshold ?? "global 5"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="threshold-value">Alert at or below</label>
+                <input id="threshold-value" name="threshold" type="number" min="0" step="1" className="input w-32" placeholder="Blank = global 5" data-testid="threshold-value" />
+              </div>
+              <label className="flex items-center gap-2 pb-2 text-sm">
+                <input type="checkbox" name="applyToExisting" className="size-4" /> Apply to existing variants in this category
+              </label>
+              <SubmitButton confirm="Save this category threshold? Existing variants only change if the box above is ticked." pendingLabel="Saving…">
+                Save threshold
+              </SubmitButton>
+            </ActionForm>
+          </div>
+        </Section>
       </div>
     </>
   );

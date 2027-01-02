@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { sendAttentionDigestAction } from "@/actions/admin";
 import { BarList, DailyChart, Section, Stat } from "@/components/admin/bits";
+import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { AdminHeader } from "@/components/admin/bits";
 import { StatusBadge } from "@/components/ui/bits";
 import { hasPermission } from "@/services/auth";
@@ -94,7 +96,14 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       </div>
 
       {attention ? (
-        <Section title="Needs attention" className="mt-6" actions={<Link href="/admin/products/health" className="link text-sm">Catalogue health</Link>}>
+        <Section title="Needs attention" className="mt-6" actions={(
+          <span className="flex items-center gap-3">
+            <ActionForm action={sendAttentionDigestAction} className="inline">
+              <SubmitButton className="btn-outline btn-sm" confirm="Email this backlog summary to all staff who can manage products (once per person today)?" pendingLabel="Sending…">Email digest</SubmitButton>
+            </ActionForm>
+            <Link href="/admin/products/health" className="link text-sm">Catalogue health</Link>
+          </span>
+        )}>
           {attentionCards.length ? (
             <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-3 xl:grid-cols-5">
               {attentionCards.map((c) => (

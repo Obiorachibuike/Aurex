@@ -424,7 +424,7 @@ export async function createProductFromProductRequest(raw: unknown, actor: Sessi
       specs,
       images,
       deviceIds: [],
-      variants: [{ sku: "", name: "Standard", retailPrice: v.retailPriceMinor, minWholesaleQty: 1, stock: 0, lowStockThreshold: 5 }],
+      variants: [{ sku: "", name: "Standard", retailPrice: v.retailPriceMinor, minWholesaleQty: 1, stock: 0 }],
     },
     actor.id,
   );

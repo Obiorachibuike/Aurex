@@ -22,7 +22,7 @@ export function StocktakeForm() {
         <div>
           <label className="label" htmlFor="stocktake-file">Counted sheet (CSV)</label>
           <input id="stocktake-file" type="file" name="countedFile" accept=".csv,text/csv" className="input" />
-          <p className="mt-1 text-sm text-muted">Use the downloaded sheet: fill the “counted_quantity” column with what you physically counted. The SKU and counted columns are found by header name.</p>
+          <p className="mt-1 text-sm text-muted">Use the downloaded sheet: fill the “counted_quantity” column with what you physically counted. The SKU and counted columns are found by header name — CSV uploads and rows pasted straight from Excel (tabs) both work.</p>
         </div>
         <div>
           <label className="label" htmlFor="stocktake-text">…or paste counted rows</label>

@@ -1,14 +1,14 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ClipboardList, Gauge, ListChecks, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { attachImagesBySkuAction, bulkProductsAction, bulkSetRetailPriceAction, bulkSetWholesaleAction, productStatusAction, setProductPriceAction, setProductQuantityAction } from "@/actions/admin";
+import { attachImagesBySkuAction, bulkAdjustPricesAction, bulkProductsAction, bulkSetRetailPriceAction, bulkSetWholesaleAction, productStatusAction, publishCompleteDraftsAction, setProductPriceAction, setProductQuantityAction } from "@/actions/admin";
 import { AdminHeader, SearchForm } from "@/components/admin/bits";
 import { SavedViews } from "@/components/admin/saved-views";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatDate, formatMoney } from "@/lib/utils";
-import { listProductsAdmin, listTaxonomy, placeholderPriceBrandCounts } from "@/services/admin-catalog";
+import { listProductsAdmin, listSavedViews, listTaxonomy, placeholderPriceBrandCounts } from "@/services/admin-catalog";
 import { ProductExport } from "@/components/admin/product-export";
 
 export const metadata: Metadata = { title: "Products" };
@@ -28,7 +28,7 @@ const QUALITY_FILTERS = [
 type QualityFilter = (typeof QUALITY_FILTERS)[number][0];
 
 export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: string; needsPrice?: string; deadStock?: string; quality?: string; noDescription?: string; outOfStock?: string; noCompat?: string; noWholesale?: string; stalePrice?: string; sort?: string; dir?: string; page?: string }> }) {
-  await requireStaffPage("products.manage");
+  const user = await requireStaffPage("products.manage");
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
   const sort = SORTS.find((s) => s === sp.sort);
@@ -50,6 +50,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
     listTaxonomy(),
   ]);
   const placeholderBrands = needsPrice ? await placeholderPriceBrandCounts(sp.categoryId) : [];
+  const savedViews = await listSavedViews(user.id);
   const categories = taxonomy.categories.filter((c) => c.isActive);
   // Dependent filters: a category narrows brands (when it has assignments), a brand narrows sub-brands.
   const category = categories.find((c) => c.id === sp.categoryId);
@@ -96,6 +97,9 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
             <Link href="/admin/products/health" className="btn btn-outline" data-testid="catalogue-health">
               <Gauge className="size-4" aria-hidden /> Catalogue health
             </Link>
+            <Link href="/admin/products/prices" className="btn btn-outline" data-testid="price-list">
+              Price list sheet
+            </Link>
             <Link href="/admin/products/reorder" className="btn btn-outline" data-testid="reorder-list">
               <ListChecks className="size-4" aria-hidden /> Reorder list
             </Link>
@@ -111,7 +115,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
           </div>
         }
       />
-      <SavedViews currentParams={new URLSearchParams(baseParams).toString()} />
+      <SavedViews currentParams={new URLSearchParams(baseParams).toString()} initialViews={savedViews} />
       <SearchForm action="/admin/products" q={sp.q} placeholder="Search by name or SKU">
         <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input w-auto"><option value="">All statuses</option>{STATUSES.map((s) => (<option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>))}</select>
         <select name="categoryId" defaultValue={sp.categoryId ?? ""} aria-label="Category" className="input w-auto" data-testid="filter-category"><option value="">All categories</option>{categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</select>
@@ -166,6 +170,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
             <input id="bulk-price-retail" name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
           </div>
           <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="publishDrafts" className="size-4" /> Also publish drafts in this scope</label>
+          <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="publishCompleteOnly" className="size-4" /> …but only complete ones (priced + photo + description)</label>
           <SubmitButton confirm="Set this price on every product in the chosen category/brand?" pendingLabel="Updating prices…">Update prices</SubmitButton>
         </ActionForm>
         <ActionForm action={bulkSetWholesaleAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
@@ -191,6 +196,46 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
           <SubmitButton confirm="Set wholesale prices from cost plus this markup in the chosen category/brand?" pendingLabel="Updating wholesale prices…">Update wholesale</SubmitButton>
         </ActionForm>
         <p className="mt-2 max-w-3xl text-sm text-muted">Wholesale is worked out per variant from its cost price; variants without a cost, or whose cost + markup would meet the retail price, are skipped and reported. Untick “only where missing” to recompute existing wholesale prices too.</p>
+        <ActionForm action={bulkAdjustPricesAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
+          <div>
+            <label className="label" htmlFor="adjust-category">Category</label>
+            <select id="adjust-category" name="categoryId" className="input" defaultValue={sp.categoryId ?? ""}>
+              <option value="">Any category</option>
+              {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="adjust-brand">Brand</label>
+            <select id="adjust-brand" name="brandId" className="input" defaultValue={sp.brandId ?? ""}>
+              <option value="">Any brand</option>
+              {brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="adjust-percent">Adjust retail by %</label>
+            <input id="adjust-percent" name="percentAdjustment" className="input" inputMode="decimal" placeholder="e.g. 10 or -5" required />
+          </div>
+          <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="adjustWholesale" defaultChecked className="size-4" /> Also adjust wholesale</label>
+          <SubmitButton confirm="Adjust every priced variant in the chosen category/brand by this percentage?" pendingLabel="Adjusting prices…">Adjust by %</SubmitButton>
+        </ActionForm>
+        <ActionForm action={publishCompleteDraftsAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
+          <div>
+            <label className="label" htmlFor="publish-complete-category">Category</label>
+            <select id="publish-complete-category" name="categoryId" className="input" defaultValue={sp.categoryId ?? ""}>
+              <option value="">Any category</option>
+              {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="publish-complete-brand">Brand</label>
+            <select id="publish-complete-brand" name="brandId" className="input" defaultValue={sp.brandId ?? ""}>
+              <option value="">Any brand</option>
+              {brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </select>
+          </div>
+          <SubmitButton confirm="Publish every complete draft in this scope (priced above ₦1, photographed and described)? Incomplete drafts stay drafts." pendingLabel="Publishing…">Publish complete drafts</SubmitButton>
+        </ActionForm>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Percentage adjustment moves each variant’s own price (₦1 placeholders are skipped); wholesale scales along and is capped below the new retail. “Publish complete drafts” flips only drafts that are priced, photographed and described — half-finished imports stay safely in drafts.</p>
       </section>
       <section className="card mb-5 p-4" aria-labelledby="attach-images-h" data-testid="attach-images-panel">
         <h2 id="attach-images-h" className="font-semibold">Attach photos by SKU + URL list</h2>
@@ -256,7 +301,30 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 <td>
                   <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:text-gold-bright">
                     <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-card"><ProductImage src={p.image} alt="" sizes="40px" /></span>
-                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category}{p.brand ? ` · ${p.brand}` : ""}{p.subBrand ? ` / ${p.subBrand}` : ""} · <span className="font-mono">{p.sku}</span></span>{!p.hasImage ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No image — add one on the product page</span> : null}{p.descriptionBlank ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No description</span> : null}{!p.isUniversal && !p.hasCompat ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No device fit listed</span> : null}{p.staleSince ? <span className="mt-0.5 block text-xs text-faint">Price untouched since {formatDate(p.staleSince)}</span> : null}</span>
+                    <span className="min-w-0"><span className="block max-w-xs truncate font-medium">{p.name}</span><span className="block text-xs text-faint">{p.category}{p.brand ? ` · ${p.brand}` : ""}{p.subBrand ? ` / ${p.subBrand}` : ""} · <span className="font-mono">{p.sku}</span></span>{!p.hasImage ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No image — add one on the product page</span> : null}{p.descriptionBlank ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No description</span> : null}{!p.isUniversal && !p.hasCompat ? <span className="mt-0.5 block text-xs font-medium text-amber-600">No device fit listed</span> : null}{p.staleSince ? <span className="mt-0.5 block text-xs text-faint">Price untouched since {formatDate(p.staleSince)}</span> : null}
+                    {p.variantsList.length ? (
+                      <details className="mt-1" data-testid="variant-expander">
+                        <summary className="cursor-pointer text-xs font-medium text-gold-bright">{p.variantsList.length} variants — edit each price / quantity</summary>
+                        <div className="mt-2 grid gap-1.5">
+                          {p.variantsList.map((v) => (
+                            <div key={v.variantId} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-2 py-1.5 text-xs">
+                              <span className="min-w-0"><span className="font-mono">{v.sku}</span> · {v.name}{v.isDefault ? " · main" : ""}{!v.isActive ? " · inactive" : ""}</span>
+                              <span className="tabular-nums text-muted">Wholesale {v.wholesalePrice != null ? formatMoney(v.wholesalePrice) : "—"} · {v.onHand} on hand ({v.reserved} reserved)</span>
+                              <ActionForm action={setProductPriceAction} className="ml-auto flex items-center gap-1">
+                                <input type="hidden" name="variantId" value={v.variantId} />
+                                <input type="text" name="retailPrice" inputMode="decimal" required defaultValue={String(v.retailPrice / 100)} aria-label={`Retail price for ${v.sku}`} className="input w-20 py-0.5 text-right tabular-nums" data-testid="variant-price" />
+                                <SubmitButton className="btn-outline btn-sm">Set price</SubmitButton>
+                              </ActionForm>
+                              <ActionForm action={setProductQuantityAction} className="flex items-center gap-1">
+                                <input type="hidden" name="variantId" value={v.variantId} />
+                                <input type="number" name="quantity" min="0" step="1" required defaultValue={v.onHand} aria-label={`Quantity for ${v.sku}`} className="input w-16 py-0.5 text-right tabular-nums" data-testid="variant-quantity" />
+                                <SubmitButton className="btn-outline btn-sm">Set qty</SubmitButton>
+                              </ActionForm>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    ) : null}</span>
                   </Link>
                 </td>
                 <td><StatusBadge status={p.status} />{p.isDemo ? <span className="badge ml-1">Demo</span> : null}</td>

@@ -6,7 +6,7 @@ import { runAction, str, type ActionState } from "@/lib/action";
 import { requirePermission } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { applyStocktake, parseCountedSheet, previewStocktake } from "@/services/stocktake";
+import { applyStocktake, findVariantByCode, parseCountedSheet, parseSkuQtyLines, previewStocktake, receiveStockBySku } from "@/services/stocktake";
 
 const countedSchema = z.object({
   rows: z.array(z.object({ variantId: z.string().uuid(), sku: z.string().min(1).max(120), counted: z.number().int().min(0).max(1_000_000) })).max(5000),
@@ -39,6 +39,46 @@ export async function previewStocktakeAction(_prev: ActionState, fd: FormData): 
       data: preview,
     };
   }, { scope: "inventory.stocktake_preview", audience: "admin" });
+}
+
+/**
+ * Goods receiving without a PO: paste or upload “SKU, quantity received”
+ * lines and book them in as stock movements. Unknown SKUs and invalid
+ * quantities are reported, the rest still go through.
+ */
+export async function receiveStockAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requirePermission("inventory.manage");
+    await enforceRateLimit(`receive-paste:${actor.id}`, 20, 600);
+    const file = fd.get("receivedFile");
+    let text = "";
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 2_000_000) throw new AppError("That list is over 2 MB — split the delivery and run again.", "RECEIVE_TOO_LARGE", 400);
+      text = await file.text();
+    } else {
+      text = str(fd, "receivedText");
+    }
+    if (!text.trim()) throw new AppError("Paste the received SKU + quantity lines (or upload the list) first.", "RECEIVE_EMPTY", 400);
+    const parsed = parseSkuQtyLines(text);
+    if (!parsed.rows.length) throw new AppError("No SKU + quantity lines found — each line should look like “AUR-BAT-000123, 25”.", "RECEIVE_NO_ROWS", 400);
+    const res = await receiveStockBySku({ rows: parsed.rows, actorId: actor.id });
+    revalidatePath("/", "layout");
+    const bits = [`Received ${res.units} unit${res.units === 1 ? "" : "s"} across ${res.received} SKU${res.received === 1 ? "" : "s"}.`];
+    if (parsed.invalid.length) bits.push(`${parsed.invalid.length} line${parsed.invalid.length === 1 ? "" : "s"} had an invalid quantity (${parsed.invalid.slice(0, 5).map((i) => i.sku).join(", ")}${parsed.invalid.length > 5 ? "…" : ""}).`);
+    if (res.failed.length) bits.push(`Could not receive: ${res.failed.slice(0, 8).map((f) => `${f.sku} (${f.reason})`).join("; ")}${res.failed.length > 8 ? "…" : ""}.`);
+    return { message: bits.join(" "), data: res };
+  }, { scope: "inventory.receive_paste", audience: "admin" });
+}
+
+/** Scanner lookup for the mobile stocktake: one variant by SKU or barcode. */
+export async function lookupVariantByCodeAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    await requirePermission("inventory.manage");
+    const code = str(fd, "code");
+    if (!code) throw new AppError("Scan or enter a SKU/barcode first.", "CODE_REQUIRED", 400);
+    const found = await findVariantByCode(code);
+    return { message: found ? `${found.productName} — ${found.sku} (${found.onHand} on hand)` : `No variant found for “${code}”.`, data: found };
+  }, { scope: "inventory.barcode_lookup", audience: "admin" });
 }
 
 /** Stocktake step 2: apply the reviewed variances as COUNT movements. */
