@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bulkSetRetailPriceAction, productStatusAction, setProductQuantityAction } from "@/actions/admin";
+import { bulkSetRetailPriceAction, productStatusAction, setProductPriceAction, setProductQuantityAction } from "@/actions/admin";
 import { AdminHeader, SearchForm } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
@@ -115,9 +115,10 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         </ActionForm>
       </section>
       <p className="mb-3 max-w-3xl text-sm text-muted">
-        Click a column heading to sort (click again to reverse). Products with a single variant can have their quantity
-        set right in the table — low-stock items are highlighted. Filter by “Without an image” to find products still
-        needing a photo; the count above shows how many there are.
+        Click a column heading to sort (click again to reverse) — sorting by Available brings low-stock items to the
+        top. Quantity and price can be corrected right in the table (quantity applies to the main variant, price to
+        single-variant products), and low-stock items are highlighted. Filter by “Without an image” to find products
+        still needing a photo; the count above shows how many there are.
       </p>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
@@ -132,16 +133,28 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                   </Link>
                 </td>
                 <td><StatusBadge status={p.status} />{p.isDemo ? <span className="badge ml-1">Demo</span> : null}</td>
-                <td className="text-right tabular-nums">{p.minPrice != null ? formatMoney(p.minPrice) : "—"}</td>
+                <td className="text-right tabular-nums">
+                  {p.minPrice != null ? formatMoney(p.minPrice) : "—"}
+                  {p.priceEdit ? (
+                    <ActionForm action={setProductPriceAction} className="mt-1 flex items-center justify-end gap-1">
+                      <input type="hidden" name="variantId" value={p.priceEdit.variantId} />
+                      <input type="text" name="retailPrice" inputMode="decimal" required defaultValue={String(p.priceEdit.retailPrice / 100)} aria-label={`Retail price for ${p.name}`} className="input w-24 py-1 text-right tabular-nums" data-testid="row-price" />
+                      <SubmitButton className="btn-outline btn-sm">Set</SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </td>
                 <td className="text-right tabular-nums text-muted">{p.minWholesale != null ? formatMoney(p.minWholesale) : "—"}</td>
                 <td className="text-right">
                   <span className={`badge ${p.available <= 0 ? "badge-red" : p.isLowStock ? "badge-amber" : ""}`} title={p.isLowStock ? "Low stock" : undefined}>{p.available}</span>
-                  {p.stockEdit ? (
-                    <ActionForm action={setProductQuantityAction} className="mt-1 flex items-center justify-end gap-1">
-                      <input type="hidden" name="variantId" value={p.stockEdit.variantId} />
-                      <input type="number" name="quantity" min="0" step="1" required defaultValue={p.stockEdit.quantity} aria-label={`Quantity for ${p.name}`} className="input w-20 py-1 text-right tabular-nums" data-testid="row-quantity" />
-                      <SubmitButton className="btn-outline btn-sm">Set</SubmitButton>
-                    </ActionForm>
+                  {p.quantityEdit ? (
+                    <>
+                      {p.quantityEdit.multi ? <span className="mt-0.5 block text-[11px] text-faint">main variant</span> : null}
+                      <ActionForm action={setProductQuantityAction} className="mt-1 flex items-center justify-end gap-1">
+                        <input type="hidden" name="variantId" value={p.quantityEdit.variantId} />
+                        <input type="number" name="quantity" min="0" step="1" required defaultValue={p.quantityEdit.quantity} aria-label={`Quantity for ${p.name}`} className="input w-20 py-1 text-right tabular-nums" data-testid="row-quantity" />
+                        <SubmitButton className="btn-outline btn-sm">Set</SubmitButton>
+                      </ActionForm>
+                    </>
                   ) : null}
                 </td>
                 <td className="text-right tabular-nums text-muted">{p.soldCount}</td>

@@ -1,12 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { auditLogs, authTokens, brands, categories, inventoryMovements, notifications, priceHistory, productImages, products, productVariants, roles, userSessions, users } from "@/db/schema";
+import { auditLogs, authTokens, brands, categories, inventory, inventoryMovements, notifications, priceHistory, productImages, products, productVariants, roles, userSessions, users } from "@/db/schema";
 import { seedBase } from "@/db/seed/base";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
 import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
-import { bulkSetRetailPriceByScope, getProductForEdit, listProductsAdmin, saveProduct, setProductStatus } from "@/services/admin-catalog";
+import { bulkSetRetailPriceByScope, getProductForEdit, listProductsAdmin, saveProduct, setVariantRetailPrice, setProductStatus } from "@/services/admin-catalog";
 import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -377,9 +377,28 @@ describe("inventory adjustments", () => {
     expect(ids(noImage.rows).sort()).toEqual([alpha.product.id, beta.product.id].sort());
     const flags = Object.fromEntries(noImage.rows.map((r) => [r.id, r]));
     expect(flags[alpha.product.id]!.hasImage).toBe(false);
-    expect(flags[alpha.product.id]!.stockEdit).toEqual({ variantId: alpha.variant.id, quantity: 30 });
+    expect(flags[alpha.product.id]!.quantityEdit).toEqual({ variantId: alpha.variant.id, quantity: 30, multi: false });
+    expect(flags[alpha.product.id]!.priceEdit).toEqual({ variantId: alpha.variant.id, retailPrice: 300_000 });
     expect(flags[beta.product.id]!.isLowStock).toBe(true); // 5 available against the default threshold of 5
     const all = await listProductsAdmin({ q: tag, pageSize: 50 });
     expect(all.rows.find((r) => r.id === gamma.product.id)!.hasImage).toBe(true);
+
+    // A second variant: quantity editing targets the main variant, price editing steps back.
+    const [secondVariant] = await db.insert(productVariants).values({ productId: gamma.product.id, sku: uniq("MV2").toUpperCase(), name: "Alt", retailPrice: 250_000, isDefault: false }).returning({ id: productVariants.id });
+    await db.insert(inventory).values({ variantId: secondVariant!.id, onHand: 4 });
+    const multi = await listProductsAdmin({ q: tag, pageSize: 50 });
+    const gammaRow = multi.rows.find((r) => r.id === gamma.product.id)!;
+    expect(gammaRow.quantityEdit).toEqual({ variantId: gamma.variant.id, quantity: 15, multi: true });
+    expect(gammaRow.priceEdit).toBeNull();
+
+    // Inline price set: updates the variant, records history, and validates its inputs.
+    const actor = (await makeUser({})).id;
+    await expect(setVariantRetailPrice(alpha.variant.id, 450_000, actor)).resolves.toEqual({ productId: alpha.product.id, retailPrice: 450_000 });
+    const [alphaVariant] = await db.select({ retailPrice: productVariants.retailPrice }).from(productVariants).where(eq(productVariants.id, alpha.variant.id));
+    expect(alphaVariant!.retailPrice).toBe(450_000);
+    const priceHistoryRows = await db.select({ retailPrice: priceHistory.retailPrice, wholesalePrice: priceHistory.wholesalePrice }).from(priceHistory).where(eq(priceHistory.variantId, alpha.variant.id)).orderBy(desc(priceHistory.createdAt));
+    expect(priceHistoryRows[0]).toMatchObject({ retailPrice: 450_000, wholesalePrice: 800_000 });
+    await expect(setVariantRetailPrice(alpha.variant.id, 0, actor)).rejects.toMatchObject({ code: "INVALID_PRICE" });
+    await expect(setVariantRetailPrice("00000000-0000-0000-0000-000000000000", 100, actor)).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
