@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
 import { auditLogs, authTokens, brands, categories, inventory, inventoryMovements, notifications, priceHistory, productImages, products, productVariants, roles, userSessions, users } from "@/db/schema";
@@ -6,7 +6,7 @@ import { seedBase } from "@/db/seed/base";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
 import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
-import { bulkSetRetailPriceByScope, getProductForEdit, listProductsAdmin, saveProduct, setVariantRetailPrice, setProductStatus } from "@/services/admin-catalog";
+import { bulkSetRetailPriceByScope, bulkUpdateProducts, getProductForEdit, listCategoryHealth, listProductsAdmin, listReorderReport, placeholderPriceBrandCounts, saveProduct, setVariantRetailPrice, setProductStatus } from "@/services/admin-catalog";
 import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -400,5 +400,88 @@ describe("inventory adjustments", () => {
     expect(priceHistoryRows[0]).toMatchObject({ retailPrice: 450_000, wholesalePrice: 800_000 });
     await expect(setVariantRetailPrice(alpha.variant.id, 0, actor)).rejects.toMatchObject({ code: "INVALID_PRICE" });
     await expect(setVariantRetailPrice("00000000-0000-0000-0000-000000000000", 100, actor)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("lists ₦1 placeholder drafts by brand and publishes them at a set price", async () => {
+    const actor = (await makeUser({})).id;
+    const [toolsCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, "tools"));
+    const [brand] = await db.insert(brands).values({ name: `Backlog Brand ${uniq("bb")}`, slug: uniq("bb") }).returning({ id: brands.id });
+    const placeholder = await makeProduct({ name: `Placeholder ${uniq("ph")}`, retail: 100, status: "DRAFT" });
+    await db.update(products).set({ brandId: brand!.id }).where(eq(products.id, placeholder.product.id));
+    const pricedDraft = await makeProduct({ name: `Priced Draft ${uniq("pd")}`, retail: 500_000, status: "DRAFT" });
+    await db.update(products).set({ brandId: brand!.id }).where(eq(products.id, pricedDraft.product.id));
+
+    const counts = await placeholderPriceBrandCounts();
+    const brandRow = counts.find((c) => c.brandId === brand!.id)!;
+    expect(brandRow.brand).toContain("Backlog Brand");
+    expect(brandRow.count).toBeGreaterThanOrEqual(1);
+
+    const listed = await listProductsAdmin({ needsPrice: true, status: "DRAFT", brandId: brand!.id, pageSize: 50 });
+    const ids = listed.rows.map((r) => r.id);
+    expect(ids).toContain(placeholder.product.id);
+    expect(ids).not.toContain(pricedDraft.product.id);
+
+    // Reprice + publish the brand's drafts in one run within a category scope.
+    const res = await bulkSetRetailPriceByScope({ categoryId: toolsCat!.id, brandId: brand!.id, retailPrice: 650_000, publishDrafts: true, actorId: actor });
+    expect(res.published).toBeGreaterThanOrEqual(2);
+    const [placeholderAfter] = await db.select({ status: products.status }).from(products).where(eq(products.id, placeholder.product.id));
+    expect(placeholderAfter!.status).toBe("ACTIVE");
+    const [placeholderVariant] = await db.select({ retailPrice: productVariants.retailPrice }).from(productVariants).where(eq(productVariants.id, placeholder.variant.id));
+    expect(placeholderVariant!.retailPrice).toBe(650_000);
+    const [pricedDraftAfter] = await db.select({ status: products.status }).from(products).where(eq(products.id, pricedDraft.product.id));
+    expect(pricedDraftAfter!.status).toBe("ACTIVE");
+  });
+
+  it("filters dead stock and flags below-cost variants", async () => {
+    const tag = uniq("ds");
+    const unsold = await makeProduct({ name: `${tag} Unsold`, stock: 9, retail: 100_000, cost: 200_000 });
+    const sold = await makeProduct({ name: `${tag} Sold`, stock: 9, retail: 300_000 });
+    await db.update(products).set({ soldCount: 12 }).where(eq(products.id, sold.product.id));
+    const dead = await listProductsAdmin({ q: tag, deadStock: true, pageSize: 50 });
+    expect(dead.rows.map((r) => r.id)).toEqual([unsold.product.id]);
+    const all = await listProductsAdmin({ q: tag, pageSize: 50 });
+    expect(all.rows.find((r) => r.id === unsold.product.id)!.priceFlags).toContain("Below cost");
+    expect(all.rows.find((r) => r.id === sold.product.id)!.priceFlags).not.toContain("Below cost");
+  });
+
+  it("reports category completeness and the reorder list", async () => {
+    const slug = uniq("cat");
+    const [cat] = await db.insert(categories).values({ name: `Health Cat ${slug}`, slug }).returning({ id: categories.id });
+    const complete = await makeProduct({ name: `Health Complete ${uniq("hc")}`, category: slug, retail: 500_000, stock: 10 });
+    await db.insert(productImages).values({ productId: complete.product.id, url: `/health-${uniq("hi")}.jpg`, sortOrder: 0 });
+    const lowDraft = await makeProduct({ name: `Health Draft ${uniq("hd")}`, category: slug, retail: 100, status: "DRAFT", stock: 3 });
+
+    const health = await listCategoryHealth();
+    const row = health.find((h) => h.id === cat!.id)!;
+    expect(row).toMatchObject({ total: 2, active: 1, priced: 1, withImage: 1, complete: 1 });
+
+    const reorder = await listReorderReport();
+    expect(reorder.find((r) => r.variantId === complete.variant.id)).toBeUndefined(); // 10 available, above the threshold of 5
+    const low = reorder.find((r) => r.variantId === lowDraft.variant.id)!;
+    expect(low.available).toBeLessThanOrEqual(low.lowStockThreshold);
+    expect(low.reorderQuantity).toBeGreaterThan(0);
+  });
+
+  it("bulk-updates ticked products: publish, reprice and move category", async () => {
+    const actor = (await makeUser({})).id;
+    const tag = uniq("bu");
+    const one = await makeProduct({ name: `${tag} One`, retail: 100_000, status: "DRAFT" });
+    const two = await makeProduct({ name: `${tag} Two`, retail: 200_000, status: "DRAFT" });
+    const [toolsCat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, "tools"));
+
+    await expect(bulkUpdateProducts({ ids: [one.product.id, two.product.id, one.product.id], op: "ACTIVE", actorId: actor })).resolves.toEqual({ updated: 2 });
+    const statuses = await db.select({ id: products.id, status: products.status }).from(products).where(inArray(products.id, [one.product.id, two.product.id]));
+    expect(statuses.every((s) => s.status === "ACTIVE")).toBe(true);
+
+    await bulkUpdateProducts({ ids: [one.product.id, two.product.id], op: "SET_PRICE", retailPrice: 700_000, actorId: actor });
+    const prices = await db.select({ retailPrice: productVariants.retailPrice }).from(productVariants).where(inArray(productVariants.id, [one.variant.id, two.variant.id]));
+    expect(prices.every((p) => p.retailPrice === 700_000)).toBe(true);
+
+    await bulkUpdateProducts({ ids: [one.product.id], op: "SET_CATEGORY", categoryId: toolsCat!.id, actorId: actor });
+    const [moved] = await db.select({ categoryId: products.categoryId }).from(products).where(eq(products.id, one.product.id));
+    expect(moved!.categoryId).toBe(toolsCat!.id);
+
+    await expect(bulkUpdateProducts({ ids: [one.product.id], op: "SET_PRICE", retailPrice: 0, actorId: actor })).rejects.toMatchObject({ code: "INVALID_PRICE" });
+    await expect(bulkUpdateProducts({ ids: [], op: "ACTIVE", actorId: actor })).resolves.toEqual({ updated: 0 });
   });
 });

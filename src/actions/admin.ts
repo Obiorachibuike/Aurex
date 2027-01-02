@@ -9,7 +9,7 @@ import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/utils";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, bulkUpdateProducts, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
@@ -86,13 +86,14 @@ export async function bulkSetRetailPriceAction(_p: S, fd: FormData): Promise<S> 
     if (!categoryId && !brandId) throw new AppError("Choose a category and/or a brand so the price only applies there.", "BULK_PRICE_SCOPE_REQUIRED", 400);
     const price = kobo(fd, "retailPrice");
     if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
-    const { products, variants } = await bulkSetRetailPriceByScope({ categoryId, brandId, retailPrice: price, actorId: actor.id });
+    const publishDrafts = fd.get("publishDrafts") === "on";
+    const { products, variants, published } = await bulkSetRetailPriceByScope({ categoryId, brandId, retailPrice: price, publishDrafts, actorId: actor.id });
     revalidatePath("/", "layout");
-    return {
-      message: variants
-        ? `Set ${formatMoney(price)} on ${variants} variant${variants === 1 ? "" : "s"} across ${products} product${products === 1 ? "" : "s"} in the chosen category/brand.`
-        : "No products in that category/brand needed a price change.",
-    };
+    const base = variants
+      ? `Set ${formatMoney(price)} on ${variants} variant${variants === 1 ? "" : "s"} across ${products} product${products === 1 ? "" : "s"} in the chosen category/brand.`
+      : "No products in that category/brand needed a price change.";
+    const publishNote = publishDrafts ? (published ? ` Published ${published} draft${published === 1 ? "" : "s"}.` : " No drafts in that scope to publish.") : "";
+    return { message: `${base}${publishNote}` };
   });
 }
 
@@ -131,6 +132,28 @@ export async function setProductPriceAction(_p: S, fd: FormData): Promise<S> {
     const row = await setVariantRetailPrice(variantId, price, actor.id);
     revalidatePath("/", "layout");
     return { message: `Price set to ${formatMoney(row.retailPrice)}.` };
+  });
+}
+
+/**
+ * Row-selection bulk actions from the products table toolbar: publish,
+ * draft, archive, set one price on every variant of the ticked products,
+ * or move them to a category — whichever button was pressed (op).
+ */
+export async function bulkProductsAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`bulk-products:${actor.id}`, 30, 600);
+    const ids = [...new Set(fd.getAll("productId").map(String))].map((id) => uuid.parse(id));
+    if (!ids.length) throw new AppError("Tick at least one product first, then choose an action.", "NOTHING_SELECTED", 400);
+    const op = z.enum(["ACTIVE", "ARCHIVED", "DRAFT", "SET_PRICE", "SET_CATEGORY"]).parse(str(fd, "op"));
+    const price = op === "SET_PRICE" ? kobo(fd, "retailPrice") : null;
+    if (op === "SET_PRICE" && (price === null || Number.isNaN(price) || price <= 0)) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
+    const categoryId = op === "SET_CATEGORY" ? uuidOrNull(fd, "categoryId") : null;
+    const { updated } = await bulkUpdateProducts({ ids, op, retailPrice: price ?? undefined, categoryId: categoryId ?? undefined, actorId: actor.id });
+    revalidatePath("/", "layout");
+    const label = { ACTIVE: "published", ARCHIVED: "archived", DRAFT: "moved to drafts", SET_PRICE: "had their price updated", SET_CATEGORY: "moved to the chosen category" }[op];
+    return { message: `${updated} product${updated === 1 ? "" : "s"} ${label}.` };
   });
 }
 

@@ -12,6 +12,7 @@ import {
 } from "@/actions/catalogue-images";
 import { AdminHeader, SearchForm, Tabs } from "@/components/admin/bits";
 import { ReviewForm } from "@/components/admin/review-form";
+import { ReviewKeyboard } from "@/components/admin/review-keyboard";
 import { SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
@@ -153,6 +154,21 @@ export default async function CatalogueImagesAdmin({ searchParams }: { searchPar
 
       <Tabs current={href(view)} tabs={REVIEW_VIEWS.filter((v) => counts[v] || v === view || v === "confirmed").map((v) => [href(v), LABELS[v], counts[v]])} />
       <p className="mb-4 max-w-3xl text-sm text-muted">{HINTS[view]}</p>
+      {view === "no_photo" ? (
+        <p className="mb-4">
+          <Link href="/admin/products/images/pick-list" className="btn btn-outline" data-testid="photo-pick-list">
+            Photo pick-list (printable)
+          </Link>
+        </p>
+      ) : null}
+      {view === "confirmed" ? (
+        <>
+          <ReviewKeyboard />
+          <p className="mb-4 max-w-3xl text-sm text-muted" data-testid="review-keyboard-hint">
+            Keyboard: <strong>↑</strong>/<strong>↓</strong> move between cards, <strong>A</strong> approve, <strong>R</strong> reject, <strong>X</strong> tick for bulk approval.
+          </p>
+        </>
+      ) : null}
       <SearchForm action="/admin/products/images" q={sp.q} placeholder="Search by name or SKU"><input type="hidden" name="view" value={view} />{category ? <input type="hidden" name="category" value={category} /> : null}</SearchForm>
       <form method="get" action="/admin/products/images" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="view" value={view} />

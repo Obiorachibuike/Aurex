@@ -1,13 +1,13 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Gauge, ListChecks, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bulkSetRetailPriceAction, productStatusAction, setProductPriceAction, setProductQuantityAction } from "@/actions/admin";
+import { bulkProductsAction, bulkSetRetailPriceAction, productStatusAction, setProductPriceAction, setProductQuantityAction } from "@/actions/admin";
 import { AdminHeader, SearchForm } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination, ProductImage, StatusBadge } from "@/components/ui/bits";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/utils";
-import { listProductsAdmin, listTaxonomy } from "@/services/admin-catalog";
+import { listProductsAdmin, listTaxonomy, placeholderPriceBrandCounts } from "@/services/admin-catalog";
 import { ProductExport } from "@/components/admin/product-export";
 
 export const metadata: Metadata = { title: "Products" };
@@ -16,17 +16,20 @@ const STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
 const SORTS = ["name", "status", "price", "stock", "sales"] as const;
 const SORT_DEFAULT_DIR: Record<(typeof SORTS)[number], "asc" | "desc"> = { name: "asc", status: "asc", price: "asc", stock: "asc", sales: "desc" };
 
-export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: string; sort?: string; dir?: string; page?: string }> }) {
+export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: string; needsPrice?: string; deadStock?: string; sort?: string; dir?: string; page?: string }> }) {
   await requireStaffPage("products.manage");
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
   const sort = SORTS.find((s) => s === sp.sort);
   const dir = sort ? (sp.dir === "asc" || sp.dir === "desc" ? sp.dir : SORT_DEFAULT_DIR[sort]) : undefined;
   const noImage = sp.noImage === "1";
+  const needsPrice = sp.needsPrice === "1";
+  const deadStock = sp.deadStock === "1";
   const [res, taxonomy] = await Promise.all([
-    listProductsAdmin({ q: sp.q, status, categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, noImage, sort, dir, page: Number(sp.page) || 1 }),
+    listProductsAdmin({ q: sp.q, status: status ?? (needsPrice ? "DRAFT" : undefined), categoryId: sp.categoryId, brandId: sp.brandId, subBrandId: sp.subBrandId, noImage, needsPrice, deadStock, sort, dir, page: Number(sp.page) || 1 }),
     listTaxonomy(),
   ]);
+  const placeholderBrands = needsPrice ? await placeholderPriceBrandCounts(sp.categoryId) : [];
   const categories = taxonomy.categories.filter((c) => c.isActive);
   // Dependent filters: a category narrows brands (when it has assignments), a brand narrows sub-brands.
   const category = categories.find((c) => c.id === sp.categoryId);
@@ -42,6 +45,8 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
     ...(sp.brandId ? { brandId: sp.brandId } : {}),
     ...(sp.subBrandId ? { subBrandId: sp.subBrandId } : {}),
     ...(noImage ? { noImage: "1" } : {}),
+    ...(needsPrice ? { needsPrice: "1" } : {}),
+    ...(deadStock ? { deadStock: "1" } : {}),
     ...(sort ? { sort } : {}),
     ...(dir ? { dir } : {}),
   };
@@ -63,10 +68,16 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
     <>
       <AdminHeader
         title="Products"
-        description={noImage ? `${res.total} product(s) without an image` : `${res.total} product(s)`}
+        description={needsPrice ? `${res.total} draft(s) at the ₦1 placeholder price` : deadStock ? `${res.total} dead-stock product(s)` : noImage ? `${res.total} product(s) without an image` : `${res.total} product(s)`}
         actions={
           <div className="flex flex-wrap gap-2">
             <ProductExport query={new URLSearchParams(baseParams).toString()} />
+            <Link href="/admin/products/health" className="btn btn-outline" data-testid="catalogue-health">
+              <Gauge className="size-4" aria-hidden /> Catalogue health
+            </Link>
+            <Link href="/admin/products/reorder" className="btn btn-outline" data-testid="reorder-list">
+              <ListChecks className="size-4" aria-hidden /> Reorder list
+            </Link>
             <Link href="/admin/products/import" className="btn btn-outline" data-testid="bulk-import">
               <Upload className="size-4" aria-hidden /> Bulk import
             </Link>
@@ -82,15 +93,32 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
         <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
         <select name="noImage" defaultValue={noImage ? "1" : ""} aria-label="Images" className="input w-auto" data-testid="filter-no-image"><option value="">All images</option><option value="1">Without an image</option></select>
+        <select name="needsPrice" defaultValue={needsPrice ? "1" : ""} aria-label="Price" className="input w-auto" data-testid="filter-needs-price"><option value="">All prices</option><option value="1">₦1 placeholder drafts</option></select>
+        <select name="deadStock" defaultValue={deadStock ? "1" : ""} aria-label="Stock" className="input w-auto" data-testid="filter-dead-stock"><option value="">All stock</option><option value="1">Dead stock</option></select>
         {sort ? <input type="hidden" name="sort" value={sort} /> : null}
         {dir ? <input type="hidden" name="dir" value={dir} /> : null}
       </SearchForm>
+      {needsPrice && placeholderBrands.length ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="placeholder-brand-chips">
+          <span className="text-sm text-muted">Placeholder drafts by brand:</span>
+          {placeholderBrands.map((b) => {
+            const active = b.brandId ? sp.brandId === b.brandId : !sp.brandId;
+            const params = new URLSearchParams(baseParams);
+            if (b.brandId) params.set("brandId", b.brandId);
+            else params.delete("brandId");
+            return (
+              <Link key={b.brandId ?? "none"} href={`/admin/products?${params}`} className={`badge ${active ? "bg-gold text-black" : ""}`}>{b.brand ?? "No brand"} ({b.count})</Link>
+            );
+          })}
+        </div>
+      ) : null}
       <section className="card mb-5 p-4" aria-labelledby="bulk-price-h" data-testid="bulk-price-panel">
         <h2 id="bulk-price-h" className="font-semibold">Set one price for a category and/or brand</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Applies the price below to every product in the chosen category and/or brand only — the rest of the catalog
           is untouched. Leave a field on “Any” to not limit by it; at least one of category/brand must be chosen.
-          Variants already at this price are left as they are.
+          Variants already at this price are left as they are. Tick “publish drafts” to also flip draft products in
+          the scope live — e.g. pricing up the ₦1-placeholder import backlog above in one run.
         </p>
         <ActionForm action={bulkSetRetailPriceAction} className="mt-3 flex flex-wrap items-end gap-3">
           <div>
@@ -111,6 +139,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
             <label className="label" htmlFor="bulk-price-retail">New retail price (₦)</label>
             <input id="bulk-price-retail" name="retailPrice" className="input" inputMode="decimal" placeholder="e.g. 8500" required />
           </div>
+          <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="publishDrafts" className="size-4" /> Also publish drafts in this scope</label>
           <SubmitButton confirm="Set this price on every product in the chosen category/brand?" pendingLabel="Updating prices…">Update prices</SubmitButton>
         </ActionForm>
       </section>
@@ -118,14 +147,33 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         Click a column heading to sort (click again to reverse) — sorting by Available brings low-stock items to the
         top. Quantity and price can be corrected right in the table (quantity applies to the main variant, price to
         single-variant products), and low-stock items are highlighted. Filter by “Without an image” to find products
-        still needing a photo; the count above shows how many there are.
+        still needing a photo; the count above shows how many there are. Tick products and use the toolbar for bulk
+        actions; amber notes under prices flag likely pricing mistakes (below cost, or far from the category’s typical price).
       </p>
+      <ActionForm action={bulkProductsAction} id="bulk-products-form" className="card mb-4 flex flex-wrap items-end gap-2 p-3" data-testid="bulk-products-toolbar">
+        <span className="pb-1 text-sm font-medium">Tick products below, then:</span>
+        <SubmitButton name="op" value="ACTIVE" className="btn-outline btn-sm" confirm="Publish the ticked products?">Publish</SubmitButton>
+        <SubmitButton name="op" value="DRAFT" className="btn-ghost btn-sm">Move to drafts</SubmitButton>
+        <SubmitButton name="op" value="ARCHIVED" className="btn-ghost btn-sm" confirm="Archive the ticked products? They will disappear from the shop.">Archive</SubmitButton>
+        <span className="flex items-center gap-1">
+          <input type="text" name="retailPrice" inputMode="decimal" placeholder="New price (₦)" aria-label="New retail price for ticked products" className="input w-32 py-1" />
+          <SubmitButton name="op" value="SET_PRICE" className="btn-outline btn-sm" confirm="Set this price on every variant of the ticked products?">Set price</SubmitButton>
+        </span>
+        <span className="flex items-center gap-1">
+          <select name="categoryId" aria-label="Category for ticked products" className="input w-auto py-1" defaultValue="" data-testid="bulk-category">
+            <option value="" disabled>Move to category…</option>
+            {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+          </select>
+          <SubmitButton name="op" value="SET_CATEGORY" className="btn-outline btn-sm">Move</SubmitButton>
+        </span>
+      </ActionForm>
       <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
-          <thead><tr>{sortHeader("Product", "name")}{sortHeader("Status", "status")}{sortHeader("Retail from", "price", "text-right")}<th className="text-right">Wholesale from</th>{sortHeader("Available", "stock", "text-right")}{sortHeader("Sold", "sales", "text-right")}<th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th><span className="sr-only">Select</span></th>{sortHeader("Product", "name")}{sortHeader("Status", "status")}{sortHeader("Retail from", "price", "text-right")}<th className="text-right">Wholesale from</th>{sortHeader("Available", "stock", "text-right")}{sortHeader("Sold", "sales", "text-right")}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {res.rows.map((p) => (
               <tr key={p.id} data-testid="admin-product-row">
+                <td><input type="checkbox" form="bulk-products-form" name="productId" value={p.id} aria-label={`Select ${p.name}`} className="size-4" data-testid="row-select" /></td>
                 <td>
                   <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 hover:text-gold-bright">
                     <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-card"><ProductImage src={p.image} alt="" sizes="40px" /></span>
@@ -135,6 +183,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 <td><StatusBadge status={p.status} />{p.isDemo ? <span className="badge ml-1">Demo</span> : null}</td>
                 <td className="text-right tabular-nums">
                   {p.minPrice != null ? formatMoney(p.minPrice) : "—"}
+                  {p.priceFlags.length ? <span className="mt-0.5 block text-[11px] font-medium text-amber-600">{p.priceFlags.join(" · ")}</span> : null}
                   {p.priceEdit ? (
                     <ActionForm action={setProductPriceAction} className="mt-1 flex items-center justify-end gap-1">
                       <input type="hidden" name="variantId" value={p.priceEdit.variantId} />
@@ -169,7 +218,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {!res.rows.length ? <tr><td colSpan={7} className="py-10 text-center text-muted">{noImage ? "Every product has an image." : "No products match."}</td></tr> : null}
+            {!res.rows.length ? <tr><td colSpan={8} className="py-10 text-center text-muted">{needsPrice ? "No ₦1 placeholder drafts — that backlog is cleared." : deadStock ? "No dead stock." : noImage ? "Every product has an image." : "No products match."}</td></tr> : null}
           </tbody>
         </table>
       </div>
