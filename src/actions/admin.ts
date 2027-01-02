@@ -9,7 +9,7 @@ import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/utils";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
@@ -113,6 +113,24 @@ export async function setProductQuantityAction(_p: S, fd: FormData): Promise<S> 
     clearCatalogCache();
     revalidatePath("/", "layout");
     return { message: `Quantity set to ${row.onHand}.` };
+  });
+}
+
+/**
+ * Inline price correction from the products table: sets a single-variant
+ * product's retail price (with price history) when staff spot an incorrect
+ * price while sorting the table.
+ */
+export async function setProductPriceAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`product-price:${actor.id}`, 60, 600);
+    const variantId = uuid.parse(str(fd, "variantId"));
+    const price = kobo(fd, "retailPrice");
+    if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0.");
+    const row = await setVariantRetailPrice(variantId, price, actor.id);
+    revalidatePath("/", "layout");
+    return { message: `Price set to ${formatMoney(row.retailPrice)}.` };
   });
 }
 

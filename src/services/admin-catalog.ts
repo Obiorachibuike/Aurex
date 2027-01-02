@@ -268,6 +268,34 @@ export async function deleteProduct(productId: string, actorId: string | null): 
   clearCatalogCache();
 }
 
+/**
+ * Sets one variant's retail price outright (the products table's inline
+ * price editor, used when staff spot an incorrect price while sorting).
+ * A price-history row is recorded only when the price actually changes.
+ * Returns the variant's product and the price now in effect.
+ */
+export async function setVariantRetailPrice(variantId: string, retailPrice: number, actorId: string): Promise<{ productId: string; retailPrice: number }> {
+  if (!Number.isInteger(retailPrice) || retailPrice <= 0) {
+    throw new AppError("Enter a retail price above ₦0.", "INVALID_PRICE", 400);
+  }
+  const result = await db.transaction(async (tx) => {
+    const [variant] = await tx
+      .select({ id: productVariants.id, productId: productVariants.productId, retailPrice: productVariants.retailPrice, wholesalePrice: productVariants.wholesalePrice })
+      .from(productVariants)
+      .where(and(eq(productVariants.id, variantId), isNull(productVariants.deletedAt)))
+      .limit(1);
+    if (!variant) throw new NotFoundError("Variant not found.");
+    if (variant.retailPrice !== retailPrice) {
+      await tx.update(productVariants).set({ retailPrice }).where(eq(productVariants.id, variantId));
+      await tx.insert(priceHistory).values({ variantId, retailPrice, wholesalePrice: variant.wholesalePrice, changedBy: actorId });
+    }
+    await audit({ actorId, action: "product.set_price", entityType: "product", entityId: variant.productId, metadata: { variantId, retailPrice } }, tx);
+    return { productId: variant.productId, retailPrice };
+  });
+  clearCatalogCache();
+  return result;
+}
+
 /** Columns the admin products table can be sorted by. */
 export type AdminProductSort = "name" | "status" | "price" | "stock" | "sales" | "newest";
 
@@ -320,35 +348,37 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     .orderBy(...orderBy)
     .limit(pageSize)
     .offset((page - 1) * pageSize);
-  // Inline stock editing + low-stock flag for the visible page, batched:
-  // a product with exactly one live variant exposes that variant's on-hand
-  // quantity so staff can set it straight from the table; availability at
-  // or below the combined reorder thresholds reads as low stock.
+  // Inline quantity/price editing + low-stock flag for the visible page,
+  // batched: quantity edits target the main (default) variant, price edits
+  // only apply to single-variant products (where the displayed "from"
+  // price is that variant's price); availability at or below the combined
+  // reorder thresholds reads as low stock.
   const productIds = rows.map((r) => r.id);
   const variantRows = productIds.length
     ? await db
-        .select({ productId: productVariants.productId, id: productVariants.id, isDefault: productVariants.isDefault, onHand: inventory.onHand, lowStockThreshold: inventory.lowStockThreshold })
+        .select({ productId: productVariants.productId, id: productVariants.id, isDefault: productVariants.isDefault, retailPrice: productVariants.retailPrice, onHand: inventory.onHand, lowStockThreshold: inventory.lowStockThreshold })
         .from(productVariants)
         .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
         .where(and(inArray(productVariants.productId, productIds), isNull(productVariants.deletedAt)))
     : [];
-  type VariantInfo = { count: number; threshold: number; firstId: string; firstOnHand: number; defaultId?: string; defaultOnHand?: number };
+  type VariantInfo = { count: number; threshold: number; firstId: string; firstOnHand: number; firstRetailPrice: number; defaultId?: string; defaultOnHand?: number; defaultRetailPrice?: number };
   const infoByProduct = new Map<string, VariantInfo>();
   for (const v of variantRows) {
-    const info = infoByProduct.get(v.productId) ?? { count: 0, threshold: 0, firstId: v.id, firstOnHand: v.onHand ?? 0 };
+    const info = infoByProduct.get(v.productId) ?? { count: 0, threshold: 0, firstId: v.id, firstOnHand: v.onHand ?? 0, firstRetailPrice: v.retailPrice };
     info.count += 1;
     info.threshold += v.lowStockThreshold ?? 5;
-    if (v.isDefault) { info.defaultId = v.id; info.defaultOnHand = v.onHand ?? 0; }
+    if (v.isDefault) { info.defaultId = v.id; info.defaultOnHand = v.onHand ?? 0; info.defaultRetailPrice = v.retailPrice; }
     infoByProduct.set(v.productId, info);
   }
   const enriched = rows.map((r) => {
     const info = infoByProduct.get(r.id);
-    const single = info && info.count === 1 ? info : null;
+    const mainVariantId = info ? (info.defaultId ?? info.firstId) : null;
     return {
       ...r,
       hasImage: r.image != null,
       isLowStock: Boolean(info) && r.available <= info!.threshold,
-      stockEdit: single ? { variantId: single.defaultId ?? single.firstId, quantity: single.defaultOnHand ?? single.firstOnHand } : null,
+      quantityEdit: info && mainVariantId ? { variantId: mainVariantId, quantity: info.defaultId ? (info.defaultOnHand ?? 0) : info.firstOnHand, multi: info.count > 1 } : null,
+      priceEdit: info && info.count === 1 ? { variantId: info.defaultId ?? info.firstId, retailPrice: info.defaultId ? (info.defaultRetailPrice ?? 0) : info.firstRetailPrice } : null,
     };
   });
   return { rows: enriched, total: Number(count), page, pageSize, pageCount: Math.max(1, Math.ceil(Number(count) / pageSize)) };
