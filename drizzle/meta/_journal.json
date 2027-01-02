@@ -225,6 +225,13 @@
       "when": 1798816458645,
       "tag": "0031_catalogue_image_name_override",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798894139918,
+      "tag": "0032_saved_views_category_thresholds",
+      "breakpoints": true
     }
   ]
 }

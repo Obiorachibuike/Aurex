@@ -327,11 +327,33 @@ export const categories = pgTable(
     imageUrl: text("image_url"),
     /** Configurable 2–5 letter code used in auto-generated SKUs, e.g. "SCR" for Screens. Null = derive from the name. */
     skuPrefix: text("sku_prefix"),
+    /** Default low-stock alert threshold for new variants in this category. Null = the global default (5). */
+    lowStockThreshold: integer("low_stock_threshold"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),
   },
   (t) => [index("categories_parent_idx").on(t.parentId)],
+);
+
+/** Staff-named bookmarks of products-table filter combinations (shared across devices). */
+export const savedViews = pgTable(
+  "saved_views",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Query string (without the leading "?") that reproduces the view. */
+    params: text("params").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("saved_views_user_idx").on(t.userId),
+    uniqueIndex("saved_views_user_name_uq").on(t.userId, sql`lower(${t.name})`),
+  ],
 );
 
 export const brands = pgTable("brands", {

@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { runAction, str, type ActionState } from "@/lib/action";
+import { kobo, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { AppError } from "@/lib/errors";
 import { currentCartId, getViewer } from "@/lib/viewer";
 import { requireAnyPermission } from "@/lib/auth/session";
 import {
+  createProductFromProductRequest,
   createProductRequest,
   linkProductRequestToOrder,
   linkProductRequestToProduct,
@@ -155,6 +156,31 @@ export async function linkProductRequestProductAction(_prev: ActionState, fd: Fo
     revalidatePath("/admin/product-requests");
     return { message: "Catalogue product linked. You can now notify the customer." };
   }, { scope: "product_request.link_product", audience: "admin" });
+}
+
+/** One-click product creation from the request's own fields (name/category/brand/photo prefilled staff-side). */
+export async function createProductFromRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const actor = await requireAnyPermission("products.manage", "procurement.manage", "customers.manage");
+    const price = kobo(fd, "retailPrice");
+    if (price === null || Number.isNaN(price) || price <= 0) throw new AppError("Enter a retail price in Naira above ₦0 for the new product.", "INVALID_PRICE", 400);
+    const result = await createProductFromProductRequest(
+      {
+        requestId: str(fd, "requestId"),
+        name: str(fd, "name"),
+        categoryId: str(fd, "categoryId"),
+        brandId: optStr(fd, "brandId") ?? null,
+        subBrandId: optStr(fd, "subBrandId") ?? null,
+        retailPriceMinor: price,
+        status: str(fd, "status") === "ACTIVE" ? "ACTIVE" : "DRAFT",
+        note: str(fd, "note") || undefined,
+      },
+      actor,
+    );
+    revalidatePath("/admin/product-requests");
+    revalidatePath("/", "layout");
+    return { message: `Created the catalogue product and linked it to this request${result.productSlug ? ` (${result.productSlug})` : ""}. Publish it before notifying the customer.` };
+  }, { scope: "product_request.create_product", audience: "admin" });
 }
 
 export async function notifyProductRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adjustStockAction } from "@/actions/admin";
+import { receiveStockAction } from "@/actions/stocktake";
 import { AdminHeader, SearchForm, Section, Stat, Tabs } from "@/components/admin/bits";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pagination } from "@/components/ui/bits";
@@ -26,7 +27,7 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
   const base = (v: string) => `/admin/inventory${v === "all" ? "" : `?view=${v}`}`;
   return (
     <>
-      <AdminHeader title="Inventory" description="“Available” is stock on hand minus units reserved by unpaid orders. Every change is recorded as a stock movement." />
+      <AdminHeader title="Inventory" description="“Available” is stock on hand minus units reserved by unpaid orders. Every change is recorded as a stock movement." actions={<Link href="/admin/inventory/stocktake" className="btn btn-outline" data-testid="stocktake-link">Stocktake</Link>} />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="SKUs" value={r.summary.skus} />
         <Stat label="Units on hand" value={r.summary.units} hint={`${r.summary.reserved} reserved`} />
@@ -41,7 +42,20 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
         <select name="brandId" defaultValue={sp.brandId ?? ""} aria-label="Brand" className="input w-auto" data-testid="filter-brand"><option value="">All brands</option>{brands.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}</select>
         <select name="subBrandId" defaultValue={sp.subBrandId ?? ""} aria-label="Sub-brand" className="input w-auto" data-testid="filter-subbrand"><option value="">All sub-brands</option>{subBrands.map((sb) => (<option key={sb.id} value={sb.id}>{sb.name}</option>))}</select>
       </SearchForm>
-      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
+      <Section title="Receive stock without a purchase order" className="mt-5">
+        <div className="p-5">
+          <p className="mb-3 max-w-3xl text-sm text-muted">
+            Delivery arrived off-system? Paste one “SKU, quantity received” per line (or upload the list) to book
+            the units in as stock movements. Unknown SKUs are reported back; nothing else changes.
+          </p>
+          <ActionForm action={receiveStockAction} resetOnSuccess className="flex flex-wrap items-end gap-3" data-testid="receive-stock-form">
+            <textarea name="receivedText" rows={4} className="input w-full max-w-xl font-mono text-xs" placeholder={"AUR-BAT-000123, 25\nAUR-SCR-000045, 10"} aria-label="Received SKU and quantity list" data-testid="receive-pairs" />
+            <input type="file" name="receivedFile" accept=".csv,.txt,text/csv,text/plain" className="input w-auto" aria-label="Or upload the received list file" />
+            <SubmitButton confirm="Book these quantities into stock?" pendingLabel="Receiving…">Receive stock</SubmitButton>
+          </ActionForm>
+        </div>
+      </Section>
+      <div className="panel mt-5 overflow-x-auto table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th>Product</th><th className="text-right">On hand</th><th className="text-right">Reserved</th><th className="text-right">Available</th><th>Adjust</th></tr></thead>
           <tbody>

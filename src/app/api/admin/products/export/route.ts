@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { brands, categories, inventory, productImages, productVariants, products, subBrands } from "@/db/schema";
+import { brands, categories, inventory, productCompatibility, productImages, productVariants, products, subBrands } from "@/db/schema";
 import { requirePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/services/auth";
 import { jsonError } from "@/lib/http";
@@ -28,6 +28,12 @@ export async function GET(req: NextRequest) {
     const brandId = sp.get("brandId");
     const subBrandId = sp.get("subBrandId");
     const noImage = sp.get("noImage") === "1";
+    const quality = sp.get("quality");
+    const noDescription = sp.get("noDescription") === "1" || quality === "noDescription";
+    const outOfStock = sp.get("outOfStock") === "1" || quality === "outOfStock";
+    const noCompat = sp.get("noCompat") === "1" || quality === "noCompat";
+    const noWholesale = sp.get("noWholesale") === "1" || quality === "noWholesale";
+    const stalePrice = sp.get("stalePrice") === "1" || quality === "stalePrice";
     const sort = (["name", "status", "price", "stock", "sales", "newest"] as const).find((s) => s === sp.get("sort"));
     const dirFn = (c: Parameters<typeof asc>[0]) => (sp.get("dir") === "asc" ? asc(c) : desc(c));
     const priceExpr = sql<number | null>`(select min(v.retail_price) from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null)`;
@@ -45,6 +51,11 @@ export async function GET(req: NextRequest) {
       brandId ? eq(products.brandId, brandId) : undefined,
       subBrandId ? eq(products.subBrandId, subBrandId) : undefined,
       noImage ? sql`not exists (select 1 from ${productImages} i where i.product_id = ${products.id})` : undefined,
+      noDescription ? sql`btrim(${products.description}) = ''` : undefined,
+      outOfStock ? sql`${stockExpr} <= 0` : undefined,
+      noCompat ? and(eq(products.isUniversal, false), sql`not exists (select 1 from ${productCompatibility} c where c.product_id = ${products.id})`) : undefined,
+      noWholesale ? sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and coalesce(v.wholesale_price, 0) <= 0)` : undefined,
+      stalePrice ? sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and v.updated_at < now() - interval '90 days')` : undefined,
       q ? or(ilike(products.name, `%${q.replace(/[\\%_]/g, "\\$&")}%`), sql`exists(select 1 from ${productVariants} v where v.product_id=${products.id} and (v.sku ilike ${`%${q}%`} or v.barcode ilike ${`%${q}%`}))`) : undefined];
     // Branch-scoped roles only see products with stock in an authorized branch.
     if (!scope.unrestricted) conditions.push(scope.branchIds.length ? sql`exists(select 1 from inventory_movements m where m.product_id=${products.id} and m.branch_id = any(${scope.branchIds}::uuid[]))` : sql`false`);

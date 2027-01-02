@@ -31,7 +31,7 @@ export default async function AuditAdmin({ searchParams }: { searchParams: Promi
                   <td className="whitespace-nowrap text-muted">{formatDate(l.createdAt, true)}</td>
                   <td>{actor ?? "System"}<div className="text-xs text-faint">{actorEmail}</div></td>
                   <td><span className="badge font-mono">{l.action}</span>{l.transactionRef ? <div className="mt-1 max-w-36 truncate font-mono text-[10px] text-faint">{l.transactionRef}</div> : null}</td>
-                  <td className="text-xs text-muted">{l.entityType}{l.entityId ? <span className="block max-w-40 truncate font-mono text-faint">{l.entityId}</span> : null}</td>
+                  <td className="text-xs text-muted">{l.entityType}{l.entityId ? (l.entityType === "product" ? <Link href={`/admin/products/${l.entityId}`} className="block max-w-40 truncate font-mono text-faint underline hover:text-gold-bright">{l.entityId}</Link> : <span className="block max-w-40 truncate font-mono text-faint">{l.entityId}</span>) : null}</td>
                   <td className="max-w-48 text-xs text-faint">{l.reason ?? "—"}</td>
                   <td className="max-w-md text-xs text-faint"><span className="line-clamp-3 break-all">{Object.keys(detail).length ? JSON.stringify(detail) : ""}</span></td>
                 </tr>
