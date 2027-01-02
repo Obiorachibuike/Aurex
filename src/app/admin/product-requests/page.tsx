@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  createProductFromRequestAction,
   linkProductRequestOrderAction,
   linkProductRequestProductAction,
   notifyProductRequestAction,
@@ -43,7 +44,7 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
   const canQuote = permissionGranted(user.permissions, "quotations.manage");
   const canOverride = permissionGranted(user.permissions, "quotations.override");
   const [taxonomy, quotations] = await Promise.all([
-    canQuote && selected ? listRequestTaxonomy() : Promise.resolve(null),
+    selected && (canQuote || canManage) ? listRequestTaxonomy() : Promise.resolve(null),
     canQuote && selected ? listQuotationsForRequest(selected.request.id, user).catch(() => []) : Promise.resolve([]),
   ]);
   const counts = {
@@ -102,6 +103,10 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
                   <p><span className="text-faint">Quantity:</span> {selected.request.quantity}</p>
                   {selected.request.budgetMinor ? <p><span className="text-faint">Budget:</span> {formatMoney(selected.request.budgetMinor, selected.request.currency)}</p> : null}
                   {selected.request.description ? <p className="text-muted">{selected.request.description}</p> : null}
+                  {selected.request.modelNumber ? <p><span className="text-faint">Model:</span> {selected.request.modelNumber}</p> : null}
+                  {selected.request.compatibility ? <p><span className="text-faint">Customer-stated compatibility:</span> {selected.request.compatibility}</p> : null}
+                  {selected.request.specifications ? <p><span className="text-faint">Specifications:</span> {selected.request.specifications}</p> : null}
+                  {selected.request.referenceImageUrl ? <p><span className="text-faint">Reference photo:</span> <a className="link" href={selected.request.referenceImageUrl} target="_blank" rel="noreferrer">Open</a></p> : null}
                   {selected.productName ? <p><span className="text-faint">Catalogue:</span> <Link className="link" href={`/products/${selected.productSlug}`}>{selected.productName}</Link></p> : null}
                   {selected.purchaseOrderNumber ? <p><span className="text-faint">Purchase order:</span> {selected.purchaseOrderNumber}</p> : null}
                   {selected.orderNumber ? <p><span className="text-faint">Customer order:</span> {selected.orderNumber}</p> : null}
@@ -162,6 +167,22 @@ export default async function ProductRequestsAdmin({ searchParams }: { searchPar
                     <div className="sm:col-span-2"><label className="label">Customer-visible note</label><input name="note" className="input" /></div>
                     <div className="sm:col-span-2"><Submit className="btn-sm">Link product & mark listed</Submit></div>
                   </JsonForm>
+                  {!selected.request.productId ? (
+                    <JsonForm action={createProductFromRequestAction} className="grid gap-3 border-t border-line p-5 sm:grid-cols-2" data-testid="create-product-form">
+                      <input type="hidden" name="requestId" value={selected.request.id} />
+                      <div className="sm:col-span-2">
+                        <p className="text-sm font-medium">No catalogue product yet? Create one from this request</p>
+                        <p className="text-sm text-muted">Name, description, specifications, model number, customer-stated compatibility{selected.request.referenceImageUrl ? " and the reference photo" : ""} carry over automatically — just confirm the category/brand and set a price. It starts as a draft unless you choose live; publish it before notifying the customer.</p>
+                      </div>
+                      <div className="sm:col-span-2"><label className="label">Product name</label><input name="name" required defaultValue={selected.request.productName} className="input" /></div>
+                      <div><label className="label">Category</label><select name="categoryId" required defaultValue={selected.request.categoryId ?? ""} className="input"><option value="">Choose a category</option>{(taxonomy?.categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+                      <div><label className="label">Brand (optional)</label><select name="brandId" defaultValue={selected.request.brandId ?? ""} className="input"><option value="">No brand</option>{(taxonomy?.brands ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+                      <div><label className="label">Retail price (₦)</label><input name="retailPrice" required inputMode="decimal" defaultValue={selected.request.budgetMinor ? String(selected.request.budgetMinor / 100) : ""} className="input" placeholder="e.g. 45000" /></div>
+                      <div><label className="label">Starts as</label><select name="status" className="input" defaultValue="DRAFT"><option value="DRAFT">Draft (recommended)</option><option value="ACTIVE">Live on the shop</option></select></div>
+                      <div className="sm:col-span-2"><label className="label">Note (optional)</label><input name="note" className="input" placeholder="Recorded on the request timeline" /></div>
+                      <div className="sm:col-span-2"><Submit className="btn-sm btn-outline" confirm="Create a catalogue product from this request and link it? The request will be marked listed.">Create product from request</Submit></div>
+                    </JsonForm>
+                  ) : null}
                   <JsonForm action={notifyProductRequestAction} className="grid gap-3 border-t border-line p-5">
                     <input type="hidden" name="requestId" value={selected.request.id} />
                     <div><label className="label">Notification note</label><input name="note" className="input" placeholder="Optional price, compatibility or pickup note" /></div>

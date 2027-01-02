@@ -1,12 +1,14 @@
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/db";
-import { auditLogs, authTokens, brands, categories, inventory, inventoryMovements, notifications, priceHistory, productImages, products, productVariants, roles, userSessions, users } from "@/db/schema";
+import { auditLogs, authTokens, brands, categories, inventory, inventoryMovements, notifications, priceHistory, productImages, productRequests, products, productVariants, roles, userSessions, users } from "@/db/schema";
 import { seedBase } from "@/db/seed/base";
 import { MAIN_ADMIN_EMAIL } from "@/lib/auth/permissions";
 import { sha256 } from "@/lib/crypto";
 import { getInventoryReport, listStaffUsers, updateCustomer } from "@/services/admin";
-import { bulkSetRetailPriceByScope, bulkUpdateProducts, getProductForEdit, listCategoryHealth, listProductsAdmin, listReorderReport, placeholderPriceBrandCounts, saveProduct, setVariantRetailPrice, setProductStatus } from "@/services/admin-catalog";
+import { attachImagesBySku, bulkGenerateProductDescriptions, bulkRestockProducts, bulkSetRetailPriceByScope, bulkSetWholesaleByScope, bulkUpdateProducts, getAttentionCounts, getProductForEdit, listCategoryHealth, listCategoryMargins, listProductsAdmin, listReorderReport, placeholderPriceBrandCounts, saveProduct, setVariantRetailPrice, setProductStatus } from "@/services/admin-catalog";
+import { createProductFromProductRequest, createProductRequest } from "@/services/product-requests";
+import { applyStocktake, parseCountedSheet, previewStocktake } from "@/services/stocktake";
 import { authenticate, changePassword, createSession, destroySession, getSessionUser, getUserContext, hasPermission, inspectSessionToken, registerCustomer, requestPasswordReset, resetPassword, setUserRole, verifyEmail } from "@/services/auth";
 import { getProductDetail, searchProducts } from "@/services/catalog";
 import { adjustStock } from "@/services/inventory";
@@ -483,5 +485,193 @@ describe("inventory adjustments", () => {
 
     await expect(bulkUpdateProducts({ ids: [one.product.id], op: "SET_PRICE", retailPrice: 0, actorId: actor })).rejects.toMatchObject({ code: "INVALID_PRICE" });
     await expect(bulkUpdateProducts({ ids: [], op: "ACTIVE", actorId: actor })).resolves.toEqual({ updated: 0 });
+  });
+
+  it("finds live products that are unbuyable, undescribed, incompatible, missing wholesale and stale-priced", async () => {
+    const tag = uniq("dq");
+    const bare = await makeProduct({ name: `${tag} Bare`, stock: 0, retail: 500_000, cost: 300_000, wholesale: null });
+    const universal = await makeProduct({ name: `${tag} Universal`, stock: 5, retail: 500_000, wholesale: 400_000 });
+    await db.update(products).set({ isUniversal: true, description: "Universal cable." }).where(eq(products.id, universal.product.id));
+    const withFit = await makeProduct({ name: `${tag} WithFit`, stock: 5, retail: 500_000, wholesale: 400_000, deviceLabels: ["Samsung Galaxy A15 4G"] });
+    await db.execute(sql`update product_variants set updated_at = now() - interval '120 days' where id = ${bare.variant.id}`);
+
+    const ids = async (f: Parameters<typeof listProductsAdmin>[0]) => (await listProductsAdmin({ q: tag, status: "ACTIVE", pageSize: 50, ...f })).rows.map((r) => r.id);
+    expect(await ids({ outOfStock: true })).toEqual([bare.product.id]);
+    const undescribed = await ids({ noDescription: true });
+    expect(undescribed).toContain(bare.product.id);
+    expect(undescribed).not.toContain(universal.product.id);
+    const incompatible = await ids({ noCompat: true });
+    expect(incompatible).toContain(bare.product.id);
+    expect(incompatible).not.toContain(universal.product.id);
+    expect(incompatible).not.toContain(withFit.product.id);
+    expect(await ids({ noWholesale: true })).toEqual([bare.product.id]);
+    expect(await ids({ stalePrice: true })).toEqual([bare.product.id]);
+
+    const all = await listProductsAdmin({ q: tag, pageSize: 50 });
+    const bareRow = all.rows.find((r) => r.id === bare.product.id)!;
+    expect(bareRow.descriptionBlank).toBe(true);
+    expect(bareRow.missingWholesale).toBe(true);
+    expect(bareRow.staleSince).not.toBeNull();
+    expect(bareRow.hasCompat).toBe(false);
+    expect(all.rows.find((r) => r.id === withFit.product.id)!.hasCompat).toBe(true);
+  });
+
+  it("writes descriptions for blank products and never overwrites existing ones", async () => {
+    const actor = (await makeUser({})).id;
+    const tag = uniq("desc");
+    const [brand] = await db.insert(brands).values({ name: `Desc Brand ${uniq("db")}`, slug: uniq("db") }).returning({ id: brands.id });
+    const blank = await makeProduct({ name: `${tag} Blank Screen Assembly`, retail: 900_000 });
+    const written = await makeProduct({ name: `${tag} Written`, retail: 900_000 });
+    await db.update(products).set({ brandId: brand!.id }).where(eq(products.id, blank.product.id));
+    await db.update(products).set({ description: "Keep me." }).where(eq(products.id, written.product.id));
+
+    const res = await bulkGenerateProductDescriptions({ ids: [blank.product.id, written.product.id], actorId: actor });
+    expect(res.updated).toBe(1);
+    expect(res.skipped).toBeGreaterThanOrEqual(1);
+    const [b] = await db.select({ description: products.description }).from(products).where(eq(products.id, blank.product.id));
+    expect(b!.description).toContain("Blank Screen Assembly");
+    const [w] = await db.select({ description: products.description }).from(products).where(eq(products.id, written.product.id));
+    expect(w!.description).toBe("Keep me.");
+
+    // Scope mode (nothing ticked) fills blanks in the brand scope only.
+    await db.update(products).set({ description: "" }).where(eq(products.id, blank.product.id));
+    const scoped = await bulkGenerateProductDescriptions({ brandId: brand!.id, actorId: actor });
+    expect(scoped.updated).toBe(1);
+    const [b2] = await db.select({ description: products.description }).from(products).where(eq(products.id, blank.product.id));
+    expect(b2!.description.length).toBeGreaterThan(40);
+  });
+
+  it("sets wholesale prices from cost plus markup within a scope only", async () => {
+    const actor = (await makeUser({})).id;
+    const [brand] = await db.insert(brands).values({ name: `Wholesale Brand ${uniq("wb")}`, slug: uniq("wb") }).returning({ id: brands.id });
+    const gap = await makeProduct({ name: `WS Gap ${uniq("wg")}`, retail: 1_000_000, cost: 600_000, wholesale: null });
+    const existing = await makeProduct({ name: `WS Existing ${uniq("we")}`, retail: 1_000_000, cost: 600_000, wholesale: 700_000 });
+    const noCost = await makeProduct({ name: `WS NoCost ${uniq("wn")}`, retail: 1_000_000, wholesale: null });
+    const outside = await makeProduct({ name: `WS Outside ${uniq("wo")}`, retail: 1_000_000, cost: 600_000, wholesale: null });
+    for (const p of [gap, existing, noCost]) await db.update(products).set({ brandId: brand!.id }).where(eq(products.id, p.product.id));
+
+    const res = await bulkSetWholesaleByScope({ brandId: brand!.id, markupPercent: 25, actorId: actor });
+    expect(res.variants).toBe(1);
+    expect(res.skippedNoCost).toBe(1);
+    const priceOf = async (variantId: string) => (await db.select({ wholesalePrice: productVariants.wholesalePrice }).from(productVariants).where(eq(productVariants.id, variantId)))[0]!.wholesalePrice;
+    expect(await priceOf(gap.variant.id)).toBe(750_000);
+    expect(await priceOf(existing.variant.id)).toBe(700_000);
+    expect(await priceOf(outside.variant.id)).toBeNull();
+    await expect(bulkSetWholesaleByScope({ markupPercent: 10, actorId: actor })).rejects.toMatchObject({ code: "BULK_PRICE_SCOPE_REQUIRED" });
+  });
+
+  it("reports average category margin from costed variants", async () => {
+    const slug = uniq("mg");
+    const [cat] = await db.insert(categories).values({ name: `Margin Cat ${slug}`, slug }).returning({ id: categories.id });
+    await makeProduct({ category: slug, retail: 1_000_000, cost: 600_000 });
+    await makeProduct({ category: slug, retail: 500_000, cost: 400_000 });
+    await makeProduct({ category: slug, retail: 500_000 });
+    const row = (await listCategoryMargins()).find((m) => m.id === cat!.id)!;
+    expect(row.withCost).toBe(2);
+    expect(row.variants).toBe(3);
+    expect(row.avgMarginPct).toBeCloseTo(30, 5);
+    expect(row.avgRetail).toBe(750_000);
+    expect(row.avgCost).toBe(500_000);
+  });
+
+  it("attaches photos by SKU only to products without one, reporting the rest", async () => {
+    const actor = (await makeUser({})).id;
+    const bare = await makeProduct({ name: `Attach Bare ${uniq("ab")}`, retail: 100_000 });
+    const pictured = await makeProduct({ name: `Attach Pictured ${uniq("ap")}`, retail: 100_000 });
+    await db.insert(productImages).values({ productId: pictured.product.id, url: "/existing.jpg", sortOrder: 0 });
+    const res = await attachImagesBySku({
+      pairs: [
+        { sku: bare.variant.sku.toLowerCase(), url: "https://cdn.example.com/a.jpg" },
+        { sku: pictured.variant.sku, url: "https://cdn.example.com/b.jpg" },
+        { sku: "AUR-NOPE-999", url: "https://cdn.example.com/c.jpg" },
+        { sku: "AUR-BAD-1", url: "http://insecure.example.com/d.jpg" },
+      ],
+      actorId: actor,
+    });
+    expect(res.attached).toBe(1);
+    expect(res.alreadyHasImage).toEqual([pictured.variant.sku.toUpperCase()]);
+    expect(res.notFound).toEqual(["AUR-NOPE-999"]);
+    expect(res.invalid).toHaveLength(1);
+    const imgs = await db.select().from(productImages).where(eq(productImages.productId, bare.product.id));
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]!.url).toContain("a.jpg");
+  });
+
+  it("restocks ticked products' main variant to a quantity", async () => {
+    const actor = (await makeUser({})).id;
+    const one = await makeProduct({ name: `Restock One ${uniq("r1")}`, stock: 0 });
+    const two = await makeProduct({ name: `Restock Two ${uniq("r2")}`, stock: 3 });
+    const res = await bulkRestockProducts({ ids: [one.product.id, two.product.id], quantity: 12, actorId: actor });
+    expect(res.updated).toBe(2);
+    expect((await stockOf(one.variant.id)).onHand).toBe(12);
+    expect((await stockOf(two.variant.id)).onHand).toBe(12);
+  });
+
+  it("counts the attention backlogs behind the admin home cards", async () => {
+    const before = await getAttentionCounts();
+    await makeProduct({ name: `Attention Placeholder ${uniq("atp")}`, retail: 100, status: "DRAFT" });
+    await makeProduct({ name: `Attention Bare ${uniq("atb")}`, stock: 0, retail: 500_000, wholesale: null });
+    await createProductRequest({ customerName: "Attention Buyer", email: `${uniq("at")}@example.com`, productName: `Attention Request ${uniq("atr")}`, quantity: 1, currency: "NGN", source: "WEB" }, null);
+    const after = await getAttentionCounts();
+    expect(after.placeholderDrafts).toBeGreaterThanOrEqual(before.placeholderDrafts + 1);
+    expect(after.liveUnbuyable).toBeGreaterThanOrEqual(before.liveUnbuyable + 1);
+    expect(after.noDescriptionLive).toBeGreaterThanOrEqual(before.noDescriptionLive + 1);
+    expect(after.pendingRequests).toBeGreaterThanOrEqual(before.pendingRequests + 1);
+  });
+
+  it("previews stocktake variances and applies counted quantities", async () => {
+    const actor = (await makeUser({})).id;
+    const p = await makeProduct({ name: `Stocktake Part ${uniq("st")}`, stock: 10 });
+    const preview = await previewStocktake([
+      { sku: p.variant.sku.toLowerCase(), quantity: 7 },
+      { sku: "AUR-NOPE-1", quantity: 3 },
+    ]);
+    expect(preview.totals).toMatchObject({ counted: 2, changed: 1, unknown: 1, netUnits: -3 });
+    const res = await applyStocktake({ rows: [{ variantId: p.variant.id, sku: p.variant.sku, counted: 7 }], actorId: actor });
+    expect(res.applied).toBe(1);
+    expect((await stockOf(p.variant.id)).onHand).toBe(7);
+
+    const parsed = parseCountedSheet(`sku,product,system_on_hand,counted_quantity\r\n"${p.variant.sku}","Widget, Large",10,4\r\n`);
+    expect(parsed.rows).toEqual([{ sku: p.variant.sku.toUpperCase(), quantity: 4 }]);
+    expect(parsed.invalid).toEqual([]);
+  });
+
+  it("creates a draft catalogue product from a customer request in one click", async () => {
+    const admin = await makeUser({ role: "admin" });
+    const [cat] = await db.select().from(categories).where(eq(categories.slug, "batteries"));
+    const request = await createProductRequest(
+      {
+        customerName: "Adaeze Obi",
+        email: `${uniq("rq")}@example.com`,
+        productName: `Requested Pump ${uniq("rp")}`,
+        description: "Strong 1HP pump for borehole",
+        specifications: "220V, 1HP, manual included",
+        modelNumber: "BP-220",
+        compatibility: "Standard borehole fittings",
+        referenceImageUrl: "https://cdn.example.com/pump.jpg",
+        categoryId: cat!.id,
+        quantity: 2,
+        currency: "NGN",
+        source: "WEB",
+      },
+      null,
+    );
+    const result = await createProductFromProductRequest(
+      { requestId: request.id, name: request.productName, categoryId: cat!.id, retailPriceMinor: 4_500_000, status: "DRAFT" },
+      admin,
+    );
+    const p = await getProductForEdit(result.productId);
+    expect(p?.status).toBe("DRAFT");
+    expect(p?.description).toContain("Strong 1HP pump");
+    expect(p?.description).toContain("Customer-stated compatibility");
+    expect(p?.specs).toMatchObject({ "Model number": "BP-220" });
+    expect(p?.images).toHaveLength(1);
+    expect(p?.variants[0]?.retailPrice).toBe(4_500_000);
+    const [after] = await db.select().from(productRequests).where(eq(productRequests.id, request.id));
+    expect(after?.productId).toBe(result.productId);
+    expect(after?.status).toBe("LISTED");
+    await expect(
+      createProductFromProductRequest({ requestId: request.id, name: request.productName, categoryId: cat!.id, retailPriceMinor: 4_500_000 }, admin),
+    ).rejects.toMatchObject({ code: "PRODUCT_REQUEST_ALREADY_LINKED" });
   });
 });

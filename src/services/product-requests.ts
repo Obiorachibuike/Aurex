@@ -26,6 +26,7 @@ import { hasPermission, type SessionUser } from "./auth";
 import { getBranchScope, scopeAllowsBranch, type BranchScope } from "./locations";
 import { queueNotification } from "./notifications";
 import { recordCustomerActivity } from "./crm-directory";
+import { saveProduct } from "./admin-catalog";
 
 const REQUEST_STATUSES = [
   "REQUESTED", "REVIEWING", "SOURCING", "QUOTATION_READY", "AWAITING_APPROVAL", "APPROVED",
@@ -369,6 +370,70 @@ export async function linkProductRequestToProduct(raw: unknown, actor: SessionUs
     await audit({ actorId: actor.id, action: "product_request.linked_product", entityType: "product_request", entityId: row.id, metadata: { productId: v.productId, variantId: v.variantId || null } }, tx);
     return updated!;
   });
+}
+
+const productFromRequestSchema = z.object({
+  requestId: z.string().uuid(),
+  name: z.string().trim().min(3).max(160),
+  categoryId: z.string().uuid(),
+  brandId: z.string().uuid().nullable().optional(),
+  subBrandId: z.string().uuid().nullable().optional(),
+  retailPriceMinor: z.number().int().positive().max(2_000_000_000),
+  status: z.enum(["DRAFT", "ACTIVE"]).default("DRAFT"),
+  note: z.string().trim().max(1000).optional(),
+});
+
+/**
+ * One-click catalogue product from a customer request: builds a product
+ * from the request's own fields (name, description, specifications,
+ * model number, customer-stated compatibility, reference photo and its
+ * category/brand when staff confirm them) so nobody retypes the form,
+ * then links the request to the new product exactly like the manual
+ * link flow. The product starts as a draft unless staff choose live —
+ * publish it before notifying the customer.
+ */
+export async function createProductFromProductRequest(raw: unknown, actor: SessionUser) {
+  const v = productFromRequestSchema.parse(raw);
+  canManage(actor);
+  const [row] = await db.select().from(productRequests).where(eq(productRequests.id, v.requestId)).limit(1);
+  if (!row) throw new NotFoundError("Product request not found.", "PRODUCT_REQUEST_NOT_FOUND");
+  assertScope(await scopeFor(actor), row.branchId);
+  if (row.productId) throw new AppError("This request is already linked to a catalogue product.", "PRODUCT_REQUEST_ALREADY_LINKED", 409);
+  if (["FULFILLED", "REJECTED", "CANCELLED"].includes(row.status)) throw new AppError("This request is already closed.", "PRODUCT_REQUEST_CLOSED", 409);
+
+  const descriptionParts: string[] = [];
+  if (row.description?.trim()) descriptionParts.push(row.description.trim());
+  if (row.compatibility?.trim()) descriptionParts.push(`Customer-stated compatibility: ${row.compatibility.trim()}. Please confirm your device model before ordering.`);
+  if (row.instructions?.trim()) descriptionParts.push(row.instructions.trim());
+  const specs: Record<string, string> = {};
+  if (row.modelNumber?.trim()) specs["Model number"] = row.modelNumber.trim().slice(0, 300);
+  if (row.specifications?.trim()) specs["Customer specifications"] = row.specifications.trim().slice(0, 300);
+  const refImage = row.referenceImageUrl?.trim();
+  const images = refImage && refImage.length <= 600 && (refImage.startsWith("/") || /^https:\/\//i.test(refImage))
+    ? [{ url: refImage, alt: v.name }]
+    : [];
+
+  const saved = await saveProduct(
+    {
+      name: v.name,
+      description: descriptionParts.join("\n\n").slice(0, 8000),
+      categoryId: v.categoryId,
+      brandId: v.brandId ?? row.brandId ?? null,
+      subBrandId: v.subBrandId ?? row.subBrandId ?? null,
+      status: v.status,
+      specs,
+      images,
+      deviceIds: [],
+      variants: [{ sku: "", name: "Standard", retailPrice: v.retailPriceMinor, minWholesaleQty: 1, stock: 0, lowStockThreshold: 5 }],
+    },
+    actor.id,
+  );
+  const linked = await linkProductRequestToProduct(
+    { requestId: row.id, productId: saved.id, note: v.note || `Catalogue product created from request ${row.requestNumber}` },
+    actor,
+  );
+  await audit({ actorId: actor.id, action: "product_request.created_product", entityType: "product_request", entityId: row.id, metadata: { productId: saved.id, status: v.status, priceMinor: v.retailPriceMinor } });
+  return { productId: saved.id, productSlug: saved.slug, request: linked };
 }
 
 export async function linkProductRequestToPurchaseOrder(requestId: string, purchaseOrderId: string, actor: SessionUser) {

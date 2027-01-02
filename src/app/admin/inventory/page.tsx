@@ -26,7 +26,7 @@ export default async function InventoryAdmin({ searchParams }: { searchParams: P
   const base = (v: string) => `/admin/inventory${v === "all" ? "" : `?view=${v}`}`;
   return (
     <>
-      <AdminHeader title="Inventory" description="“Available” is stock on hand minus units reserved by unpaid orders. Every change is recorded as a stock movement." />
+      <AdminHeader title="Inventory" description="“Available” is stock on hand minus units reserved by unpaid orders. Every change is recorded as a stock movement." actions={<Link href="/admin/inventory/stocktake" className="btn btn-outline" data-testid="stocktake-link">Stocktake</Link>} />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="SKUs" value={r.summary.skus} />
         <Stat label="Units on hand" value={r.summary.units} hint={`${r.summary.reserved} reserved`} />

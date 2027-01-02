@@ -1,14 +1,15 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { brands, categories, subBrands, categoryBrands, coupons, deviceModels, inventory, knowledgeDocuments, priceHistory, productCompatibility, productImages, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
+import { brands, categories, subBrands, categoryBrands, coupons, deviceModels, inventory, knowledgeDocuments, priceHistory, productCompatibility, productImages, productRequests, productVariants, products, shippingMethods, shippingZones, wholesalePriceRules, customerGroups } from "@/db/schema";
 import { AppError, NotFoundError } from "@/lib/errors";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { escapeLike, slugify } from "@/lib/utils";
 import { audit } from "./audit";
 import { clearCatalogCache } from "./catalog";
 import { allocateSku, assertValidSku, deriveSkuPrefix, normalizeSkuPrefix } from "./sku";
-import { seedOpeningMovementTx } from "./inventory-ledger";
+import { applyNetworkMovementTx, movementIdempotencyKey, seedOpeningMovementTx } from "./inventory-ledger";
+import { generateProductDescription } from "./ai/product-description";
 import { reserveProductName } from "./product-name";
 
 /* All money inputs are integer minor units (kobo); forms convert from naira before calling. */
@@ -427,10 +428,315 @@ export async function bulkUpdateProducts(input: { ids: string[]; op: BulkProduct
   return result;
 }
 
+/**
+ * Wholesale price gaps: set each in-scope variant's wholesale price to its
+ * cost price plus a markup percentage. With onlyMissing (the default) only
+ * variants that have a cost but no wholesale price are touched, so existing
+ * hand-set wholesale prices survive. Variants whose computed wholesale
+ * would meet or exceed the retail price are skipped and counted — a
+ * wholesale price at/above retail would break the wholesale tier.
+ */
+export async function bulkSetWholesaleByScope(input: {
+  categoryId?: string | null;
+  brandId?: string | null;
+  /** e.g. 25 means wholesale = cost + 25%. */
+  markupPercent: number;
+  onlyMissing?: boolean;
+  actorId: string;
+}): Promise<{ products: number; variants: number; skippedNoCost: number; skippedAboveRetail: number }> {
+  if (!input.categoryId && !input.brandId) {
+    throw new AppError("Choose a category and/or a brand to limit the wholesale change to.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+  }
+  if (!Number.isFinite(input.markupPercent) || input.markupPercent < 0 || input.markupPercent > 1000) {
+    throw new AppError("Enter a markup percentage between 0 and 1000.", "INVALID_MARKUP", 400);
+  }
+  const onlyMissing = input.onlyMissing ?? true;
+  const scope = and(
+    isNull(products.deletedAt),
+    input.categoryId ? eq(products.categoryId, input.categoryId) : undefined,
+    input.brandId ? eq(products.brandId, input.brandId) : undefined,
+  );
+  const inScope = await db.select({ id: products.id }).from(products).where(scope);
+  if (!inScope.length) return { products: 0, variants: 0, skippedNoCost: 0, skippedAboveRetail: 0 };
+  const factor = 1 + input.markupPercent / 100;
+  const result = await db.transaction(async (tx) => {
+    const variants = await tx
+      .select({ id: productVariants.id, retailPrice: productVariants.retailPrice, wholesalePrice: productVariants.wholesalePrice, costPrice: productVariants.costPrice })
+      .from(productVariants)
+      .innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(scope, isNull(productVariants.deletedAt), sql`${productVariants.retailPrice} > 100`));
+    let skippedNoCost = 0;
+    let skippedAboveRetail = 0;
+    const updates: { id: string; retailPrice: number; wholesalePrice: number }[] = [];
+    for (const v of variants) {
+      if (onlyMissing && v.wholesalePrice != null && v.wholesalePrice > 0) continue;
+      if (v.costPrice == null || v.costPrice <= 0) { skippedNoCost += 1; continue; }
+      const wholesale = Math.round(v.costPrice * factor);
+      if (wholesale <= 0 || wholesale >= v.retailPrice) { skippedAboveRetail += 1; continue; }
+      if (wholesale !== v.wholesalePrice) updates.push({ id: v.id, retailPrice: v.retailPrice, wholesalePrice: wholesale });
+    }
+    if (updates.length > 10_000) {
+      throw new AppError("That scope covers over 10,000 variants — narrow it by category or brand and run again.", "BULK_SCOPE_TOO_LARGE", 400);
+    }
+    for (const u of updates) {
+      await tx.update(productVariants).set({ wholesalePrice: u.wholesalePrice }).where(eq(productVariants.id, u.id));
+    }
+    if (updates.length) {
+      await tx.insert(priceHistory).values(updates.map((u) => ({ variantId: u.id, retailPrice: u.retailPrice, wholesalePrice: u.wholesalePrice, changedBy: input.actorId })));
+    }
+    await audit(
+      { actorId: input.actorId, action: "product.bulk_set_wholesale", entityType: "product", entityId: null, metadata: { categoryId: input.categoryId ?? null, brandId: input.brandId ?? null, markupPercent: input.markupPercent, onlyMissing, products: inScope.length, variants: updates.length, skippedNoCost, skippedAboveRetail } },
+      tx,
+    );
+    return { products: inScope.length, variants: updates.length, skippedNoCost, skippedAboveRetail };
+  });
+  clearCatalogCache();
+  return result;
+}
+
+/**
+ * Average margin per category over variants that carry a cost price:
+ * the mean of (retail − cost) / retail across those variants. Categories
+ * with no costed variants report zeros so the health scorecard can show
+ * "no cost data" instead of a misleading 0%.
+ */
+export async function listCategoryMargins() {
+  const rows = await db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      products: sql<number>`count(distinct ${products.id})::int`,
+      variants: sql<number>`count(${productVariants.id}) filter (where ${productVariants.id} is not null and ${productVariants.deletedAt} is null)::int`,
+      withCost: sql<number>`count(${productVariants.id}) filter (where ${productVariants.deletedAt} is null and ${productVariants.costPrice} is not null)::int`,
+      avgRetail: sql<number>`coalesce(avg(${productVariants.retailPrice}) filter (where ${productVariants.deletedAt} is null and ${productVariants.costPrice} is not null), 0)`,
+      avgCost: sql<number>`coalesce(avg(${productVariants.costPrice}) filter (where ${productVariants.deletedAt} is null and ${productVariants.costPrice} is not null), 0)`,
+      avgMargin: sql<number>`coalesce(avg((${productVariants.retailPrice} - ${productVariants.costPrice})::float / nullif(${productVariants.retailPrice}, 0)) filter (where ${productVariants.deletedAt} is null and ${productVariants.costPrice} is not null and ${productVariants.retailPrice} > 100), 0)`,
+    })
+    .from(categories)
+    .leftJoin(products, and(eq(products.categoryId, categories.id), isNull(products.deletedAt)))
+    .leftJoin(productVariants, and(eq(productVariants.productId, products.id), isNull(productVariants.deletedAt)))
+    .groupBy(categories.id, categories.name)
+    .orderBy(asc(categories.name));
+  return rows.map((r) => ({
+    ...r,
+    avgRetail: Math.round(Number(r.avgRetail)),
+    avgCost: Math.round(Number(r.avgCost)),
+    avgMarginPct: Math.round(Number(r.avgMargin) * 1000) / 10,
+  }));
+}
+
+/**
+ * Writes a description for every targeted product whose description is
+ * still blank, using the same AI writer as the product editor (with its
+ * template fallback when no provider is configured, so this always
+ * produces usable copy from the product's own facts). Targets are either
+ * explicit ids (the ticked rows) or a scope (status/category/brand),
+ * capped at 100 products per run to keep provider calls bounded.
+ * Products that already have a description are never overwritten.
+ */
+export async function bulkGenerateProductDescriptions(input: {
+  ids?: string[];
+  status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+  categoryId?: string | null;
+  brandId?: string | null;
+  actorId: string;
+}): Promise<{ updated: number; skipped: number; ai: number; fromTemplate: number }> {
+  const LIMIT = 100;
+  let targetIds: string[];
+  if (input.ids?.length) {
+    targetIds = [...new Set(input.ids)].slice(0, LIMIT);
+  } else {
+    const rows = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(
+        isNull(products.deletedAt),
+        sql`btrim(${products.description}) = ''`,
+        input.status ? eq(products.status, input.status) : undefined,
+        input.categoryId ? eq(products.categoryId, input.categoryId) : undefined,
+        input.brandId ? eq(products.brandId, input.brandId) : undefined,
+      ))
+      .orderBy(asc(products.name))
+      .limit(LIMIT);
+    targetIds = rows.map((r) => r.id);
+  }
+  if (!targetIds.length) return { updated: 0, skipped: 0, ai: 0, fromTemplate: 0 };
+  const targets = await db
+    .select({
+      id: products.id, name: products.name, description: products.description, qualityGrade: products.qualityGrade,
+      warrantyMonths: products.warrantyMonths, warrantyInfo: products.warrantyInfo, isUniversal: products.isUniversal, specs: products.specs,
+      category: categories.name, brand: brands.name, subBrand: subBrands.name,
+    })
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .leftJoin(brands, eq(brands.id, products.brandId))
+    .leftJoin(subBrands, eq(subBrands.id, products.subBrandId))
+    .where(and(inArray(products.id, targetIds), isNull(products.deletedAt)));
+  const variantNames = await db
+    .select({ productId: productVariants.productId, name: productVariants.name })
+    .from(productVariants)
+    .where(and(inArray(productVariants.productId, targetIds), isNull(productVariants.deletedAt)));
+  const compatRows = await db
+    .select({ productId: productCompatibility.productId, device: deviceModels.name, brand: brands.name })
+    .from(productCompatibility)
+    .innerJoin(deviceModels, eq(deviceModels.id, productCompatibility.deviceModelId))
+    .leftJoin(brands, eq(brands.id, deviceModels.brandId))
+    .where(inArray(productCompatibility.productId, targetIds));
+  const variantsByProduct = new Map<string, string[]>();
+  for (const v of variantNames) variantsByProduct.set(v.productId, [...(variantsByProduct.get(v.productId) ?? []), v.name]);
+  const devicesByProduct = new Map<string, string[]>();
+  for (const c of compatRows) devicesByProduct.set(c.productId, [...(devicesByProduct.get(c.productId) ?? []), c.brand ? `${c.brand} ${c.device}` : c.device]);
+
+  let updated = 0, skipped = 0, ai = 0, fromTemplate = 0;
+  for (const p of targets) {
+    if (p.description?.trim()) { skipped += 1; continue; }
+    const res = await generateProductDescription({
+      name: p.name, brand: p.brand, subBrand: p.subBrand, category: p.category,
+      qualityGrade: p.qualityGrade, warrantyMonths: p.warrantyMonths, warrantyInfo: p.warrantyInfo,
+      universal: p.isUniversal, compatibleDevices: devicesByProduct.get(p.id) ?? [],
+      variantNames: variantsByProduct.get(p.id) ?? [],
+      specs: Object.entries(p.specs ?? {}).map(([key, value]) => ({ key, value: String(value) })),
+      currentDescription: p.description,
+    });
+    const [row] = await db.update(products).set({ description: res.description }).where(and(eq(products.id, p.id), sql`btrim(${products.description}) = ''`)).returning({ id: products.id });
+    if (row) { updated += 1; if (res.source === "ai") ai += 1; else fromTemplate += 1; }
+    else skipped += 1;
+  }
+  await audit({ actorId: input.actorId, action: "product.bulk_generate_descriptions", entityType: "product", entityId: null, metadata: { updated, skipped, ai, fromTemplate, scoped: !input.ids?.length } });
+  clearCatalogCache();
+  return { updated, skipped, ai, fromTemplate };
+}
+
+/**
+ * Attaches a photo URL to every SKU in the pasted list whose product has
+ * no image yet — the bulk way to fill the "without an image" queue from a
+ * spreadsheet of SKU → image URL. Products that already have a photo are
+ * left alone (their existing image wins), unknown SKUs and invalid URLs
+ * are reported back by SKU instead of failing the whole run.
+ */
+export async function attachImagesBySku(input: { pairs: { sku: string; url: string }[]; actorId: string }): Promise<{ attached: number; alreadyHasImage: string[]; notFound: string[]; invalid: { sku: string; url: string }[] }> {
+  const bySku = new Map<string, string>();
+  for (const p of input.pairs) {
+    const sku = p.sku.trim().toUpperCase();
+    if (sku && !bySku.has(sku)) bySku.set(sku, p.url.trim());
+  }
+  const skus = [...bySku.keys()].slice(0, 1000);
+  const invalid: { sku: string; url: string }[] = [];
+  const usable = new Map<string, string>();
+  for (const sku of skus) {
+    const url = bySku.get(sku)!;
+    if (url.startsWith("/") || /^https:\/\//i.test(url)) usable.set(sku, url);
+    else invalid.push({ sku, url });
+  }
+  if (!usable.size) return { attached: 0, alreadyHasImage: [], notFound: [], invalid };
+  const variants = await db
+    .select({ sku: productVariants.sku, productId: productVariants.productId, productName: products.name })
+    .from(productVariants)
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(and(isNull(productVariants.deletedAt), isNull(products.deletedAt), inArray(sql<string>`upper(${productVariants.sku})`, [...usable.keys()])));
+  const foundSkus = new Set(variants.map((v) => v.sku.trim().toUpperCase()));
+  const notFound = [...usable.keys()].filter((s) => !foundSkus.has(s));
+  const productIds = [...new Set(variants.map((v) => v.productId))];
+  const withImages = productIds.length
+    ? await db.select({ productId: productImages.productId }).from(productImages).where(inArray(productImages.productId, productIds))
+    : [];
+  const hasImageSet = new Set(withImages.map((i) => i.productId));
+  const alreadyHasImage: string[] = [];
+  const inserts: { productId: string; url: string; alt: string; sortOrder: number }[] = [];
+  const seenProducts = new Set<string>();
+  for (const v of variants) {
+    const sku = v.sku.trim().toUpperCase();
+    if (seenProducts.has(v.productId)) continue;
+    seenProducts.add(v.productId);
+    if (hasImageSet.has(v.productId)) { alreadyHasImage.push(sku); continue; }
+    inserts.push({ productId: v.productId, url: usable.get(sku)!, alt: v.productName, sortOrder: 0 });
+  }
+  if (inserts.length) await db.insert(productImages).values(inserts);
+  await audit({ actorId: input.actorId, action: "product.attach_images_by_sku", entityType: "product", entityId: null, metadata: { attached: inserts.length, alreadyHasImage: alreadyHasImage.length, notFound: notFound.length, invalid: invalid.length } });
+  clearCatalogCache();
+  return { attached: inserts.length, alreadyHasImage, notFound, invalid };
+}
+
+/**
+ * Sets on-hand stock for the main variant of every ticked product (the
+ * "live but unbuyable" restock): quantity is the new on-hand count, each
+ * change is a COUNT movement. A product whose reserved quantity exceeds
+ * the target is reported failed with the reason named.
+ */
+export async function bulkRestockProducts(input: { ids: string[]; quantity: number; actorId: string }): Promise<{ updated: number; failed: { productId: string; reason: string }[] }> {
+  const ids = [...new Set(input.ids)].slice(0, 500);
+  if (!ids.length) return { updated: 0, failed: [] };
+  if (!Number.isInteger(input.quantity) || input.quantity < 0) {
+    throw new AppError("Enter a whole restock quantity of 0 or more.", "INVALID_QUANTITY", 400);
+  }
+  const variants = await db
+    .select({ productId: productVariants.productId, variantId: productVariants.id, isDefault: productVariants.isDefault, createdAt: productVariants.createdAt })
+    .from(productVariants)
+    .where(and(inArray(productVariants.productId, ids), isNull(productVariants.deletedAt)))
+    .orderBy(desc(productVariants.isDefault), asc(productVariants.createdAt));
+  const mainByProduct = new Map<string, string>();
+  for (const v of variants) if (!mainByProduct.has(v.productId)) mainByProduct.set(v.productId, v.variantId);
+  let updated = 0;
+  const failed: { productId: string; reason: string }[] = [];
+  for (const productId of ids) {
+    const variantId = mainByProduct.get(productId);
+    if (!variantId) { failed.push({ productId, reason: "no live variant" }); continue; }
+    try {
+      await db.transaction(async (tx) => {
+        await tx.insert(inventory).values({ variantId }).onConflictDoNothing();
+        const [cur] = await tx.select({ onHand: inventory.onHand, reserved: inventory.reserved }).from(inventory).where(eq(inventory.variantId, variantId)).for("update").limit(1);
+        if (!cur) throw new AppError("Variant not found.", "NOT_FOUND", 404);
+        if (input.quantity < cur.reserved) throw new AppError(`${cur.reserved} unit(s) are reserved by unpaid orders; stock cannot go below that.`, "BELOW_RESERVED", 409);
+        const delta = input.quantity - cur.onHand;
+        if (delta !== 0) {
+          await applyNetworkMovementTx(tx, {
+            variantId, type: "COUNT", quantity: delta, physicalQuantity: delta,
+            note: "Bulk restock from the products table", actorId: input.actorId,
+            referenceType: "STOCK_ADJUSTMENT", transactionRef: `STOCK:${variantId}`,
+            idempotencyKey: movementIdempotencyKey("bulk-restock", variantId, Date.now(), productId),
+          });
+        }
+      });
+      updated += 1;
+    } catch (e) {
+      failed.push({ productId, reason: e instanceof Error ? e.message : "could not update stock" });
+    }
+  }
+  if (updated) await audit({ actorId: input.actorId, action: "product.bulk_restock", entityType: "product", entityId: null, metadata: { updated, failed: failed.length, quantity: input.quantity } });
+  clearCatalogCache();
+  return { updated, failed };
+}
+
+/**
+ * Live backlog counts behind the admin home "Needs attention" cards.
+ * Each count matches exactly what its filtered products-table link shows
+ * (the quality queues are ACTIVE-scoped, matching the page the link opens).
+ */
+export async function getAttentionCounts() {
+  const stockExpr = sql<number>`coalesce((select sum(greatest(inv.on_hand - inv.reserved, 0))::int from ${productVariants} v join ${inventory} inv on inv.variant_id = v.id where v.product_id = ${products.id} and v.deleted_at is null), 0)`;
+  const countProducts = async (cond?: ReturnType<typeof and>) => {
+    const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(products).where(and(isNull(products.deletedAt), cond));
+    return Number(row?.count ?? 0);
+  };
+  const [placeholderDrafts, withoutImage, deadStock, liveUnbuyable, noDescriptionLive, missingCompat, noWholesaleLive, stalePrices, lowStock, pendingRequests] = await Promise.all([
+    countProducts(and(eq(products.status, "DRAFT"), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price <= 100)`)),
+    countProducts(sql`not exists (select 1 from ${productImages} i where i.product_id = ${products.id})`),
+    countProducts(and(eq(products.soldCount, 0), sql`${stockExpr} > 0`)),
+    countProducts(and(eq(products.status, "ACTIVE"), sql`${stockExpr} <= 0`)),
+    countProducts(and(eq(products.status, "ACTIVE"), sql`btrim(${products.description}) = ''`)),
+    countProducts(and(eq(products.status, "ACTIVE"), eq(products.isUniversal, false), sql`not exists (select 1 from ${productCompatibility} c where c.product_id = ${products.id})`)),
+    countProducts(and(eq(products.status, "ACTIVE"), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and coalesce(v.wholesale_price, 0) <= 0)`)),
+    countProducts(and(eq(products.status, "ACTIVE"), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and v.updated_at < now() - interval '90 days')`)),
+    countProducts(and(eq(products.status, "ACTIVE"), sql`exists (select 1 from ${productVariants} v join ${inventory} inv on inv.variant_id = v.id where v.product_id = ${products.id} and v.deleted_at is null and greatest(inv.on_hand - inv.reserved, 0) <= inv.low_stock_threshold)`)),
+    db.select({ count: sql<number>`count(*)::int` }).from(productRequests).where(eq(productRequests.status, "REQUESTED")).then((r) => Number(r[0]?.count ?? 0)),
+  ]);
+  return { placeholderDrafts, withoutImage, deadStock, liveUnbuyable, noDescriptionLive, missingCompat, noWholesaleLive, stalePrices, lowStock, pendingRequests };
+}
+
 /** Columns the admin products table can be sorted by. */
 export type AdminProductSort = "name" | "status" | "price" | "stock" | "sales" | "newest";
 
-export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: boolean; needsPrice?: boolean; deadStock?: boolean; sort?: AdminProductSort; dir?: "asc" | "desc"; page?: number; pageSize?: number }) {
+export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED"; categoryId?: string; brandId?: string; subBrandId?: string; noImage?: boolean; needsPrice?: boolean; deadStock?: boolean; noDescription?: boolean; outOfStock?: boolean; noCompat?: boolean; noWholesale?: boolean; stalePrice?: boolean; sort?: AdminProductSort; dir?: "asc" | "desc"; page?: number; pageSize?: number }) {
   const pageSize = Math.min(filter.pageSize ?? 25, 100);
   const page = Math.max(1, filter.page ?? 1);
   const q = filter.q?.trim();
@@ -446,6 +752,15 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
     // ₦1-placeholder rows: the import's blank-price stand-in (a live variant priced at ₦1 or less).
     filter.needsPrice ? sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price <= 100)` : undefined,
     filter.deadStock ? and(eq(products.soldCount, 0), sql`${stockExpr} > 0`) : undefined,
+    // Data-quality queues (all normally viewed with status ACTIVE from the page):
+    // live products customers can see but cannot buy, blank descriptions,
+    // parts with no device fit and no universal flag, priced variants missing
+    // a wholesale price, and prices nobody has touched for 90+ days.
+    filter.noDescription ? sql`btrim(${products.description}) = ''` : undefined,
+    filter.outOfStock ? sql`${stockExpr} <= 0` : undefined,
+    filter.noCompat ? and(eq(products.isUniversal, false), sql`not exists (select 1 from ${productCompatibility} c where c.product_id = ${products.id})`) : undefined,
+    filter.noWholesale ? sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and coalesce(v.wholesale_price, 0) <= 0)` : undefined,
+    filter.stalePrice ? sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.deleted_at is null and v.retail_price > 100 and v.updated_at < now() - interval '90 days')` : undefined,
     q ? or(ilike(products.name, `%${escapeLike(q)}%`), sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${`%${escapeLike(q)}%`})`) : undefined,
   );
   const [{ count } = { count: 0 }] = await db.select({ count: sql<number>`count(*)::int` }).from(products).where(where);
@@ -465,6 +780,8 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
   const rows = await db
     .select({
       id: products.id, categoryId: products.categoryId, name: products.name, slug: products.slug, status: products.status, isFeatured: products.isFeatured, isDemo: products.isDemo, soldCount: products.soldCount, updatedAt: products.updatedAt,
+      description: products.description, specs: products.specs, isUniversal: products.isUniversal,
+      hasCompat: sql<boolean>`exists (select 1 from ${productCompatibility} c where c.product_id = ${products.id})`,
       category: categories.name,
       brand: brands.name,
       subBrand: subBrands.name,
@@ -490,18 +807,21 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
   const productIds = rows.map((r) => r.id);
   const variantRows = productIds.length
     ? await db
-        .select({ productId: productVariants.productId, id: productVariants.id, isDefault: productVariants.isDefault, retailPrice: productVariants.retailPrice, costPrice: productVariants.costPrice, onHand: inventory.onHand, lowStockThreshold: inventory.lowStockThreshold })
+        .select({ productId: productVariants.productId, id: productVariants.id, isDefault: productVariants.isDefault, retailPrice: productVariants.retailPrice, wholesalePrice: productVariants.wholesalePrice, costPrice: productVariants.costPrice, updatedAt: productVariants.updatedAt, onHand: inventory.onHand, lowStockThreshold: inventory.lowStockThreshold })
         .from(productVariants)
         .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
         .where(and(inArray(productVariants.productId, productIds), isNull(productVariants.deletedAt)))
     : [];
-  type VariantInfo = { count: number; threshold: number; belowCost: boolean; firstId: string; firstOnHand: number; firstRetailPrice: number; defaultId?: string; defaultOnHand?: number; defaultRetailPrice?: number };
+  type VariantInfo = { count: number; threshold: number; belowCost: boolean; missingWholesale: boolean; staleSince: Date | null; firstId: string; firstOnHand: number; firstRetailPrice: number; defaultId?: string; defaultOnHand?: number; defaultRetailPrice?: number };
+  const staleCutoff = new Date(Date.now() - 90 * 24 * 3600_000);
   const infoByProduct = new Map<string, VariantInfo>();
   for (const v of variantRows) {
-    const info = infoByProduct.get(v.productId) ?? { count: 0, threshold: 0, belowCost: false, firstId: v.id, firstOnHand: v.onHand ?? 0, firstRetailPrice: v.retailPrice };
+    const info = infoByProduct.get(v.productId) ?? { count: 0, threshold: 0, belowCost: false, missingWholesale: false, staleSince: null, firstId: v.id, firstOnHand: v.onHand ?? 0, firstRetailPrice: v.retailPrice };
     info.count += 1;
     info.threshold += v.lowStockThreshold ?? 5;
     if (v.costPrice != null && v.retailPrice < v.costPrice) info.belowCost = true;
+    if (v.retailPrice > 100 && (v.wholesalePrice == null || v.wholesalePrice <= 0)) info.missingWholesale = true;
+    if (v.retailPrice > 100 && v.updatedAt && v.updatedAt < staleCutoff && (!info.staleSince || v.updatedAt < info.staleSince)) info.staleSince = v.updatedAt;
     if (v.isDefault) { info.defaultId = v.id; info.defaultOnHand = v.onHand ?? 0; info.defaultRetailPrice = v.retailPrice; }
     infoByProduct.set(v.productId, info);
   }
@@ -535,6 +855,10 @@ export async function listProductsAdmin(filter: { q?: string; status?: "DRAFT" |
       ...r,
       hasImage: r.image != null,
       isLowStock: Boolean(info) && r.available <= info!.threshold,
+      descriptionBlank: !r.description?.trim(),
+      hasSpecs: Boolean(r.specs && Object.keys(r.specs).length),
+      missingWholesale: info?.missingWholesale ?? false,
+      staleSince: info?.staleSince ?? null,
       priceFlags,
       quantityEdit: info && mainVariantId ? { variantId: mainVariantId, quantity: info.defaultId ? (info.defaultOnHand ?? 0) : info.firstOnHand, multi: info.count > 1 } : null,
       priceEdit: info && info.count === 1 ? { variantId: info.defaultId ?? info.firstId, retailPrice: info.defaultId ? (info.defaultRetailPrice ?? 0) : info.firstRetailPrice } : null,

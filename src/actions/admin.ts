@@ -9,7 +9,7 @@ import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/utils";
 import { moderateReview } from "@/services/account";
 import { decideWholesale, resolveUnresolved, updateCustomer, updateTicket } from "@/services/admin";
-import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, bulkSetRetailPriceByScope, bulkUpdateProducts, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
+import { deleteBrand, deleteCategory, deleteKnowledge, deleteProduct, deleteRule, deleteSubBrand, saveBrand, saveCategory, saveCoupon, saveDevice, saveGroup, saveKnowledge, saveMethod, saveProduct, saveRule, saveSubBrand, saveZone, attachImagesBySku, bulkGenerateProductDescriptions, bulkRestockProducts, bulkSetRetailPriceByScope, bulkSetWholesaleByScope, bulkUpdateProducts, setVariantRetailPrice, setProductStatus, type ProductInput } from "@/services/admin-catalog";
 import { postAgentMessage } from "@/services/ai/agent";
 import { generateProductDescription } from "@/services/ai/product-description";
 import { audit } from "@/services/audit";
@@ -135,18 +135,63 @@ export async function setProductPriceAction(_p: S, fd: FormData): Promise<S> {
   });
 }
 
+/** Set wholesale prices from cost + a markup % for a category/brand scope (the wholesale-gap closer). */
+export async function bulkSetWholesaleAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`bulk-wholesale:${actor.id}`, 30, 600);
+    const categoryId = uuidOrNull(fd, "categoryId");
+    const brandId = uuidOrNull(fd, "brandId");
+    if (!categoryId && !brandId) throw new AppError("Choose a category and/or a brand so the wholesale prices only apply there.", "BULK_PRICE_SCOPE_REQUIRED", 400);
+    const markup = Number(str(fd, "markupPercent").replace(/[% ]/g, ""));
+    if (!Number.isFinite(markup) || markup < 0 || markup > 1000) throw new AppError("Enter a markup percentage between 0 and 1000 (e.g. 25 for cost + 25%).", "INVALID_MARKUP", 400);
+    const onlyMissing = fd.get("onlyMissingWholesale") === "on";
+    const res = await bulkSetWholesaleByScope({ categoryId, brandId, markupPercent: markup, onlyMissing, actorId: actor.id });
+    revalidatePath("/", "layout");
+    const notes = [
+      res.skippedNoCost ? `${res.skippedNoCost} variant${res.skippedNoCost === 1 ? "" : "s"} skipped (no cost price)` : null,
+      res.skippedAboveRetail ? `${res.skippedAboveRetail} skipped (cost + markup would meet/exceed retail)` : null,
+    ].filter(Boolean).join("; ");
+    return { message: res.variants ? `Set wholesale (cost + ${markup}%) on ${res.variants} variant${res.variants === 1 ? "" : "s"} across ${res.products} product${res.products === 1 ? "" : "s"}.${notes ? ` ${notes}.` : ""}` : `No wholesale prices needed changing in that scope.${notes ? ` ${notes}.` : ""}` };
+  });
+}
+
 /**
  * Row-selection bulk actions from the products table toolbar: publish,
  * draft, archive, set one price on every variant of the ticked products,
- * or move them to a category — whichever button was pressed (op).
+ * move them to a category, restock their main variant to a quantity, or
+ * generate descriptions — whichever button was pressed (op). Generate
+ * descriptions with nothing ticked falls back to the current table
+ * scope (status/category/brand), filling blank descriptions only.
  */
 export async function bulkProductsAction(_p: S, fd: FormData): Promise<S> {
   return runAction(async () => {
     const actor = await requirePermission("products.manage");
     await enforceRateLimit(`bulk-products:${actor.id}`, 30, 600);
+    const op = z.enum(["ACTIVE", "ARCHIVED", "DRAFT", "SET_PRICE", "SET_CATEGORY", "RESTOCK", "GENERATE_DESCRIPTIONS"]).parse(str(fd, "op"));
     const ids = [...new Set(fd.getAll("productId").map(String))].map((id) => uuid.parse(id));
+    if (op === "GENERATE_DESCRIPTIONS") {
+      const scopeStatus = ["DRAFT", "ACTIVE", "ARCHIVED"].find((s) => s === str(fd, "scopeStatus"));
+      const res = await bulkGenerateProductDescriptions({
+        ids: ids.length ? ids : undefined,
+        status: (scopeStatus as "DRAFT" | "ACTIVE" | "ARCHIVED" | undefined) ?? (ids.length ? undefined : "ACTIVE"),
+        categoryId: uuidOrNull(fd, "scopeCategoryId"),
+        brandId: uuidOrNull(fd, "scopeBrandId"),
+        actorId: actor.id,
+      });
+      revalidatePath("/", "layout");
+      if (!res.updated) return { message: res.skipped ? `No blank descriptions were filled (${res.skipped} product${res.skipped === 1 ? "" : "s"} already had one).` : "No products without a description in that scope." };
+      const sources = [res.ai ? `${res.ai} by AI` : null, res.fromTemplate ? `${res.fromTemplate} from template facts` : null].filter(Boolean).join(", ");
+      return { message: `Wrote descriptions for ${res.updated} product${res.updated === 1 ? "" : "s"}${sources ? ` (${sources})` : ""}${res.skipped ? `; ${res.skipped} skipped (already had one)` : ""}. Review them in the table.` };
+    }
     if (!ids.length) throw new AppError("Tick at least one product first, then choose an action.", "NOTHING_SELECTED", 400);
-    const op = z.enum(["ACTIVE", "ARCHIVED", "DRAFT", "SET_PRICE", "SET_CATEGORY"]).parse(str(fd, "op"));
+    if (op === "RESTOCK") {
+      const quantity = int(fd, "restockQuantity");
+      if (!Number.isFinite(quantity) || quantity < 0) throw new AppError("Enter a whole restock quantity of 0 or more.", "INVALID_QUANTITY", 400);
+      const res = await bulkRestockProducts({ ids, quantity, actorId: actor.id });
+      revalidatePath("/", "layout");
+      return { message: `${res.updated} product${res.updated === 1 ? "" : "s"} restocked to ${quantity} on their main variant.${res.failed.length ? ` ${res.failed.length} could not be updated (e.g. stock below reserved orders).` : ""}` };
+    }
     const price = op === "SET_PRICE" ? kobo(fd, "retailPrice") : null;
     if (op === "SET_PRICE" && (price === null || Number.isNaN(price) || price <= 0)) throw new AppError("Enter a retail price in Naira above ₦0.", "INVALID_PRICE", 400);
     const categoryId = op === "SET_CATEGORY" ? uuidOrNull(fd, "categoryId") : null;
@@ -154,6 +199,36 @@ export async function bulkProductsAction(_p: S, fd: FormData): Promise<S> {
     revalidatePath("/", "layout");
     const label = { ACTIVE: "published", ARCHIVED: "archived", DRAFT: "moved to drafts", SET_PRICE: "had their price updated", SET_CATEGORY: "moved to the chosen category" }[op];
     return { message: `${updated} product${updated === 1 ? "" : "s"} ${label}.` };
+  });
+}
+
+/**
+ * Bulk photo attach from a pasted SKU → image URL list (one per line,
+ * comma/tab/space separated): fills products that have no image yet and
+ * reports unknown SKUs and invalid URLs instead of failing the run.
+ */
+export async function attachImagesBySkuAction(_p: S, fd: FormData): Promise<S> {
+  return runAction(async () => {
+    const actor = await requirePermission("products.manage");
+    await enforceRateLimit(`attach-images-sku:${actor.id}`, 10, 600);
+    const pairs: { sku: string; url: string }[] = [];
+    for (const line of str(fd, "pairs").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const parts = trimmed.split(/[,\t]+|\s+/).map((x) => x.trim()).filter(Boolean);
+      if (parts.length < 2) continue;
+      const [sku, url] = parts as [string, string];
+      if (sku.toUpperCase() === "SKU") continue; // pasted header row
+      pairs.push({ sku, url });
+    }
+    if (!pairs.length) throw new AppError("Paste at least one “SKU, image URL” line.", "NO_IMAGE_PAIRS", 400);
+    const res = await attachImagesBySku({ pairs, actorId: actor.id });
+    revalidatePath("/", "layout");
+    const bits: string[] = [`Attached photos to ${res.attached} product${res.attached === 1 ? "" : "s"}.`];
+    if (res.alreadyHasImage.length) bits.push(`${res.alreadyHasImage.length} already had a photo (left unchanged).`);
+    if (res.notFound.length) bits.push(`Unknown SKU${res.notFound.length === 1 ? "" : "s"}: ${res.notFound.slice(0, 10).join(", ")}${res.notFound.length > 10 ? "…" : ""}.`);
+    if (res.invalid.length) bits.push(`${res.invalid.length} invalid URL${res.invalid.length === 1 ? "" : "s"} (must start with https://): ${res.invalid.slice(0, 10).map((i) => i.sku).join(", ")}${res.invalid.length > 10 ? "…" : ""}.`);
+    return { message: bits.join(" ") };
   });
 }
 

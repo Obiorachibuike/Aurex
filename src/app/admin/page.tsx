@@ -6,6 +6,7 @@ import { hasPermission } from "@/services/auth";
 import { requireStaffPage } from "@/lib/auth/session";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getOverview, parseOverviewRange } from "@/services/admin";
+import { getAttentionCounts } from "@/services/admin-catalog";
 import { ORDER_STATUS_LABELS } from "@/services/orders";
 
 const RANGES: [string, string][] = [
@@ -51,6 +52,21 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const money = hasPermission(user, "payments.manage");
   const canProducts = hasPermission(user, "products.manage");
   const canInventory = hasPermission(user, "inventory.manage");
+  const attention = canProducts ? await getAttentionCounts() : null;
+  const attentionCards = attention
+    ? [
+        { label: "₦1 placeholder drafts", value: attention.placeholderDrafts, hint: "Imported drafts at ₦1 — price + publish", href: "/admin/products?needsPrice=1" },
+        { label: "Without an image", value: attention.withoutImage, hint: "Products still needing a photo", href: "/admin/products?noImage=1" },
+        { label: "Dead stock", value: attention.deadStock, hint: "In stock but never sold", href: "/admin/products?deadStock=1" },
+        { label: "Live but unbuyable", value: attention.liveUnbuyable, hint: "On sale with 0 available — restock or archive", href: "/admin/products?status=ACTIVE&outOfStock=1&sort=stock&dir=asc" },
+        { label: "No description (live)", value: attention.noDescriptionLive, hint: "Bulk-write from the products table", href: "/admin/products?status=ACTIVE&noDescription=1" },
+        { label: "No device compatibility", value: attention.missingCompat, hint: "Live parts with no device fit listed", href: "/admin/products?status=ACTIVE&noCompat=1" },
+        { label: "No wholesale price", value: attention.noWholesaleLive, hint: "Priced live, wholesale tier missing", href: "/admin/products?status=ACTIVE&noWholesale=1" },
+        { label: "Stale prices (90d+)", value: attention.stalePrices, hint: "Live prices untouched for 90+ days", href: "/admin/products?status=ACTIVE&stalePrice=1" },
+        { label: "Low stock (live)", value: attention.lowStock, hint: "At or below reorder threshold", href: "/admin/products?status=ACTIVE&sort=stock&dir=asc" },
+        { label: "Pending product requests", value: attention.pendingRequests, hint: "Customer requests awaiting review", href: "/admin/product-requests?status=REQUESTED" },
+      ].filter((c) => c.value > 0)
+    : [];
   return (
     <>
       <AdminHeader
@@ -76,6 +92,20 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         <Stat label="Refund requests" value={o.refundsOpen} href="/admin/payments" tone={o.refundsOpen ? "warn" : undefined} />
         <Stat label="Open support tickets" value={o.openTickets} href="/admin/support" tone={o.openTickets ? "warn" : undefined} />
       </div>
+
+      {attention ? (
+        <Section title="Needs attention" className="mt-6" actions={<Link href="/admin/products/health" className="link text-sm">Catalogue health</Link>}>
+          {attentionCards.length ? (
+            <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-3 xl:grid-cols-5">
+              {attentionCards.map((c) => (
+                <Stat key={c.label} label={c.label} value={c.value.toLocaleString()} hint={c.hint} href={c.href} tone="warn" />
+              ))}
+            </div>
+          ) : (
+            <p className="p-5 text-sm text-muted">Nothing needs attention — every catalogue backlog count is clear.</p>
+          )}
+        </Section>
+      ) : null}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         {money ? <Section title={`Revenue — ${range.label.toLowerCase()}`} actions={<Link href="/admin/analytics" className="link text-sm">Analytics</Link>}><DailyChart days={o.series.map((d) => ({ day: d.day, value: d.revenue }))} format={formatMoney} /></Section> : null}

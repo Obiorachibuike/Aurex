@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/bits";
 import { requireStaffPage } from "@/lib/auth/session";
-import { listCategoryHealth } from "@/services/admin-catalog";
+import { formatMoney } from "@/lib/utils";
+import { listCategoryHealth, listCategoryMargins } from "@/services/admin-catalog";
 
 export const metadata: Metadata = { title: "Catalogue health" };
 
@@ -31,7 +32,7 @@ function ShareCell({ value, total, href }: { value: number; total: number; href?
 
 export default async function CatalogueHealthPage() {
   await requireStaffPage("products.manage");
-  const rows = await listCategoryHealth();
+  const [rows, margins] = await Promise.all([listCategoryHealth(), listCategoryMargins()]);
   const totals = rows.reduce(
     (a, r) => ({ total: a.total + r.total, active: a.active + r.active, priced: a.priced + r.priced, withImage: a.withImage + r.withImage, complete: a.complete + r.complete }),
     { total: 0, active: 0, priced: 0, withImage: 0, complete: 0 },
@@ -82,7 +83,7 @@ export default async function CatalogueHealthPage() {
                   <ShareCell value={r.priced} total={r.total} href={byCategory({ categoryId: r.id })} />
                 </td>
                 <td>
-                  <ShareCell value={r.withImage} total={r.total} href={byCategory({ categoryId: r.id, noImage: "1" })} />
+                  <ShareCell value={r.withImage} total={r.total} href={byCategory({ categoryId: r.id })} />
                 </td>
                 <td>
                   <ShareCell value={r.complete} total={r.total} href={byCategory({ categoryId: r.id })} />
@@ -127,6 +128,64 @@ export default async function CatalogueHealthPage() {
               </tr>
             </tfoot>
           ) : null}
+        </table>
+      </div>
+
+      <h2 id="margins" className="mt-8 mb-2 text-lg font-semibold">Margin by category</h2>
+      <p className="mb-4 max-w-3xl text-sm text-muted">
+        Average (retail − cost) / retail across priced variants that carry a cost price. Categories with no cost
+        data yet show “—” instead of a misleading 0% — add cost prices (single product edit, or the import) and
+        they appear here. Use the wholesale tool on the products page to price wholesale tiers from the same costs.
+      </p>
+      <div className="panel overflow-x-auto table-scroll" tabIndex={0}>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th className="text-right">Products</th>
+              <th className="text-right">Costed variants</th>
+              <th className="text-right">Avg retail</th>
+              <th className="text-right">Avg cost</th>
+              <th>Avg margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            {margins.map((m) => (
+              <tr key={m.id} data-testid="margin-row">
+                <td>
+                  <Link href={byCategory({ categoryId: m.id })} className="font-medium hover:text-gold-bright">
+                    {m.name}
+                  </Link>
+                </td>
+                <td className="text-right tabular-nums">{m.products.toLocaleString()}</td>
+                <td className="text-right tabular-nums">
+                  {m.withCost.toLocaleString()}
+                  {m.variants > m.withCost ? <span className="text-faint"> / {m.variants.toLocaleString()}</span> : null}
+                </td>
+                <td className="text-right tabular-nums">{m.withCost ? formatMoney(m.avgRetail) : "—"}</td>
+                <td className="text-right tabular-nums">{m.withCost ? formatMoney(m.avgCost) : "—"}</td>
+                <td>
+                  {m.withCost ? (
+                    <span className="flex items-center gap-2">
+                      <span className="h-2 w-24 overflow-hidden rounded-full bg-surface" role="progressbar" aria-valuenow={Math.round(Math.max(0, Math.min(100, m.avgMarginPct)))} aria-valuemin={0} aria-valuemax={100}>
+                        <span className={`block h-full ${m.avgMarginPct < 0 ? "bg-red-500" : "bg-gold"}`} style={{ width: `${Math.max(0, Math.min(100, m.avgMarginPct))}%` }} />
+                      </span>
+                      <span className={`tabular-nums ${m.avgMarginPct < 0 ? "font-medium text-red-600" : "text-muted"}`}>{m.avgMarginPct}%</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted">— no cost data</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!margins.length ? (
+              <tr>
+                <td colSpan={6} className="py-10 text-center text-muted">
+                  No categories yet.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
         </table>
       </div>
     </>
